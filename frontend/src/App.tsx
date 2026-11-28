@@ -1,6 +1,7 @@
 import {
   lazy,
   Suspense,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -18,6 +19,7 @@ import QRCode from "qrcode"
 import { LoginScreen } from "./screens/LoginScreen"
 import { initSelf, resetSelf } from "./lib/self"
 import { Lightbox } from "./components/Lightbox"
+import { LockScreen } from "./components/LockScreen"
 import { NavRail } from "./components/NavRail"
 import { HEALTH_TOGGLE_ID, TONE_CLASS, TONE_GLYPH, TONE_LABEL } from "./components/HealthPanel"
 import { MediaHub } from "./components/chat/MediaHub"
@@ -177,6 +179,9 @@ function App() {
 
   const theme = useAppSettingsStore(state => state.theme)
   const loaded = useAppSettingsStore(state => state.loaded)
+  const appLockEnabled = useAppSettingsStore(state => state.appLockEnabled)
+  const appLockSalt = useAppSettingsStore(state => state.appLockSalt)
+  const appLockHash = useAppSettingsStore(state => state.appLockHash)
   const notifications = useUIStore(state => state.notifications)
   const addNotification = useUIStore(state => state.addNotification)
   const removeNotification = useUIStore(state => state.removeNotification)
@@ -202,6 +207,80 @@ function App() {
       applyThemeClass(theme)
     }
   }, [theme, loaded])
+
+  // --- Local app lock -----------------------------------------------------
+  // Unlocked state is deliberately in-memory only: reloading re-locks while
+  // App lock is enabled. The login screen is never covered by the overlay.
+  const [locked, setLocked] = useState(false)
+  const lockedRef = useRef(false)
+  const startupLockCheckedRef = useRef(false)
+  const lockGraceRef = useRef<number | null>(null)
+
+  const requestLock = useCallback(() => {
+    if (lockedRef.current) return
+    const settings = useAppSettingsStore.getState()
+    if (!settings.appLockEnabled || !settings.appLockSalt || !settings.appLockHash) return
+    if (useUIStore.getState().screen === "login") return
+    lockedRef.current = true
+    setLocked(true)
+  }, [])
+
+  const handleUnlock = useCallback(() => {
+    lockedRef.current = false
+    setLocked(false)
+  }, [])
+
+  // Lock once on the first non-login screen after settings have loaded. The
+  // screen is part of the trigger because login may finish after settings do.
+  useEffect(() => {
+    if (!loaded || screen === "login" || startupLockCheckedRef.current) return
+    startupLockCheckedRef.current = true
+    requestLock()
+  }, [loaded, screen, requestLock])
+
+  // A disabled lock (or logout back to login) must never leave an orphaned
+  // overlay behind.
+  useEffect(() => {
+    if (!appLockEnabled || screen === "login") {
+      lockedRef.current = false
+      setLocked(false)
+    }
+  }, [appLockEnabled, screen])
+
+  // Backgrounding / blurring locks after a short grace period so opening a
+  // native dialog does not instantly relock when the window regains focus.
+  // A quick visibility/focus restore cancels the pending lock.
+  useEffect(() => {
+    const GRACE_MS = 900
+    const scheduleLock = () => {
+      if (lockGraceRef.current !== null) return
+      lockGraceRef.current = window.setTimeout(() => {
+        lockGraceRef.current = null
+        requestLock()
+      }, GRACE_MS)
+    }
+    const cancelLock = () => {
+      if (lockGraceRef.current === null) return
+      window.clearTimeout(lockGraceRef.current)
+      lockGraceRef.current = null
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") scheduleLock()
+      else cancelLock()
+    }
+    const onBlur = () => scheduleLock()
+    const onFocus = () => cancelLock()
+
+    document.addEventListener("visibilitychange", onVisibility)
+    window.addEventListener("blur", onBlur)
+    window.addEventListener("focus", onFocus)
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility)
+      window.removeEventListener("blur", onBlur)
+      window.removeEventListener("focus", onFocus)
+      cancelLock()
+    }
+  }, [requestLock])
 
   // Open links inside message text in the system browser instead of navigating
   // the app's webview. Links are rendered as <a class="msg-link"> by the backend.
@@ -743,6 +822,10 @@ function App() {
       )}
 
       <CallOverlay />
+
+      {/* Local PIN lock. Highest z-index so nothing (including the call
+          overlay and toast stack) is reachable until the PIN is verified. */}
+      {locked && <LockScreen salt={appLockSalt} hash={appLockHash} onUnlock={handleUnlock} />}
     </div>
   )
 }

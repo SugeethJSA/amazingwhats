@@ -141,7 +141,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
   // store-held intent during the first render instead.
   const [selectedCategory, setSelectedCategory] = useState<SettingsCategory | null>(() => {
     const intent = useUIStore.getState().settingsCategoryIntent
-    return intent === "account" ? (intent as SettingsCategory) : null
+    return intent === "account" || intent === "privacy" ? (intent as SettingsCategory) : null
   })
   const [searchTerm, setSearchTerm] = useState("")
   const [profile, setProfile] = useState<api.Contact | null>(null)
@@ -170,7 +170,9 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
   // intent that re-selects Account on a later plain Settings navigation.
   useEffect(() => {
     if (!settingsCategoryIntent) return
-    if (settingsCategoryIntent === "account") setSelectedCategory("account")
+    if (settingsCategoryIntent === "account" || settingsCategoryIntent === "privacy") {
+      setSelectedCategory(settingsCategoryIntent as SettingsCategory)
+    }
     setSettingsCategoryIntent(null)
   }, [settingsCategoryIntent, setSettingsCategoryIntent])
 
@@ -179,7 +181,9 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     const onOpenCategory = (e: Event) => {
       const category = (e as CustomEvent<string>).detail
-      if (category === "account") setSelectedCategory("account")
+      if (category === "account" || category === "privacy") {
+        setSelectedCategory(category as SettingsCategory)
+      }
     }
     window.addEventListener("wa:open-settings-category", onOpenCategory)
     return () => window.removeEventListener("wa:open-settings-category", onOpenCategory)

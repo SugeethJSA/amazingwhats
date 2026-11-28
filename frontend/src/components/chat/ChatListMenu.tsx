@@ -191,8 +191,8 @@ export function ChatListMenu({
   })
 
   // Reuse the existing Settings screen navigation. The category intent and
-  // window event are forward-compatible with a deeper settings link; today
-  // they are harmless (SettingsScreen consumes only "account").
+  // window event let SettingsScreen open a specific category ("account",
+  // "business", "privacy" or "logout") instead of always landing on Account.
   const openSettings = useCallback(
     (category: string) => {
       useUIStore.getState().setSettingsCategoryIntent(category)
@@ -251,7 +251,7 @@ export function ChatListMenu({
 
   // Focus the first usable item as soon as the menu opens.
   useEffect(() => {
-    menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not([disabled])')?.focus()
+    menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not([aria-disabled="true"])')?.focus()
   }, [])
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -262,7 +262,7 @@ export function ChatListMenu({
       return
     }
     const items = Array.from(
-      menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([disabled])') ??
+      menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([aria-disabled="true"])') ??
         [],
     )
     if (items.length === 0) return
@@ -386,9 +386,9 @@ export function ChatListMenu({
       id: "app-lock",
       label: "App lock",
       icon: <AppLockIcon />,
-      ariaLabel: "App lock — not available",
-      disabled: true,
-      hint: "Not available: this client has no app-lock integration",
+      ariaLabel: "App lock — open privacy settings",
+      hint: "Require a PIN to open the app",
+      onSelect: () => openSettings("privacy"),
     },
     {
       id: "logout",
@@ -407,8 +407,8 @@ export function ChatListMenu({
         type="button"
         role="menuitem"
         aria-label={item.ariaLabel}
+        title={item.hint}
         aria-disabled={item.disabled || undefined}
-        disabled={item.disabled}
         tabIndex={-1}
         onClick={() => {
           if (item.disabled) return
@@ -427,11 +427,6 @@ export function ChatListMenu({
         {item.icon}
         <span>{item.label}</span>
       </button>
-      {item.hint && (
-        <p className="pb-1.5 pl-[46px] pr-4 text-[11px] leading-snug text-light-muted dark:text-dark-muted">
-          {item.hint}
-        </p>
-      )}
     </div>
   )
 

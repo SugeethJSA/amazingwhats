@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   GetPrivacySettings,
   SetPrivacySetting,
@@ -14,7 +14,11 @@ import {
   SelectMenu,
   SettingsSection,
   ActionButton,
+  SwitchRow,
+  TextField,
+  StatusBanner,
 } from "../../components/settings/ui-kit"
+import { useAppSettingsStore } from "../../store/useAppSettingsStore"
 
 interface Setting {
   key: string
@@ -150,6 +154,29 @@ const PrivacySettingsScreen = () => {
     text: string
   } | null>(null)
 
+  // D-APPLOCK-001: local device lock. Only a salted hash is persisted; the
+  // plaintext PIN is never stored, rendered back, or logged.
+  const appLockEnabled = useAppSettingsStore(state => state.appLockEnabled)
+  const appLockHash = useAppSettingsStore(state => state.appLockHash)
+  const setAppLockEnabled = useAppSettingsStore(state => state.setAppLockEnabled)
+  const setAppLockPin = useAppSettingsStore(state => state.setAppLockPin)
+
+  const [pinFormOpen, setPinFormOpen] = useState(false)
+  const [pin, setPin] = useState("")
+  const [pinConfirm, setPinConfirm] = useState("")
+  const [pinBusy, setPinBusy] = useState(false)
+  const [pinStatus, setPinStatus] = useState<{
+    tone: "success" | "error" | "info"
+    text: string
+  } | null>(null)
+  const pinFormRef = useRef<HTMLDivElement | null>(null)
+
+  // Moving focus into the PIN form is the only action we take when a user
+  // enables the lock without a PIN yet — no silent "protected" state.
+  useEffect(() => {
+    if (pinFormOpen) pinFormRef.current?.querySelector<HTMLInputElement>("input")?.focus()
+  }, [pinFormOpen])
+
   /** Read the real account default. A null result means "no trustworthy value". */
   const loadTimerDefault = useCallback(async (isCancelled?: () => boolean) => {
     setTimerReadLoading(true)
@@ -274,6 +301,69 @@ const PrivacySettingsScreen = () => {
       })
     } finally {
       setTimerBusy(false)
+    }
+  }
+
+  // D-APPLOCK-001: turning the lock on requires a real, saved PIN hash. Turning
+  // it off keeps the hash so re-enabling is instant; the PIN itself is cleared
+  // from state after every successful save. No fabricated "secured" claim.
+  const handleAppLockToggle = async () => {
+    setPinStatus(null)
+    if (!appLockEnabled && !appLockHash) {
+      setPinFormOpen(true)
+      setPinStatus({
+        tone: "info",
+        text: "Set a 4–8 digit PIN first to turn on App lock.",
+      })
+      return
+    }
+    setPinBusy(true)
+    try {
+      await setAppLockEnabled(!appLockEnabled)
+      setPinStatus({
+        tone: "success",
+        text: appLockEnabled ? "App lock turned off." : "App lock turned on.",
+      })
+    } catch (err) {
+      console.error("Failed to change App lock:", err)
+      setPinStatus({
+        tone: "error",
+        text: `Couldn't save that change. App lock is still ${appLockEnabled ? "on" : "off"}.`,
+      })
+    } finally {
+      setPinBusy(false)
+    }
+  }
+
+  const handleSavePin = async () => {
+    setPinStatus(null)
+    if (!/^\d{4,8}$/.test(pin)) {
+      setPinStatus({ tone: "error", text: "PIN must be 4 to 8 digits." })
+      return
+    }
+    if (pin !== pinConfirm) {
+      setPinStatus({ tone: "error", text: "The two PINs don't match." })
+      return
+    }
+    setPinBusy(true)
+    const hadPin = Boolean(appLockHash)
+    try {
+      await setAppLockPin(pin)
+      setPin("")
+      setPinConfirm("")
+      setPinFormOpen(false)
+      setPinStatus({
+        tone: "success",
+        text: hadPin ? "PIN changed. App lock is on." : "PIN saved. App lock is on.",
+      })
+    } catch (err) {
+      console.error("Failed to save App lock PIN:", err)
+      setPinStatus({
+        tone: "error",
+        text: "Couldn't save the PIN. Nothing was changed.",
+      })
+    } finally {
+      setPinBusy(false)
     }
   }
 
@@ -406,13 +496,89 @@ const PrivacySettingsScreen = () => {
         </RowList>
       </SettingsSection>
 
+      <SettingsSection title="App lock">
+        <RowList>
+          <SwitchRow
+            title="App lock"
+            description="Require a PIN when you return to this app."
+            hint="Local device lock only: it does not encrypt your data and is not a WhatsApp account feature. Your PIN is stored as a salted hash, never as plaintext."
+            enabled={appLockEnabled}
+            onToggle={() => void handleAppLockToggle()}
+            disabled={pinBusy}
+          />
+          <SettingRow
+            title={appLockHash ? "Change PIN" : "Set PIN"}
+            description="A 4–8 digit PIN. Only a random salt and a salted hash are saved."
+            control={
+              <ActionButton
+                variant="neutral"
+                disabled={pinBusy}
+                onClick={() => {
+                  setPinStatus(null)
+                  setPinFormOpen(open => !open)
+                }}
+              >
+                {pinFormOpen ? "Cancel" : appLockHash ? "Change PIN" : "Set PIN"}
+              </ActionButton>
+            }
+          />
+          {pinFormOpen && (
+            <div ref={pinFormRef} className="flex flex-col gap-3 px-4 pb-4">
+              <TextField
+                label="New PIN"
+                type="password"
+                inputMode="numeric"
+                autoComplete="new-password"
+                maxLength={8}
+                value={pin}
+                aria-label="New PIN"
+                placeholder="4–8 digits"
+                onChange={event => setPin(event.target.value.replace(/\D/g, ""))}
+              />
+              <TextField
+                label="Confirm PIN"
+                type="password"
+                inputMode="numeric"
+                autoComplete="new-password"
+                maxLength={8}
+                value={pinConfirm}
+                aria-label="Confirm PIN"
+                placeholder="Re-enter PIN"
+                onChange={event => setPinConfirm(event.target.value.replace(/\D/g, ""))}
+              />
+              <div className="flex items-center gap-2">
+                <ActionButton disabled={pinBusy} onClick={() => void handleSavePin()}>
+                  {pinBusy ? "Saving…" : "Save PIN"}
+                </ActionButton>
+                <ActionButton
+                  variant="ghost"
+                  disabled={pinBusy}
+                  onClick={() => {
+                    setPin("")
+                    setPinConfirm("")
+                    setPinStatus(null)
+                    setPinFormOpen(false)
+                  }}
+                >
+                  Cancel
+                </ActionButton>
+              </div>
+            </div>
+          )}
+        </RowList>
+        {pinStatus && (
+          <div className="mt-2">
+            <StatusBanner tone={pinStatus.tone}>{pinStatus.text}</StatusBanner>
+          </div>
+        )}
+      </SettingsSection>
+
       <SettingsSection title="Advanced">
         <RowList>
           {[
             ["Block unknown account messages", "Not available in this client yet."],
             ["Protect IP address in calls", "Not available in this client yet."],
             ["Turn off link previews", "Not available in this client yet."],
-            ["App lock", "Not available in this client yet."],
           ].map(([title, hint]) => (
             <SettingRow key={title} title={title} hint={hint} />
           ))}

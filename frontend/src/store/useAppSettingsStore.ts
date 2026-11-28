@@ -32,6 +32,12 @@ interface AppSettingsStore extends AppSettings {
   updateSetting: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => Promise<void>
   updateThemeColor: (group: keyof typeof THEME, label: string, value: string) => Promise<void>
   toggleTheme: () => Promise<void>
+
+  // Local app lock. The plaintext PIN is never stored — only a random salt and
+  // the salted SHA-256 hash of the PIN. Persisted through the same SaveSettings
+  // path as every other setting.
+  setAppLockPin: (pin: string) => Promise<void>
+  setAppLockEnabled: (enabled: boolean) => Promise<void>
 }
 
 export interface AppSettings {
@@ -44,6 +50,15 @@ export interface AppSettings {
   readReceipts: boolean
   blockUnknown: boolean
   disableLinkPreviews: boolean
+
+  // App lock (LOCAL device lock, frontend-only). The PIN itself is never
+  // persisted — only a random salt and the salted hash below.
+  /** Whether a PIN is required when returning to the app. */
+  appLockEnabled: boolean
+  /** Random hex salt used when deriving the PIN hash. Never a PIN. */
+  appLockSalt: string
+  /** Hex SHA-256 of `${salt}:${PIN}`. Never the plaintext PIN. */
+  appLockHash: string
 
   // Notifications Settings
   messageNotifications: boolean
@@ -86,6 +101,10 @@ const defaultSettings: AppSettings = {
   readReceipts: true,
   blockUnknown: false,
   disableLinkPreviews: false,
+
+  appLockEnabled: false,
+  appLockSalt: "",
+  appLockHash: "",
 
   messageNotifications: true,
   showPreviews: true,
@@ -131,6 +150,61 @@ function applyFontSize(value: string | undefined): void {
   document.documentElement.style.fontSize = fontSizeToCss(value)
 }
 
+// --- Local app-lock PIN helpers (Web Crypto, frontend only) ----------------
+//
+// Only a random salt and a salted SHA-256 digest are ever persisted. There is
+// no backend binding and no plaintext PIN in the store, the settings file or
+// any log. These are deliberately one-way: a lost PIN cannot be recovered
+// from the saved hash, and this is NOT encryption of the app's data.
+
+const PIN_SALT_BYTES = 16
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("")
+}
+
+function requireSubtleCrypto(): SubtleCrypto {
+  const subtle = globalThis.crypto?.subtle
+  if (!subtle) throw new Error("Web Crypto is unavailable; the PIN cannot be secured")
+  return subtle
+}
+
+/** Salted SHA-256 digest of a PIN, returned as lowercase hex. */
+export async function hashPin(pin: string, salt: string): Promise<string> {
+  const input = new TextEncoder().encode(`${salt}:${pin}`)
+  const digest = await requireSubtleCrypto().digest("SHA-256", input)
+  return bytesToHex(new Uint8Array(digest))
+}
+
+/** Create a fresh random salt and the matching PIN hash. */
+export async function createPinRecord(pin: string): Promise<{ salt: string; hash: string }> {
+  const cryptoObj = globalThis.crypto
+  if (!cryptoObj || typeof cryptoObj.getRandomValues !== "function") {
+    throw new Error("Secure random numbers are unavailable; the PIN cannot be secured")
+  }
+  const saltBytes = new Uint8Array(PIN_SALT_BYTES)
+  cryptoObj.getRandomValues(saltBytes)
+  const salt = bytesToHex(saltBytes)
+  return { salt, hash: await hashPin(pin, salt) }
+}
+
+/** Constant-time-ish comparison of two equal-length hex digests. */
+export async function verifyPin(pin: string, salt: string, hash: string): Promise<boolean> {
+  if (!salt || !hash) return false
+  try {
+    const computed = await hashPin(pin, salt)
+    if (computed.length !== hash.length) return false
+    let mismatch = 0
+    for (let i = 0; i < computed.length; i++) {
+      mismatch |= computed.charCodeAt(i) ^ hash.charCodeAt(i)
+    }
+    return mismatch === 0
+  } catch {
+    // A missing Web Crypto implementation must fail closed, never open.
+    return false
+  }
+}
+
 export const useAppSettingsStore = create<AppSettingsStore>((set, get) => ({
   ...defaultSettings,
   loaded: false,
@@ -146,6 +220,16 @@ export const useAppSettingsStore = create<AppSettingsStore>((set, get) => ({
         ...savedMap,
       }
       merged.theme = normalizeTheme(merged.theme)
+
+      // App lock is only meaningful when a salt AND a hash actually exist.
+      // Never trust a persisted `appLockEnabled: true` on its own: without a
+      // verifiable PIN record it would either lock with no way in or (worse)
+      // appear protected while nothing is checked. Fail closed to disabled.
+      if (typeof merged.appLockSalt !== "string") merged.appLockSalt = ""
+      if (typeof merged.appLockHash !== "string") merged.appLockHash = ""
+      if (merged.appLockEnabled !== true || !merged.appLockSalt || !merged.appLockHash) {
+        merged.appLockEnabled = false
+      }
 
       // One-time migration: legacy profiles persisted an explicit
       // `enterIsSend: false` (the old default). Force the new WhatsApp-style
@@ -220,6 +304,32 @@ export const useAppSettingsStore = create<AppSettingsStore>((set, get) => ({
     } catch (err) {
       console.error("Failed to save setting:", err)
     }
+  },
+
+  setAppLockPin: async pin => {
+    // Fail closed on validation; callers also validate, but the store must
+    // never persist a non-PIN value as if it were a lock credential.
+    if (!/^\d{4,8}$/.test(pin)) throw new Error("PIN must be 4 to 8 digits")
+    const { salt, hash } = await createPinRecord(pin)
+    const payload = {
+      ...extractSettings(get()),
+      appLockEnabled: true,
+      appLockSalt: salt,
+      appLockHash: hash,
+    }
+    // Persist first, commit to memory only on success: the UI can then report
+    // an honest failure without leaving an unsaved "protected" state behind.
+    await SaveSettings(payload)
+    set({ appLockEnabled: true, appLockSalt: salt, appLockHash: hash })
+  },
+
+  setAppLockEnabled: async enabled => {
+    const payload = { ...extractSettings(get()), appLockEnabled: enabled }
+    if (enabled && (!get().appLockSalt || !get().appLockHash)) {
+      throw new Error("Set a PIN before turning on App lock")
+    }
+    await SaveSettings(payload)
+    set({ appLockEnabled: enabled })
   },
 
   toggleTheme: async () => {
