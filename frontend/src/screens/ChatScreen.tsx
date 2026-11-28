@@ -58,6 +58,7 @@ import { MessageSearchScreen } from "./MessageSearchScreen"
 import { CallsScreen } from "../components/chat/CallsScreen"
 import { SelfProfileDrawer } from "../components/SelfProfileDrawer"
 import { StarredMessagesView } from "../components/chat/StarredMessagesView"
+import { HealthPanel } from "../components/HealthPanel"
 import ConfirmDialog from "@/components/common/ConfirmDialog"
 import Wordmark from "@/components/common/Wordmark"
 
@@ -1155,7 +1156,9 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
         failed > 0
           ? `Marked ${done.length} chat(s) as read; ${failed} failed.`
           : `Marked ${done.length} chat(s) as read.`,
-        { tone: failed > 0 ? "error" : "success" },
+        failed > 0
+          ? { tone: "error" as const, kind: "status" as const }
+          : { tone: "success" as const, durationMs: 4000 },
       )
     } finally {
       setBulkBusy(false)
@@ -1186,7 +1189,9 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
         failed > 0
           ? `Deleted ${done.length} chat(s); ${failed} failed.`
           : `Deleted ${done.length} chat(s).`,
-        { tone: failed > 0 ? "error" : "success" },
+        failed > 0
+          ? { tone: "error" as const, kind: "status" as const }
+          : { tone: "success" as const, durationMs: 4000 },
       )
     } finally {
       setBulkBusy(false)
@@ -1412,11 +1417,14 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
       showToast("Your contact link was copied — share it with a friend.", "success")
     } catch (err) {
       console.error("Failed to copy contact link:", err)
-      showToast("Couldn't copy your contact link. Try again from Settings → Account.")
+      addNotification("Couldn't copy your contact link. Try again from Settings → Account.", {
+        tone: "error",
+        kind: "status",
+      })
     } finally {
       setIsInviting(false)
     }
-  }, [isInviting, showToast])
+  }, [isInviting, showToast, addNotification])
 
   const transformChatElements = useCallback(
     async (chatElements: api.ChatElement[]): Promise<ChatItem[]> => {
@@ -1890,8 +1898,13 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
 
   const fetchChats = useCallback(async () => {
     if (isFetchingRef.current) return
-    // Communities / status load their own data.
-    if (viewRef.current === "communities" || viewRef.current === "status") return
+    // Communities / status / health load their own data.
+    if (
+      viewRef.current === "communities" ||
+      viewRef.current === "status" ||
+      viewRef.current === "health"
+    )
+      return
 
     isFetchingRef.current = true
 
@@ -1948,6 +1961,13 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
     if (selectedChatId) selectChat(null)
     if (view !== "status") setView("status")
   }, [view, selectedChatId, selectChat])
+
+  // Notification "Open" actions select a chat directly. Health has no
+  // conversation surface of its own, so route back to Chats in that case.
+  useEffect(() => {
+    if (view !== "health" || !selectedChatId) return
+    setView("chats")
+  }, [view, selectedChatId, setView])
 
   // A group joined on another device is opened here rather than only in the
   // event handler: ChatScreen owns the sidebar view, and switching views runs
@@ -2084,7 +2104,12 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
   // reserves its flex space. Swap one full-width pane on selection instead.
   const isWide = useMediaQuery("(min-width: 768px)")
 
-  const listPane = (
+  // Health is a real list-pane destination, like Status and Communities. It
+  // owns its whole pane (header + connection widget + alert list); the
+  // right-side alert detail surface remains in App.tsx.
+  const listPane = view === "health" ? (
+    <HealthPanel />
+  ) : (
     <div className="flex h-full flex-col border-r border-gray-200 dark:border-dark-tertiary bg-white dark:bg-dark-bg">
       {showSearch ? (
         <MessageSearchScreen onClose={() => setShowSearch(false)} />
@@ -2392,7 +2417,10 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
   // the list pane (and its viewer is a portalled dialog), so even a stale or
   // externally selected chat must never put status content here.
   const showConversation =
-    !!selectedChatId && view !== "status" && !selectedChatId.endsWith("@broadcast")
+    !!selectedChatId &&
+    view !== "status" &&
+    view !== "health" &&
+    !selectedChatId.endsWith("@broadcast")
 
   const detailPane = (
     <div

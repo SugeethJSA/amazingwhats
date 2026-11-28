@@ -164,3 +164,43 @@ func TestExportChatGuardsWithoutStore(t *testing.T) {
 		t.Fatal("missing message store did not produce an error")
 	}
 }
+
+// D-CLOUDEXPORT-001: cloud export is not faked. The documented blocker must
+// explain the missing stanza, and the real ExportChat path must keep returning
+// an honest local-only transcript (never a cloud export reference). All checks
+// are offline: no client, database or network access.
+func TestExportChatCloudUnavailableIsHonest(t *testing.T) {
+	if ExportChatCloudUnavailable == nil {
+		t.Fatal("ExportChatCloudUnavailable must explain the cloud-export limitation")
+	}
+	msg := ExportChatCloudUnavailable.Error()
+	for _, want := range []string{
+		"cloud chat export is not available",
+		"no verified export IQ stanza",
+		"no ExportChat",
+		"generic SendIQ",
+		"no export token",
+	} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("cloud-export blocker missing %q: %v", want, ExportChatCloudUnavailable)
+		}
+	}
+
+	// With no store, ExportChat must fail the guard rather than fabricate a
+	// cloud export success or return a fake reference.
+	if got, err := (&Api{}).ExportChat("123@s.whatsapp.net"); err == nil {
+		t.Fatalf("ExportChat returned %q with no store; expected an honest error", got)
+	}
+
+	// The transcript itself must disclose that it is local-only and made no
+	// network request — it must never claim to be WhatsApp's cloud export.
+	got := buildLocalTranscript("123@s.whatsapp.net", nil, false)
+	for _, want := range []string{
+		"NOT WhatsApp's cloud",
+		"no network request was made",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("transcript must disclose it is local-only, missing %q:\n%s", want, got)
+		}
+	}
+}

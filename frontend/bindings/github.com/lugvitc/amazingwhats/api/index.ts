@@ -35,6 +35,7 @@ export {
     QuickReply,
     SearchParams,
     SearchResult,
+    SendLinkPreview,
     StarredMessage,
     StatusPrivacyEntry,
     StickerPackItem,

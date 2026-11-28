@@ -217,7 +217,10 @@ function CallRow({
     const call = isGroup ? MakeGroupCall(jid) : MakeCall(jid)
     void call.catch(() => {
       // Static message: backend errors can contain JIDs or paths.
-      addNotification("Couldn't start the call. Please try again.", { tone: "error" })
+      addNotification("Couldn't start the call. Please try again.", {
+        tone: "error",
+        kind: "status",
+      })
     })
   }
 
@@ -330,7 +333,8 @@ export function CallsScreen({ onOpenChat }: { onOpenChat: (jid: string) => void 
       setEntries(Array.isArray(data) ? data : [])
     } catch {
       // Static toast only — never surface the raw backend error.
-      if (liveRef.current) addNotification("Couldn't load calls", { tone: "error" })
+      if (liveRef.current)
+        addNotification("Couldn't load calls", { tone: "error", kind: "status" })
     } finally {
       if (liveRef.current) setLoading(false)
     }

@@ -75,7 +75,10 @@ export function ForwardDialog({ sourceJID, messageID, onClose }: ForwardDialogPr
     } catch (err) {
       console.error("ForwardMessage failed:", err)
       setForwardingTo(null)
-      addNotification("Message could not be forwarded. Please try again.", { tone: "error" })
+      addNotification("Message could not be forwarded. Please try again.", {
+        tone: "error",
+        kind: "status",
+      })
     }
   }
 

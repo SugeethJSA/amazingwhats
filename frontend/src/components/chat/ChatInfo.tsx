@@ -1855,30 +1855,6 @@ export function ChatInfo({
                   </div>
                 )}
 
-                {/* Chat theme / restricted chat / encryption: real settings are
-                    app-wide or absent, so these stay read-only and honest. */}
-                <div className="border-t border-gray-200 dark:border-dark-tertiary pt-1">
-                  <div className="p-3 pb-0">
-                    <p className="text-sm text-gray-900 dark:text-gray-100">Chat theme</p>
-                  </div>
-                  <UnsupportedHint>
-                    Chat themes are app-wide in Settings → Chats; per-group themes aren't available.
-                  </UnsupportedHint>
-                  <div className="p-3 pb-0">
-                    <p className="text-sm text-gray-900 dark:text-gray-100">Restricted chat</p>
-                  </div>
-                  <UnsupportedHint>
-                    Restricted chat isn't available in this build. The real group permission
-                    switches below are the supported equivalent.
-                  </UnsupportedHint>
-                  <div className="p-3 pb-0">
-                    <p className="text-sm text-gray-900 dark:text-gray-100">Encryption</p>
-                  </div>
-                  <UnsupportedHint>
-                    Messages are end-to-end encrypted between participants; encryption cannot be
-                    switched off.
-                  </UnsupportedHint>
-                </div>
               </div>
 
               {/* Real group permission settings — visible read-only to members */}

@@ -1,6 +1,26 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react"
-import { useUIStore, type ConnectionHistoryPoint, type Notification } from "../store/useUIStore"
-import { connectionView } from "../lib/connection"
+import {
+  useUIStore,
+  type ConnectionHistoryPoint,
+  type Notification,
+} from "../store/useUIStore"
+import { connectionView, type ConnectionView } from "../lib/connection"
+
+/**
+ * Shared connection cue. `unstable` is a real keepalive-timeout state from the
+ * backend (wa:connection_unstable), not a disconnection: it is amber and says
+ * exactly what happened. Everything else uses the original mapping unchanged.
+ */
+export function connectionCue(status: string): ConnectionView {
+  if (status === "unstable") {
+    return {
+      label: "Connection unstable",
+      detail: "Keepalive checks are timing out; the link is not confirmed down",
+      tone: "connecting",
+    }
+  }
+  return connectionView(status)
+}
 
 /** Shared with NavRail so focus can be returned to the exact toggle button. */
 export const HEALTH_TOGGLE_ID = "health-panel-toggle"
@@ -51,7 +71,7 @@ function ConnectionHistoryWidget({
   history: ConnectionHistoryPoint[]
   status: string
 }) {
-  const connection = connectionView(status)
+  const connection = connectionCue(status)
   // Local tick only: recomputes "time since last change" from the already
   // recorded timestamp. No network call and no synthetic latency sample.
   const [, setTick] = useState(0)
@@ -223,28 +243,37 @@ function AlertRow({ notification }: { notification: Notification }) {
 }
 
 /**
- * Left-side subpane opened by the rail's health icon. Mirrors the Status and
- * chat-list panes: a fixed-width column next to the rail, header with a close
- * control, and a scrollable list of real status alerts.
+ * Health is a first-class chat-list-pane destination (like Status and
+ * Communities), not an overlay beside the rail. It carries its own header,
+ * close control and scrollable list of real status alerts. Clicking a row
+ * selects it for the right-side detail surface owned by App.tsx.
  */
 export function HealthPanel() {
   const panelRef = useRef<HTMLElement | null>(null)
   const setHealthPanelOpen = useUIStore(state => state.setHealthPanelOpen)
+  const setSidebarView = useUIStore(state => state.setSidebarView)
   const connectionStatus = useUIStore(state => state.connectionStatus)
   const connectionHistory = useUIStore(state => state.connectionHistory)
   const notifications = useUIStore(state => state.notifications)
   const statusAlerts = notifications.filter(notification => notification.kind === "status")
 
   useEffect(() => {
-    // Focus the labelled panel on open so screen readers announce it.
+    // Focus the labelled pane on entry so screen readers announce it.
     panelRef.current?.focus()
   }, [])
+
+  // Dismissing the health pane returns to Chats and restores focus to the
+  // Health rail item that opened it.
+  const closeHealth = () => {
+    setHealthPanelOpen(false)
+    setSidebarView("chats")
+    document.getElementById(HEALTH_TOGGLE_ID)?.focus()
+  }
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     if (event.key === "Escape") {
       event.stopPropagation()
-      setHealthPanelOpen(false)
-      document.getElementById(HEALTH_TOGGLE_ID)?.focus()
+      closeHealth()
     }
   }
 
@@ -256,7 +285,7 @@ export function HealthPanel() {
       aria-label="Health alerts"
       tabIndex={-1}
       onKeyDown={onKeyDown}
-      className="flex w-80 shrink-0 flex-col border-r border-light-border bg-light-bg outline-none dark:border-dark-border dark:bg-dark-secondary"
+      className="flex h-full w-full flex-col bg-white outline-none dark:bg-dark-bg"
       style={{ fontFamily: "Inter, system-ui, sans-serif" }}
     >
       <div className="flex items-center justify-between gap-2 border-b border-light-border px-4 py-3 dark:border-dark-border">
@@ -271,10 +300,7 @@ export function HealthPanel() {
           className="rounded-full p-2 text-light-muted hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
           aria-label="Close health panel"
           title="Close"
-          onClick={() => {
-            setHealthPanelOpen(false)
-            document.getElementById(HEALTH_TOGGLE_ID)?.focus()
-          }}
+          onClick={closeHealth}
         >
           ✕
         </button>

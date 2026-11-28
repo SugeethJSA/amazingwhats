@@ -23,7 +23,13 @@ interface OnlineState {
 export type AppScreen = "login" | "chats" | "settings"
 
 /** Sidebar destination backing the persistent left navigation rail. */
-export type SidebarView = "chats" | "calls" | "communities" | "channels" | "status"
+export type SidebarView =
+  | "chats"
+  | "calls"
+  | "communities"
+  | "channels"
+  | "status"
+  | "health"
 
 export type NotificationTone = "info" | "success" | "error" | "warning"
 
@@ -53,6 +59,8 @@ export interface NotificationOptions {
   durationMs?: number
   /** Default `transient`. Only `status` alerts are listed in the health pane. */
   kind?: NotificationKind
+  /** Optional producer tag (e.g. `connection_unstable`) for targeted clearing. */
+  tag?: string
 }
 
 export interface Notification {
@@ -64,6 +72,8 @@ export interface Notification {
   kind: NotificationKind
   /** Real creation time, used by the health pane's detail view. */
   createdAt: number
+  /** Optional producer tag (e.g. `connection_unstable`) for targeted clearing. */
+  tag?: string
 }
 
 /**
@@ -153,6 +163,8 @@ interface UIStore {
   removeNotification: (id: number) => void
   /** Recovery/logout resolves any still-pending connection status alerts. */
   clearStatusNotifications: () => void
+  /** `wa:connection_stable` clears only keepalive-unstable alerts, never other alerts. */
+  clearUnstableNotifications: () => void
   evictStale: () => void
   lightboxSrc: string | null
   lightboxKind: "image" | "video"
@@ -281,6 +293,7 @@ export const useUIStore = create<UIStore>(set => ({
       tone: options.tone ?? "info",
       kind: options.kind ?? "transient",
       createdAt: Date.now(),
+      ...(options.tag ? { tag: options.tag } : {}),
       ...(options.action ? { action: options.action } : {}),
       ...(typeof options.durationMs === "number" ? { durationMs: options.durationMs } : {}),
     }
@@ -310,4 +323,18 @@ export const useUIStore = create<UIStore>(set => ({
       notifications: state.notifications.filter(n => n.kind !== "status"),
       selectedAlertId: null,
     })),
+
+  clearUnstableNotifications: () =>
+    set(state => {
+      const removedIds = new Set(
+        state.notifications.filter(n => n.tag === "connection_unstable").map(n => n.id),
+      )
+      if (removedIds.size === 0) return {}
+      return {
+        notifications: state.notifications.filter(n => !removedIds.has(n.id)),
+        ...(state.selectedAlertId !== null && removedIds.has(state.selectedAlertId)
+          ? { selectedAlertId: null }
+          : {}),
+      }
+    }),
 }))

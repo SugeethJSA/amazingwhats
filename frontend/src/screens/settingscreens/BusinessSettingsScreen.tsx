@@ -297,7 +297,10 @@ const BusinessSettingsScreen = () => {
       useUIStore.getState().addNotification("Business profile saved", { tone: "success" })
       await load(true)
     } catch {
-      useUIStore.getState().addNotification("Couldn't save business profile", { tone: "error" })
+      useUIStore.getState().addNotification("Couldn't save business profile", {
+        tone: "error",
+        kind: "status",
+      })
     } finally {
       setSaving(false)
     }

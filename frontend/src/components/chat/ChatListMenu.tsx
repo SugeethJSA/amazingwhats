@@ -216,12 +216,10 @@ export function ChatListMenu({
         failed++
       }
     })
-    useUIStore
-      .getState()
-      .addNotification(
-        failed > 0 ? `Couldn't mark ${failed} chat(s) as read` : "All chats marked as read",
-        { tone: failed > 0 ? "error" : "success" },
-      )
+    useUIStore.getState().addNotification(
+      failed > 0 ? `Couldn't mark ${failed} chat(s) as read` : "All chats marked as read",
+      failed > 0 ? { tone: "error", kind: "status" } : { tone: "success" },
+    )
   }, [])
 
   useEffect(() => {

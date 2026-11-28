@@ -341,7 +341,7 @@ export function Lightbox() {
           pinned: false,
         })
       } catch {
-        addNotification("Could not load that attachment", { tone: "error" })
+        addNotification("Could not load that attachment", { tone: "error", kind: "status" })
       } finally {
         setMediaLoading(false)
       }
@@ -361,7 +361,7 @@ export function Lightbox() {
         await fn()
         if (success) addNotification(success, { tone: "success" })
       } catch {
-        addNotification(failure, { tone: "error" })
+        addNotification(failure, { tone: "error", kind: "status" })
       } finally {
         setBusy(false)
       }

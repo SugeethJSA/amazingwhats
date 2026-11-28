@@ -20,6 +20,7 @@ import {
   ListQuickReplies,
   CreateQuickReply,
   DeleteQuickReply,
+  FetchLinkPreview,
 } from "../../../bindings/github.com/lugvitc/amazingwhats/api/api.js"
 import type { Message } from "../../store/types"
 import { useContactStore } from "../../store/useContactStore"
@@ -31,6 +32,7 @@ import { ContactShareDialog } from "./ContactShareDialog"
 import { useVoiceRecorder } from "../../hooks/useVoiceRecorder"
 import { GifPicker } from "./GifPicker"
 import { useAppSettingsStore } from "../../store/useAppSettingsStore"
+import { LinkPreview, type LinkPreviewData } from "./LinkPreview"
 
 const EmojiPicker = lazy(() => import("./EmojiPickerLazy"))
 /** Mirrors the API's QuickReply JSON shape; kept local so the picker does not
@@ -176,6 +178,28 @@ const voiceFileExtension = (mime: string): string => {
 // Contact names are inserted into a RegExp for mention highlighting. Escape
 // regex metacharacters so a name like " Ada (work) [admin]" cannot throw.
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+/** First explicit http(s) URL in a draft. Trailing sentence punctuation is
+ *  stripped so a typed "see https://example.com/a." does not become part of
+ *  the fetched URL. Only explicit schemes are accepted, matching the backend. */
+const findDraftURL = (text: string): string | null => {
+  const match = text.match(/https?:\/\/[^\s<>"']+/i)
+  if (!match) return null
+  const candidate = match[0].replace(/[)\]}.,;!?]+$/, "")
+  try {
+    const parsed = new URL(candidate)
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null
+    return candidate
+  } catch {
+    return null
+  }
+}
+
+/** Minimal shape of a cancellable Wails binding call, so a stale preview
+ *  request can be aborted when the draft changes. */
+interface CancellableRequest {
+  cancel: () => void
+}
 
 const formatFileSize = (bytes: number) => {
   if (!bytes) return "0 B"
@@ -343,7 +367,112 @@ export function ChatInput({
 
   const addNotification = useUIStore(state => state.addNotification)
   const giphyApiKey = useAppSettingsStore(state => state.giphyApiKey)
+  const disableLinkPreviews = useAppSettingsStore(state => state.disableLinkPreviews)
   const voiceRecorder = useVoiceRecorder()
+
+  // Composer link preview: after a short debounce, ask the backend for real
+  // metadata about the first http(s) URL in the draft. This is display-only —
+  // typing, sending, mentions and attachments keep their existing behaviour.
+  const [composerPreview, setComposerPreview] = useState<LinkPreviewData | null>(null)
+  const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const previewRequestRef = useRef<CancellableRequest | null>(null)
+  const previewSeqRef = useRef(0)
+  const renderedPreviewURLRef = useRef<string | null>(null)
+  const dismissedRef = useRef<{ text: string; url: string } | null>(null)
+
+  const clearComposerPreview = () => {
+    renderedPreviewURLRef.current = null
+    setComposerPreview(null)
+  }
+
+  useEffect(() => {
+    const seq = ++previewSeqRef.current
+    if (previewTimerRef.current !== null) {
+      clearTimeout(previewTimerRef.current)
+      previewTimerRef.current = null
+    }
+    previewRequestRef.current?.cancel()
+    previewRequestRef.current = null
+
+    const url = findDraftURL(inputText)
+    const dismissal = dismissedRef.current
+    if (dismissal && dismissal.url === url && dismissal.text === inputText) {
+      // Dismissed for this exact URL: stay hidden until the text changes.
+      clearComposerPreview()
+      return
+    }
+    if (dismissal) dismissedRef.current = null // text changed -> previews re-enabled
+
+    if (disableLinkPreviews || !url) {
+      clearComposerPreview()
+      return
+    }
+    if (renderedPreviewURLRef.current === url) {
+      // Same URL as the card already on screen; no need to refetch per keystroke.
+      return
+    }
+    clearComposerPreview()
+
+    const timer = setTimeout(() => {
+      previewTimerRef.current = null
+      const request = FetchLinkPreview(url)
+        .then(data => {
+          if (seq !== previewSeqRef.current || dismissedRef.current?.url === url) return
+          const preview: LinkPreviewData = {
+            url: typeof data?.url === "string" && data.url ? data.url : url,
+            title: typeof data?.title === "string" ? data.title : "",
+            description: typeof data?.description === "string" ? data.description : "",
+            image_url: typeof data?.image_url === "string" ? data.image_url : "",
+            site_name: typeof data?.site_name === "string" ? data.site_name : "",
+          }
+          // Only show fields the backend actually returned; never fabricate a card.
+          const hasContent = !!(
+            preview.title ||
+            preview.description ||
+            preview.image_url ||
+            preview.site_name
+          )
+          renderedPreviewURLRef.current = hasContent ? url : null
+          setComposerPreview(hasContent ? preview : null)
+        })
+        .catch(error => {
+          const name = (error as { name?: string } | null)?.name
+          if (name === "CancelError") return
+          console.error("Link preview failed:", error)
+          if (seq === previewSeqRef.current) clearComposerPreview()
+        })
+      previewRequestRef.current = request
+    }, 400)
+    previewTimerRef.current = timer
+
+    return () => {
+      if (previewTimerRef.current === timer) {
+        clearTimeout(timer)
+        previewTimerRef.current = null
+      }
+    }
+  }, [inputText, disableLinkPreviews])
+
+  // Unmount: never leave a debounce timer or an in-flight IPC call behind.
+  useEffect(
+    () => () => {
+      if (previewTimerRef.current !== null) clearTimeout(previewTimerRef.current)
+      previewRequestRef.current?.cancel()
+    },
+    [],
+  )
+
+  const dismissComposerPreview = () => {
+    const url = findDraftURL(inputText)
+    if (url) dismissedRef.current = { text: inputText, url }
+    previewRequestRef.current?.cancel()
+    previewRequestRef.current = null
+    if (previewTimerRef.current !== null) {
+      clearTimeout(previewTimerRef.current)
+      previewTimerRef.current = null
+    }
+    clearComposerPreview()
+  }
   // Distinguishes an intentional Cancel from a real recording failure while a
   // stop() is in flight, so cancelling does not show a spurious error toast.
   const voiceCancelRef = useRef(false)
@@ -362,7 +491,7 @@ export function ChatInput({
       const picked = await PickAttachmentFile()
       if (!picked?.base64) return
       if (!isAudioPick(picked.mimetype || "", picked.name || "")) {
-        addNotification("Choose an audio file to send.", { tone: "warning", durationMs: 5000 })
+        addNotification("Choose an audio file to send.", { tone: "warning", durationMs: 4000 })
         return
       }
       const binary = atob(picked.base64)
@@ -377,7 +506,7 @@ export function ChatInput({
       console.error("Failed to pick audio file:", err)
       addNotification("Couldn't attach audio. Please try again.", {
         tone: "error",
-        durationMs: 6000,
+        kind: "status",
       })
     }
   }
@@ -394,7 +523,7 @@ export function ChatInput({
     if (!result.ok) {
       addNotification(result.error ?? "Couldn't start recording. Please try again.", {
         tone: "error",
-        durationMs: 6000,
+        kind: "status",
       })
     }
   }
@@ -412,14 +541,14 @@ export function ChatInput({
         // Never relabel an unknown container as Ogg or WebM.
         addNotification("Recording format unavailable. Please try again.", {
           tone: "error",
-          durationMs: 6000,
+          durationMs: 5000,
         })
         return
       }
       if (blob.size === 0) {
         addNotification("Nothing was recorded. Please try again.", {
           tone: "warning",
-          durationMs: 5000,
+          durationMs: 4000,
         })
         return
       }
@@ -437,7 +566,7 @@ export function ChatInput({
       if (!voiceCancelRef.current) {
         addNotification("Couldn't finish the recording. Please try again.", {
           tone: "error",
-          durationMs: 6000,
+          kind: "status",
         })
       }
     }
@@ -1030,7 +1159,7 @@ export function ChatInput({
 
       {/* Previews (pasted image / attached file / reply) sit in a card above
           the composer pill, like WhatsApp. */}
-      {(pastedImage || selectedFile || replyingTo) && (
+      {(pastedImage || selectedFile || replyingTo || composerPreview) && (
         <div className="mb-2 rounded-xl border border-gray-200 dark:border-dark-border bg-light-bg p-2 dark:border-transparent dark:bg-dark-secondary">
           {pastedImage && <ImagePreview imageSrc={pastedImage} onRemove={onRemoveFile} />}
           {selectedFile && (
@@ -1043,6 +1172,14 @@ export function ChatInput({
             />
           )}
           {renderReplyPreview()}
+          {composerPreview && (
+            <LinkPreview
+              messageId=""
+              preview={composerPreview}
+              composer
+              onDismiss={dismissComposerPreview}
+            />
+          )}
         </div>
       )}
       {/* Main input row: rounded pill (emoji left, attach right) with the
@@ -1641,6 +1778,7 @@ export function ChatInput({
                       setLocationError("Location could not be sent. Please try again.")
                       addNotification("Location could not be sent. Please try again.", {
                         tone: "error",
+                        durationMs: 5000,
                       })
                     } finally {
                       setLocationSending(false)

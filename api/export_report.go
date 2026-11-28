@@ -54,6 +54,44 @@ func (a *Api) ReportChat(chatJID string, reason string) error {
 	return ErrReportChatUnavailable
 }
 
+// ExportChatCloudUnavailable documents why this binding cannot implement
+// WhatsApp's cloud "Export chat" protocol, even though the generic IQ building
+// blocks exist. This is D-CLOUDEXPORT-001.
+//
+// Decision: keep ExportChat's honest local-history transcript UNCHANGED. No
+// network request is added, because no verified stanza shape exists. Guessing
+// one would be a fabricated protocol action and a fake success.
+//
+// Evidence, checked directly against the pinned HyperMeow source
+// (v0.0.0-20261121205317-6e3f26d9b53f, 239 Go files):
+//   - internals.go:36-44: DangerousInternals() exposes only generic
+//     SendIQ/SendNodeAndGetData and the DangerousInfoQuery/DangerousInfoQueryType
+//     aliases. There is no exported ExportChat and no export IQ builder anywhere
+//     in the module.
+//   - request.go:91-109: infoQuery carries only generic fields (Namespace, Type,
+//     To, Target, ID, Content); no export namespace, target or child node is
+//     defined, and no caller builds an export stanza.
+//   - Case-insensitive module-wide search for "export" returns only unrelated
+//     docs/CI/comment text (.github/workflows/go.yml:44,47; CHANGELOG.md:63,130;
+//     client.go:171; internals.go:36; README.md:114; shadow_test.go:137). There
+//     is no <export>/<export_chat> stanza, no "export" token in
+//     binary/token/token.go:9, and no export proto message under proto/.
+//   - binary/token/token.go:9 does contain "mediatype", but only as an outgoing
+//     message enc attribute (message.go:296-297), not as an export IQ child.
+//   - docs/WEB_PARITY_DRIFT_REGISTER.md:31 records D-CLOUDEXPORT-001 as
+//     conditional on a "real, citable stanza"; none is referenced.
+//
+// This value is informational: ExportChat deliberately keeps returning the
+// honest local transcript described below, never a fake cloud export reference.
+var ExportChatCloudUnavailable = errors.New(
+	"whatsapp cloud chat export is not available: pinned HyperMeow has no export API and no verified export IQ stanza exists " +
+		"(evidence: no ExportChat in pinned v0.0.0-20261121205317-6e3f26d9b53f; " +
+		"internals.go:36-44 exposes only generic SendIQ/SendNodeAndGetData; " +
+		"request.go:91-109 infoQuery has no export namespace/target/child; " +
+		"no export token in binary/token/token.go, no export proto in proto/; " +
+		"only generic docs/CI mentions of 'export' in the module)",
+)
+
 // ExportChat exports the app's LOCAL chat history for chatJID as a plain-text
 // transcript built exclusively from rows in this app's own message store.
 //

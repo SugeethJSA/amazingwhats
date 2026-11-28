@@ -710,7 +710,7 @@ export function ChatDetail({ chatId, chatName, chatAvatar, onBack }: ChatDetailP
             console.error("Newsletter history load failed:", err)
             addNotification("Couldn't load channel history", {
               tone: "error",
-              durationMs: 5000,
+              kind: "status",
             })
             // Keep the local-only merged list instead of blanking the channel.
             // Disable further paging: the local cursor cannot reach old posts.
@@ -822,7 +822,10 @@ export function ChatDetail({ chatId, chatName, chatAvatar, onBack }: ChatDetailP
         if (requestGenerationRef.current === generation) {
           if (isNewsletter) {
             console.error("Newsletter history load more failed:", err)
-            addNotification("Couldn't load older channel posts", { tone: "error" })
+            addNotification("Couldn't load older channel posts", {
+              tone: "error",
+              kind: "status",
+            })
             return []
           }
           console.error("Load more failed:", err)
@@ -891,6 +894,7 @@ export function ChatDetail({ chatId, chatName, chatAvatar, onBack }: ChatDetailP
           if (data.failed) {
             addNotification("Couldn't load older messages from your phone. Try again.", {
               tone: "error",
+              kind: "status",
             })
             return
           }
@@ -940,7 +944,10 @@ export function ChatDetail({ chatId, chatName, chatAvatar, onBack }: ChatDetailP
       await RequestHistorySync(chatId, 50)
     } catch {
       showBackfillResult("failed")
-      addNotification("Couldn't ask your phone for older messages. Try again.", { tone: "error" })
+      addNotification("Couldn't ask your phone for older messages. Try again.", {
+        tone: "error",
+        kind: "status",
+      })
     }
   }, [chatId, backfillPending, addNotification, showBackfillResult])
 
@@ -1052,7 +1059,10 @@ export function ChatDetail({ chatId, chatName, chatAvatar, onBack }: ChatDetailP
         (useMessageStore.getState().messages[chatId] || []).filter(m => m.tempId !== tempId),
       )
       const notificationId = addNotification("Message not sent", {
+        // Immediate, in-place feedback: this must stay a visible toast with a
+        // working Retry action, not hide in the Health panel.
         tone: "error",
+        durationMs: 8000,
         ...(payload
           ? { action: { label: "Retry", onClick: () => retrySendRef.current(tempId) } }
           : {}),
@@ -1606,14 +1616,17 @@ export function ChatDetail({ chatId, chatName, chatAvatar, onBack }: ChatDetailP
           onCallClick={() => {
             if (!chatId) return
             // Outbound call bindings are promises: swallow no error. Surface a
-            // static, user-visible toast through the existing notification
+            // static, user-visible status alert through the existing notification
             // path (never render raw backend text, which can contain JIDs).
             // (D-AUD-004i)
             const showCallError = (err: unknown) => {
               console.error("Failed to start call:", err)
-              const { addNotification, removeNotification } = useUIStore.getState()
-              const nid = addNotification("Could not start the call. Please try again.")
-              setTimeout(() => removeNotification(nid), 6000)
+              useUIStore
+                .getState()
+                .addNotification("Could not start the call. Please try again.", {
+                  tone: "error",
+                  kind: "status",
+                })
             }
             if (chatId.endsWith("@g.us")) {
               MakeGroupCall(chatId).catch(showCallError)

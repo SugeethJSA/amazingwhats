@@ -125,7 +125,7 @@ export function ChatHeader({
       console.error("Clear chat failed:", err)
       addNotification("Couldn't clear the chat. Please try again.", {
         tone: "error",
-        durationMs: 6000,
+        kind: "status",
       })
     }
   }

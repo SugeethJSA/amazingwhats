@@ -1,9 +1,9 @@
 import type { ReactNode } from "react"
 import { useUIStore, type SidebarView } from "../store/useUIStore"
+import { useChatStore } from "../store"
 import { useSelfAvatarStore } from "../store/useSelfAvatarStore"
-import { connectionView } from "../lib/connection"
 import { SettingsIcon } from "../assets/svgs/settings_icons"
-import { HEALTH_TOGGLE_ID } from "./HealthPanel"
+import { HEALTH_TOGGLE_ID, connectionCue } from "./HealthPanel"
 
 /* Inline rail glyphs — owned assets only, no Meta artwork. Decorative: every
    control carries its own accessible name via aria-label/title. */
@@ -95,7 +95,7 @@ const ITEM_BASE = "flex h-11 w-11 items-center justify-center rounded-full trans
 
 /**
  * Persistent WhatsApp-style left rail. Every entry maps to a real destination
- * in the app — Chats, Calls, Status, Channels, Communities and Settings.
+ * in the app — Chats, Calls, Status, Health, Channels, Communities and Settings.
  */
 export function NavRail() {
   const screen = useUIStore(state => state.screen)
@@ -105,11 +105,10 @@ export function NavRail() {
   const setSelfProfileOpen = useUIStore(state => state.setSelfProfileOpen)
   const selfAvatar = useSelfAvatarStore(state => state.selfAvatar)
   const connectionStatus = useUIStore(state => state.connectionStatus)
-  const connection = connectionView(connectionStatus)
+  const connection = connectionCue(connectionStatus)
   const statusAlertCount = useUIStore(
     state => state.notifications.filter(notification => notification.kind === "status").length,
   )
-  const healthPanelOpen = useUIStore(state => state.healthPanelOpen)
   const setHealthPanelOpen = useUIStore(state => state.setHealthPanelOpen)
 
   // Red wins when the server link is down; yellow covers connecting/reconnecting
@@ -135,6 +134,7 @@ export function NavRail() {
     { view: "chats", label: "Chats", icon: <ChatsIcon /> },
     { view: "calls", label: "Calls", icon: <CallsIcon /> },
     { view: "status", label: "Status", icon: <StatusIcon /> },
+    { view: "health", label: "Health", icon: <HealthIcon /> },
     { view: "channels", label: "Channels", icon: <ChannelsIcon /> },
     { view: "communities", label: "Communities", icon: <CommunitiesIcon /> },
   ]
@@ -149,8 +149,18 @@ export function NavRail() {
       <div className="flex w-full flex-1 flex-col items-center gap-1">
         {items.map(item => {
           const active = screen === "chats" && sidebarView === item.view
+          const isHealth = item.view === "health"
+          // The Health glyph stays colour-coded by the real connection state
+          // (green when recovered, amber when unstable, red when down) while
+          // every other rail item keeps its original neutral styling.
+          const inactiveClass = isHealth
+            ? `${toneClass} hover:bg-black/5 dark:hover:bg-white/10`
+            : "text-light-muted hover:bg-black/5 hover:text-light-text dark:text-dark-muted dark:hover:bg-white/10 dark:hover:text-dark-text"
           return (
-            <div className="relative flex w-full justify-center" key={item.view}>
+            <div
+              className={`relative flex w-full justify-center ${isHealth ? "group" : ""}`}
+              key={item.view}
+            >
               {active && (
                 <span
                   aria-hidden="true"
@@ -159,21 +169,62 @@ export function NavRail() {
               )}
               <button
                 type="button"
-                aria-label={item.label}
-                title={item.label}
+                id={isHealth ? HEALTH_TOGGLE_ID : undefined}
+                aria-label={
+                  isHealth && statusAlertCount > 0
+                    ? `Health, ${statusAlertCount} alert${statusAlertCount === 1 ? "" : "s"} need attention`
+                    : item.label
+                }
+                title={isHealth ? `${item.label} — ${alertLine}` : item.label}
                 aria-current={active ? "page" : undefined}
+                aria-controls={isHealth && active ? "health-alerts-pane" : undefined}
                 onClick={() => {
                   setScreen("chats")
                   setSidebarView(item.view)
+                  setHealthPanelOpen(isHealth)
+                  // Health is a list-pane destination: never leave a stale
+                  // conversation open behind it.
+                  if (isHealth) useChatStore.getState().selectChat(null)
                 }}
                 className={`${ITEM_BASE} ${
                   active
-                    ? "bg-green-muted text-green-ink"
-                    : "text-light-muted hover:bg-black/5 hover:text-light-text dark:text-dark-muted dark:hover:bg-white/10 dark:hover:text-dark-text"
+                    ? isHealth
+                      ? `bg-green-muted ${toneClass}`
+                      : "bg-green-muted text-green-ink"
+                    : inactiveClass
                 }`}
               >
                 {item.icon}
+                {isHealth && statusAlertCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className={`absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white ${
+                      healthTone === "offline"
+                        ? "bg-[var(--color-danger)]"
+                        : "bg-[var(--color-warning)]"
+                    }`}
+                  >
+                    {statusAlertCount > 9 ? "9+" : statusAlertCount}
+                  </span>
+                )}
               </button>
+              {isHealth && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="pointer-events-none absolute bottom-1 left-full z-50 ml-2 hidden w-max max-w-[220px] rounded-lg border border-light-border bg-light-bg px-3 py-2 text-xs shadow-lg group-focus-within:block group-hover:block dark:border-dark-border dark:bg-dark-secondary"
+                >
+                  <span className="block font-semibold text-light-text dark:text-dark-text">
+                    {connection.label}
+                  </span>
+                  <span className="mt-0.5 block text-light-muted dark:text-dark-muted">
+                    {connection.detail}
+                  </span>
+                  <span className="mt-0.5 block text-light-muted dark:text-dark-muted">
+                    {alertLine}
+                  </span>
+                </div>
+              )}
             </div>
           )
         })}
@@ -189,6 +240,7 @@ export function NavRail() {
             title="Starred messages"
             onClick={() => {
               setScreen("chats")
+              setHealthPanelOpen(false)
               window.dispatchEvent(new CustomEvent("wa:open-starred-messages"))
             }}
             className={`${ITEM_BASE} text-light-muted hover:bg-black/5 hover:text-light-text dark:text-dark-muted dark:hover:bg-white/10 dark:hover:text-dark-text`}
@@ -209,7 +261,10 @@ export function NavRail() {
             aria-label="Settings"
             title="Settings"
             aria-current={settingsActive ? "page" : undefined}
-            onClick={() => setScreen("settings")}
+            onClick={() => {
+              setHealthPanelOpen(false)
+              setScreen("settings")
+            }}
             className={`${ITEM_BASE} ${
               settingsActive
                 ? "bg-green-muted text-green-ink"
@@ -218,49 +273,6 @@ export function NavRail() {
           >
             <SettingsIcon className="h-6 w-6" />
           </button>
-        </div>
-      </div>
-
-      {/* Health cue: the original shield/heartbeat glyph is colour-coded by
-          connection state and pending alerts. Clicking toggles the left-side
-          health subpane; hovering/focusing keeps the full status tooltip. */}
-      <div className="group relative flex w-full justify-center">
-        {healthPanelOpen && (
-          <span
-            aria-hidden="true"
-            className="absolute left-0 top-1/2 h-7 w-[3px] -translate-y-1/2 rounded-r-full bg-[var(--color-green)]"
-          />
-        )}
-        <button
-          type="button"
-          id={HEALTH_TOGGLE_ID}
-          aria-label={`Health and connection: ${connection.label}. ${connection.detail}. ${alertLine}. ${
-            healthPanelOpen ? "Close health panel" : "Open health panel"
-          }`}
-          title={`${connection.label} — ${alertLine}`}
-          aria-expanded={healthPanelOpen}
-          aria-controls="health-alerts-pane"
-          onClick={() => setHealthPanelOpen(!healthPanelOpen)}
-          className={`${ITEM_BASE} h-9 w-9 ${toneClass} ${
-            healthPanelOpen
-              ? "bg-black/5 dark:bg-white/10"
-              : "hover:bg-black/5 dark:hover:bg-white/10"
-          }`}
-        >
-          <HealthIcon />
-        </button>
-        <div
-          role="status"
-          aria-live="polite"
-          className="pointer-events-none absolute bottom-1 left-full z-50 ml-2 hidden w-max max-w-[220px] rounded-lg border border-light-border bg-light-bg px-3 py-2 text-xs shadow-lg group-focus-within:block group-hover:block dark:border-dark-border dark:bg-dark-secondary"
-        >
-          <span className="block font-semibold text-light-text dark:text-dark-text">
-            {connection.label}
-          </span>
-          <span className="mt-0.5 block text-light-muted dark:text-dark-muted">
-            {connection.detail}
-          </span>
-          <span className="mt-0.5 block text-light-muted dark:text-dark-muted">{alertLine}</span>
         </div>
       </div>
 
@@ -276,6 +288,7 @@ export function NavRail() {
           // has a visible host pane.
           setScreen("chats")
           setSidebarView("chats")
+          setHealthPanelOpen(false)
           setSelfProfileOpen(true)
         }}
         className={`${ITEM_BASE} mb-1 mt-2`}

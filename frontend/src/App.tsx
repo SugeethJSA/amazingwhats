@@ -20,7 +20,6 @@ import { initSelf, resetSelf } from "./lib/self"
 import { Lightbox } from "./components/Lightbox"
 import { NavRail } from "./components/NavRail"
 import {
-  HealthPanel,
   HEALTH_TOGGLE_ID,
   TONE_CLASS,
   TONE_GLYPH,
@@ -187,13 +186,14 @@ function App() {
   const addNotification = useUIStore(state => state.addNotification)
   const removeNotification = useUIStore(state => state.removeNotification)
   const clearStatusNotifications = useUIStore(state => state.clearStatusNotifications)
+  const sidebarView = useUIStore(state => state.sidebarView)
   const healthPanelOpen = useUIStore(state => state.healthPanelOpen)
   const setHealthPanelOpen = useUIStore(state => state.setHealthPanelOpen)
   const selectedAlertId = useUIStore(state => state.selectedAlertId)
   const setSelectedAlertId = useUIStore(state => state.setSelectedAlertId)
 
-  // Only explicitly tagged connection-status alerts live in the health pane.
-  // Every other producer keeps the original transient toast behavior.
+  // Durable `kind: "status"` alerts live in the Health list pane; only the
+  // remaining short, positive confirmations use the transient toast stack.
   const transientNotifications = notifications.filter(n => n.kind === "transient")
   const selectedAlert =
     notifications.find(n => n.id === selectedAlertId && n.kind === "status") ?? null
@@ -327,9 +327,50 @@ function App() {
         delete (window as any).__reconnectNotifId
         clearStatusNotifications()
         setHealthPanelOpen(false)
+        useUIStore.getState().setSidebarView("chats")
         resetSelf()
         useUIStore.getState().setScreen("login")
       }
+    })
+
+    // Keepalive timeouts/restoration are emitted by the backend independently
+    // of wa:status. Handle them explicitly so Health can show amber attention
+    // and then visibly recover, without ever claiming a false disconnection.
+    const unsubConnectionUnstable = EventsOn(
+      "wa:connection_unstable",
+      (data: { errorCount?: number } | undefined) => {
+        const count =
+          typeof data?.errorCount === "number" && Number.isFinite(data.errorCount)
+            ? Math.max(0, Math.floor(data.errorCount))
+            : null
+        const message =
+          count === null
+            ? "Connection unstable — keepalive checks are timing out."
+            : `Connection unstable — ${count} keepalive error${count === 1 ? "" : "s"} since the last success.`
+        addNotification(message, {
+          tone: "warning",
+          kind: "status",
+          tag: "connection_unstable",
+        })
+        // Amber in the rail and a real "connecting" point in the history
+        // graph. This is NOT a disconnected state.
+        useUIStore.getState().setConnectionStatus("unstable")
+      },
+    )
+
+    const unsubConnectionStable = EventsOn("wa:connection_stable", () => {
+      const ui = useUIStore.getState()
+      // Only the keepalive warnings are resolved; unrelated alerts survive.
+      ui.clearUnstableNotifications()
+      const status = ui.connectionStatus
+      const recoverable =
+        status === "unstable" ||
+        status === "reconnecting" ||
+        status === "logged_in" ||
+        status === "success"
+      // A truly disconnected / logged-out (or still-pairing) session is left
+      // alone: a keepalive recovery must not fabricate a healthy link.
+      if (recoverable && ui.screen !== "login") ui.setConnectionStatus("logged_in")
     })
 
     const unsubDownload = EventsOn("download:complete", (filePath: string) => {
@@ -372,11 +413,25 @@ function App() {
       const messageId = typeof data?.messageId === "string" ? data.messageId : ""
       if (!messageId) return
       useDownloadProgressStore.getState().fail(messageId)
+      // Real failure event; no filename/error text is carried, so say only
+      // what happened. One durable alert per failed message, no duplicates.
+      const tag = `download_error:${messageId}`
+      const already = useUIStore
+        .getState()
+        .notifications.some(n => n.tag === tag)
+      if (!already) {
+        addNotification("A download failed. Try again from the message.", {
+          tone: "error",
+          kind: "status",
+          tag,
+        })
+      }
     })
 
-    // Surface backend errors to the user as toast notifications.
+    // Backend errors are durable status alerts in the Health pane, not
+    // auto-dismissing toasts. The message is sanitized before it is stored.
     const unsubError = EventsOn("wa:error", (msg: string) => {
-      addNotification(sanitizeErrorMessage(msg), { tone: "error", durationMs: 6000 })
+      addNotification(sanitizeErrorMessage(msg), { tone: "error", kind: "status" })
     })
 
     // Security-code changes are recorded as an info line in the contact's chat
@@ -398,7 +453,7 @@ function App() {
         version
           ? `Update v${version} is available — open Settings → Advanced to install.`
           : "An update is available — open Settings → Advanced to install.",
-        { tone: "info", durationMs: 10000 },
+        { tone: "info", kind: "status" },
       )
     })
 
@@ -407,7 +462,7 @@ function App() {
     const unsubUpdateError = EventsOn("wa:update_error", (msg: string) => {
       addNotification(
         typeof msg === "string" && msg.trim() ? msg : "Could not check for updates.",
-        { tone: "error", durationMs: 6000 },
+        { tone: "error", kind: "status" },
       )
     })
 
@@ -463,6 +518,8 @@ function App() {
     return () => {
       unsubQR()
       unsubStatus()
+      unsubConnectionUnstable()
+      unsubConnectionStable()
       unsubDownload()
       unsubDownloadProgress()
       unsubDownloadStart()
@@ -495,6 +552,8 @@ function App() {
   // Closing from either pane returns focus to the exact rail toggle that
   // opened it. setHealthPanelOpen(false) also clears selectedAlertId.
   const closeHealthPane = () => {
+    // Closing the detail surface also leaves the Health list-pane tab.
+    useUIStore.getState().setSidebarView("chats")
     setHealthPanelOpen(false)
     document.getElementById(HEALTH_TOGGLE_ID)?.focus()
   }
@@ -550,9 +609,9 @@ function App() {
       <Lightbox />
       <MediaHub />
       <GlobalDownloadsPanel />
-      {/* Transient toast stack only. Connection-status alerts are tagged
-          `kind: "status"` and now live in the health subpane instead; security/
-          identity warnings and all other ordinary confirmations/errors stay
+      {/* Transient toast stack only. Durable `kind: "status"` alerts (backend
+          errors, connection, update failures, download failures) now live in
+          the Health list pane instead; only short action confirmations stay
           here. Bottom-left keeps them away from the chat header and composer.
           z-[45] is above persistent chrome but below modals (z-50+) and the
           call overlay (z-[9999]). This mounts outside the screen switch so the
@@ -577,7 +636,6 @@ function App() {
         className={screen !== "login" ? "relative flex h-screen" : "relative"}
       >
         {screen !== "login" && <NavRail />}
-        {healthPanelOpen && screen !== "login" && <HealthPanel />}
         <div className="min-w-0 flex-1">
           {screen === "login" && <LoginScreen canvasRef={canvasRef} status={status} />}
 
@@ -609,11 +667,11 @@ function App() {
         </div>
       </main>
 
-      {/* Right-side detail surface for the health subpane. Non-modal, so the
+      {/* Right-side detail surface for the Health list pane. Non-modal, so the
           chat stays usable; z-[45] keeps it below modals (z-50+) and the call
           overlay (z-[9999]). No fabricated content: an empty/stale selection
           shows a neutral hint instead of sample data. */}
-      {healthPanelOpen && screen !== "login" && (
+      {healthPanelOpen && sidebarView === "health" && screen === "chats" && (
         <aside
           role="complementary"
           aria-label="Alert details"

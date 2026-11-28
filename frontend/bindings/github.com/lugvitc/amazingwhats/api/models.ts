@@ -1271,6 +1271,48 @@ export class SearchResult {
 }
 
 /**
+ * SendLinkPreview is the metadata parsed from a web page for the composer's
+ * link-preview card. Every field is empty when the source page does not supply
+ * it: the preview never invents a title, description, image or site name.
+ */
+export class SendLinkPreview {
+    "url": string;
+    "title": string;
+    "description": string;
+    "image_url": string;
+    "site_name": string;
+
+    /** Creates a new SendLinkPreview instance. */
+    constructor($$source: Partial<SendLinkPreview> = {}) {
+        if (!("url" in $$source)) {
+            this["url"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("description" in $$source)) {
+            this["description"] = "";
+        }
+        if (!("image_url" in $$source)) {
+            this["image_url"] = "";
+        }
+        if (!("site_name" in $$source)) {
+            this["site_name"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SendLinkPreview instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SendLinkPreview {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SendLinkPreview($$parsedSource as Partial<SendLinkPreview>);
+    }
+}
+
+/**
  * StarredMessage is the JSON shape exposed to the frontend. Field names match
  * SearchResult so the starred view can reuse the search results presentation.
  */

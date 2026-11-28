@@ -139,7 +139,7 @@ export function useContactActions(): UseContactActionsResult {
       // If one still reaches here, stay silent rather than toast raw text.
       if (isRateLimitError(error)) return
       if (error !== undefined) console.error(message, error)
-      addNotification(message, { tone: "error", durationMs: 6000 })
+      addNotification(message, { tone: "error", kind: "status" })
     },
     [addNotification],
   )
