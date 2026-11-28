@@ -1854,7 +1854,6 @@ export function ChatInfo({
                     )}
                   </div>
                 )}
-
               </div>
 
               {/* Real group permission settings — visible read-only to members */}

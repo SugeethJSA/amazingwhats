@@ -1,9 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react"
-import {
-  useUIStore,
-  type ConnectionHistoryPoint,
-  type Notification,
-} from "../store/useUIStore"
+import { useUIStore, type ConnectionHistoryPoint, type Notification } from "../store/useUIStore"
 import { connectionView, type ConnectionView } from "../lib/connection"
 
 /**

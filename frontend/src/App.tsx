@@ -19,12 +19,7 @@ import { LoginScreen } from "./screens/LoginScreen"
 import { initSelf, resetSelf } from "./lib/self"
 import { Lightbox } from "./components/Lightbox"
 import { NavRail } from "./components/NavRail"
-import {
-  HEALTH_TOGGLE_ID,
-  TONE_CLASS,
-  TONE_GLYPH,
-  TONE_LABEL,
-} from "./components/HealthPanel"
+import { HEALTH_TOGGLE_ID, TONE_CLASS, TONE_GLYPH, TONE_LABEL } from "./components/HealthPanel"
 import { MediaHub } from "./components/chat/MediaHub"
 import { CallOverlay } from "./components/chat/CallOverlay"
 import { DownloadProgress } from "./components/chat/DownloadProgress"
@@ -416,9 +411,7 @@ function App() {
       // Real failure event; no filename/error text is carried, so say only
       // what happened. One durable alert per failed message, no duplicates.
       const tag = `download_error:${messageId}`
-      const already = useUIStore
-        .getState()
-        .notifications.some(n => n.tag === tag)
+      const already = useUIStore.getState().notifications.some(n => n.tag === tag)
       if (!already) {
         addNotification("A download failed. Try again from the message.", {
           tone: "error",

@@ -333,8 +333,7 @@ export function CallsScreen({ onOpenChat }: { onOpenChat: (jid: string) => void 
       setEntries(Array.isArray(data) ? data : [])
     } catch {
       // Static toast only — never surface the raw backend error.
-      if (liveRef.current)
-        addNotification("Couldn't load calls", { tone: "error", kind: "status" })
+      if (liveRef.current) addNotification("Couldn't load calls", { tone: "error", kind: "status" })
     } finally {
       if (liveRef.current) setLoading(false)
     }

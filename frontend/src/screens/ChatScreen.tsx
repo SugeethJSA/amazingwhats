@@ -2107,303 +2107,307 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
   // Health is a real list-pane destination, like Status and Communities. It
   // owns its whole pane (header + connection widget + alert list); the
   // right-side alert detail surface remains in App.tsx.
-  const listPane = view === "health" ? (
-    <HealthPanel />
-  ) : (
-    <div className="flex h-full flex-col border-r border-gray-200 dark:border-dark-tertiary bg-white dark:bg-dark-bg">
-      {showSearch ? (
-        <MessageSearchScreen onClose={() => setShowSearch(false)} />
-      ) : (
-        <>
-          <Header
-            onOpenMenu={handleListMenuClick}
-            menuOpen={listMenu !== null}
-            onNewChat={() => setShowCreateGroup(true)}
-            onSearch={() => setShowSearch(true)}
-          />
-          {view !== "status" && view !== "calls" && (
-            <SearchBar
-              value={searchTerm}
-              onChange={setSearchTerm}
-              placeholder={
-                view === "communities"
-                  ? "Search communities"
-                  : view === "channels"
-                    ? "Search channels"
-                    : "Search or start new chat"
-              }
+  const listPane =
+    view === "health" ? (
+      <HealthPanel />
+    ) : (
+      <div className="flex h-full flex-col border-r border-gray-200 dark:border-dark-tertiary bg-white dark:bg-dark-bg">
+        {showSearch ? (
+          <MessageSearchScreen onClose={() => setShowSearch(false)} />
+        ) : (
+          <>
+            <Header
+              onOpenMenu={handleListMenuClick}
+              menuOpen={listMenu !== null}
+              onNewChat={() => setShowCreateGroup(true)}
+              onSearch={() => setShowSearch(true)}
             />
-          )}
-
-          {view === "chats" && (
-            <div
-              className="flex items-center gap-2 overflow-x-auto px-3 pb-2"
-              role="group"
-              aria-label="Filter chats"
-            >
-              <button
-                type="button"
-                aria-pressed={chatFilter === "all"}
-                onClick={() => setChatFilter("all")}
-                className={chipClassName(chatFilter === "all")}
-              >
-                All
-              </button>
-              <button
-                type="button"
-                aria-pressed={chatFilter === "unread"}
-                onClick={() => setChatFilter("unread")}
-                className={chipClassName(chatFilter === "unread")}
-              >
-                Unread{filterCounts.unread > 0 ? ` ${filterCounts.unread}` : ""}
-              </button>
-              <button
-                type="button"
-                aria-pressed={chatFilter === "pinned"}
-                title="Pinned (starred) chats"
-                onClick={() => setChatFilter("pinned")}
-                className={clsx(chipClassName(chatFilter === "pinned"), "flex items-center gap-1")}
-              >
-                <StarIcon />
-                Pinned
-              </button>
-              <button
-                type="button"
-                aria-pressed={chatFilter === "groups"}
-                onClick={() => setChatFilter("groups")}
-                className={chipClassName(chatFilter === "groups")}
-              >
-                Groups{filterCounts.groups > 0 ? ` ${filterCounts.groups}` : ""}
-              </button>
-
-              <div ref={moreFiltersRef} className="relative shrink-0">
-                <button
-                  ref={moreFiltersTriggerRef}
-                  type="button"
-                  aria-label="More filters"
-                  aria-haspopup="menu"
-                  aria-expanded={moreFiltersOpen}
-                  onClick={() => setMoreFiltersOpen(open => !open)}
-                  className={clsx(
-                    "flex h-7 w-8 items-center justify-center rounded-full border transition-colors",
-                    MORE_FILTERS.includes(chatFilter)
-                      ? "border-transparent bg-green-muted text-green-ink"
-                      : "border-gray-300 text-gray-600 hover:bg-gray-100 dark:border-dark-border dark:text-dark-muted dark:hover:bg-white/5",
-                  )}
-                >
-                  <ChevronDownIcon />
-                </button>
-                {moreFiltersOpen &&
-                  createPortal(
-                    <div
-                      ref={moreFiltersMenuRef}
-                      role="menu"
-                      aria-label="More chat filters"
-                      className="fixed z-50 min-w-40 rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-white/10 dark:bg-dark-secondary"
-                      style={{
-                        top: moreFiltersPos?.top ?? 0,
-                        left: moreFiltersPos?.left ?? 0,
-                        visibility: moreFiltersPos ? "visible" : "hidden",
-                      }}
-                    >
-                      {MORE_FILTERS.map(filter => (
-                        <button
-                          key={filter}
-                          type="button"
-                          role="menuitemradio"
-                          aria-checked={chatFilter === filter}
-                          onClick={() => chooseMoreFilter(filter)}
-                          className={clsx(
-                            "flex w-full items-center justify-between gap-4 px-3 py-2 text-left text-sm transition-colors",
-                            "focus-visible:bg-gray-100 dark:focus-visible:bg-white/5",
-                            "text-gray-800 hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-white/5",
-                          )}
-                        >
-                          {FILTER_LABELS[filter]}
-                          {chatFilter === filter && <span aria-hidden="true">✓</span>}
-                        </button>
-                      ))}
-                      <div
-                        role="separator"
-                        className="my-1 border-t border-gray-200 dark:border-white/10"
-                      />
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => chooseMoreFilter("all")}
-                        className="flex w-full px-3 py-2 text-left text-sm text-gray-800 transition-colors hover:bg-gray-100 focus-visible:bg-gray-100 dark:text-gray-100 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
-                      >
-                        All chats
-                      </button>
-                    </div>,
-                    document.body,
-                  )}
-              </div>
-            </div>
-          )}
-
-          {view === "channels" && (
-            <div className="mx-3 mt-2 flex gap-2">
-              <button
-                onClick={() => setShowSubscribeChannel(true)}
-                className="flex-1 px-4 py-2 bg-green text-action-ink rounded-lg text-sm font-medium transition-colors hover:bg-green-dark"
-              >
-                Subscribe
-              </button>
-              <button
-                onClick={() => setShowCreateChannel(true)}
-                className="flex-1 px-4 py-2 bg-white dark:bg-dark-tertiary border border-gray-300 dark:border-dark-border text-light-text dark:text-dark-text rounded-lg text-sm font-medium hover:bg-gray-100 dark:hover:bg-dark-secondary transition-colors"
-              >
-                Create
-              </button>
-            </div>
-          )}
-
-          {/* Archived entry (main view) / archived header (archived view) */}
-          {!showArchived && view === "chats" && archivedCount > 0 && (
-            <button
-              onClick={() => setShowArchived(true)}
-              className="flex w-full items-center gap-4 px-4 py-3 text-left hover:bg-gray-100 dark:hover:bg-dark-tertiary"
-            >
-              <span className="flex w-12 justify-center text-green-ink">
-                <svg viewBox="0 0 24 24" width="20" height="20" className="fill-current">
-                  <path d="M20.54 5.23 19.15 3.55A1.5 1.5 0 0 0 18 3H6a1.5 1.5 0 0 0-1.16.55L3.46 5.23A2 2 0 0 0 3 6.5V19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.5a2 2 0 0 0-.46-1.27ZM6.24 5h11.52l.81.97H5.44ZM5 19V8h14v11Zm8-5.5V11h-2v2.5H8.5L12 17l3.5-3.5Z" />
-                </svg>
-              </span>
-              <span className="flex-1 font-medium text-light-text dark:text-dark-text">
-                Archived
-              </span>
-              <span className="text-xs text-gray-600 dark:text-dark-muted">{archivedCount}</span>
-            </button>
-          )}
-          {showArchived && (
-            <div className="flex items-center gap-4 border-b border-gray-200 dark:border-white/5 px-4 py-3">
-              <button
-                onClick={() => setShowArchived(false)}
-                className="text-gray-600 dark:text-dark-muted hover:text-gray-900 dark:hover:text-white"
-                aria-label="Back to chats"
-              >
-                <GoBackIcon />
-              </button>
-              <span className="font-medium text-light-text dark:text-dark-text">Archived</span>
-            </div>
-          )}
-
-          {multiSelectMode && (
-            <div
-              role="toolbar"
-              aria-label="Chat selection actions"
-              className="flex flex-wrap items-center gap-1 border-b border-gray-200 bg-green-muted/40 px-3 py-2 dark:border-white/5"
-            >
-              <button
-                type="button"
-                onClick={exitMultiSelect}
-                aria-label="Cancel selection"
-                className="rounded-full p-1.5 text-gray-600 transition-colors hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
-              >
-                <GoBackIcon />
-              </button>
-              <span className="mr-auto px-1 text-xs font-medium text-green-ink">
-                {checkedIds.size} selected
-              </span>
-              <button
-                type="button"
-                onClick={selectAllVisible}
-                className="rounded-full px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
-              >
-                All
-              </button>
-              <button
-                type="button"
-                onClick={clearChecked}
-                disabled={checkedIds.size === 0}
-                className="rounded-full px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-dark-muted dark:hover:bg-white/10"
-              >
-                Clear
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleBulkMarkRead()}
-                disabled={checkedIds.size === 0 || bulkBusy}
-                className="rounded-full px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-dark-muted dark:hover:bg-white/10"
-              >
-                {bulkBusy ? "Working…" : "Mark read"}
-              </button>
-              <button
-                type="button"
-                onClick={openAddToList}
-                disabled={checkedIds.size === 0}
-                className="rounded-full px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-dark-muted dark:hover:bg-white/10"
-              >
-                Add to list
-              </button>
-              <button
-                type="button"
-                onClick={() => setPendingBulkDelete(true)}
-                disabled={checkedIds.size === 0 || bulkBusy}
-                className="rounded-full px-2.5 py-1 text-xs font-medium text-[var(--color-danger-ink)] transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-white/10"
-              >
-                Delete
-              </button>
-            </div>
-          )}
-
-          <div className="flex-1 overflow-y-auto">
-            {view === "calls" ? (
-              <CallsScreen
-                onOpenChat={jid => {
-                  // Open the related conversation in the right pane. Calls
-                  // keeps its own list pane, so no view switch is needed here.
-                  const existing = getChat(jid)
-                  const chat: ChatItem = existing ?? {
-                    id: jid,
-                    name: jid.split("@")[0] || jid,
-                    subtitle: "",
-                    type: jid.endsWith("@g.us") ? "group" : "contact",
-                  }
-                  selectChat(chat)
-                  clearUnreadCount(jid)
-                }}
-              />
-            ) : view === "status" ? (
-              <StatusList onOpen={setStoryGroup} />
-            ) : view === "communities" ? (
-              <CommunityList
-                searchTerm={searchTerm}
-                selectedJid={selectedCommunity?.jid ?? null}
-                onSelect={handleCommunitySelect}
-              />
-            ) : filteredChatIds.length === 0 ? (
-              <EmptyState
-                hasChats={totalChats > 0}
-                isLoading={isFetchingRef.current}
-                onRefresh={fetchChats}
-                message={
-                  chatFilter === "all"
-                    ? undefined
-                    : `No chats match the ${FILTER_LABELS[chatFilter].toLowerCase()} filter.`
+            {view !== "status" && view !== "calls" && (
+              <SearchBar
+                value={searchTerm}
+                onChange={setSearchTerm}
+                placeholder={
+                  view === "communities"
+                    ? "Search communities"
+                    : view === "channels"
+                      ? "Search channels"
+                      : "Search or start new chat"
                 }
               />
-            ) : (
-              filteredChatIds.map(chatId => (
-                <ChatListItem
-                  key={chatId}
-                  chatId={chatId}
-                  isSelected={!multiSelectMode && selectedChatId === chatId}
-                  multiSelectMode={multiSelectMode}
-                  isChecked={multiSelectMode && checkedIds.has(chatId)}
-                  onSelect={handleChatRowClick}
-                  onContextMenu={handleChatContextMenu}
-                  onMenuTrigger={handleChatMenuTrigger}
-                  isMenuOpen={chatMenu?.chat.id === chatId}
-                />
-              ))
             )}
-          </div>
-        </>
-      )}
-    </div>
-  )
+
+            {view === "chats" && (
+              <div
+                className="flex items-center gap-2 overflow-x-auto px-3 pb-2"
+                role="group"
+                aria-label="Filter chats"
+              >
+                <button
+                  type="button"
+                  aria-pressed={chatFilter === "all"}
+                  onClick={() => setChatFilter("all")}
+                  className={chipClassName(chatFilter === "all")}
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={chatFilter === "unread"}
+                  onClick={() => setChatFilter("unread")}
+                  className={chipClassName(chatFilter === "unread")}
+                >
+                  Unread{filterCounts.unread > 0 ? ` ${filterCounts.unread}` : ""}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={chatFilter === "pinned"}
+                  title="Pinned (starred) chats"
+                  onClick={() => setChatFilter("pinned")}
+                  className={clsx(
+                    chipClassName(chatFilter === "pinned"),
+                    "flex items-center gap-1",
+                  )}
+                >
+                  <StarIcon />
+                  Pinned
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={chatFilter === "groups"}
+                  onClick={() => setChatFilter("groups")}
+                  className={chipClassName(chatFilter === "groups")}
+                >
+                  Groups{filterCounts.groups > 0 ? ` ${filterCounts.groups}` : ""}
+                </button>
+
+                <div ref={moreFiltersRef} className="relative shrink-0">
+                  <button
+                    ref={moreFiltersTriggerRef}
+                    type="button"
+                    aria-label="More filters"
+                    aria-haspopup="menu"
+                    aria-expanded={moreFiltersOpen}
+                    onClick={() => setMoreFiltersOpen(open => !open)}
+                    className={clsx(
+                      "flex h-7 w-8 items-center justify-center rounded-full border transition-colors",
+                      MORE_FILTERS.includes(chatFilter)
+                        ? "border-transparent bg-green-muted text-green-ink"
+                        : "border-gray-300 text-gray-600 hover:bg-gray-100 dark:border-dark-border dark:text-dark-muted dark:hover:bg-white/5",
+                    )}
+                  >
+                    <ChevronDownIcon />
+                  </button>
+                  {moreFiltersOpen &&
+                    createPortal(
+                      <div
+                        ref={moreFiltersMenuRef}
+                        role="menu"
+                        aria-label="More chat filters"
+                        className="fixed z-50 min-w-40 rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-white/10 dark:bg-dark-secondary"
+                        style={{
+                          top: moreFiltersPos?.top ?? 0,
+                          left: moreFiltersPos?.left ?? 0,
+                          visibility: moreFiltersPos ? "visible" : "hidden",
+                        }}
+                      >
+                        {MORE_FILTERS.map(filter => (
+                          <button
+                            key={filter}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={chatFilter === filter}
+                            onClick={() => chooseMoreFilter(filter)}
+                            className={clsx(
+                              "flex w-full items-center justify-between gap-4 px-3 py-2 text-left text-sm transition-colors",
+                              "focus-visible:bg-gray-100 dark:focus-visible:bg-white/5",
+                              "text-gray-800 hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-white/5",
+                            )}
+                          >
+                            {FILTER_LABELS[filter]}
+                            {chatFilter === filter && <span aria-hidden="true">✓</span>}
+                          </button>
+                        ))}
+                        <div
+                          role="separator"
+                          className="my-1 border-t border-gray-200 dark:border-white/10"
+                        />
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => chooseMoreFilter("all")}
+                          className="flex w-full px-3 py-2 text-left text-sm text-gray-800 transition-colors hover:bg-gray-100 focus-visible:bg-gray-100 dark:text-gray-100 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
+                        >
+                          All chats
+                        </button>
+                      </div>,
+                      document.body,
+                    )}
+                </div>
+              </div>
+            )}
+
+            {view === "channels" && (
+              <div className="mx-3 mt-2 flex gap-2">
+                <button
+                  onClick={() => setShowSubscribeChannel(true)}
+                  className="flex-1 px-4 py-2 bg-green text-action-ink rounded-lg text-sm font-medium transition-colors hover:bg-green-dark"
+                >
+                  Subscribe
+                </button>
+                <button
+                  onClick={() => setShowCreateChannel(true)}
+                  className="flex-1 px-4 py-2 bg-white dark:bg-dark-tertiary border border-gray-300 dark:border-dark-border text-light-text dark:text-dark-text rounded-lg text-sm font-medium hover:bg-gray-100 dark:hover:bg-dark-secondary transition-colors"
+                >
+                  Create
+                </button>
+              </div>
+            )}
+
+            {/* Archived entry (main view) / archived header (archived view) */}
+            {!showArchived && view === "chats" && archivedCount > 0 && (
+              <button
+                onClick={() => setShowArchived(true)}
+                className="flex w-full items-center gap-4 px-4 py-3 text-left hover:bg-gray-100 dark:hover:bg-dark-tertiary"
+              >
+                <span className="flex w-12 justify-center text-green-ink">
+                  <svg viewBox="0 0 24 24" width="20" height="20" className="fill-current">
+                    <path d="M20.54 5.23 19.15 3.55A1.5 1.5 0 0 0 18 3H6a1.5 1.5 0 0 0-1.16.55L3.46 5.23A2 2 0 0 0 3 6.5V19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.5a2 2 0 0 0-.46-1.27ZM6.24 5h11.52l.81.97H5.44ZM5 19V8h14v11Zm8-5.5V11h-2v2.5H8.5L12 17l3.5-3.5Z" />
+                  </svg>
+                </span>
+                <span className="flex-1 font-medium text-light-text dark:text-dark-text">
+                  Archived
+                </span>
+                <span className="text-xs text-gray-600 dark:text-dark-muted">{archivedCount}</span>
+              </button>
+            )}
+            {showArchived && (
+              <div className="flex items-center gap-4 border-b border-gray-200 dark:border-white/5 px-4 py-3">
+                <button
+                  onClick={() => setShowArchived(false)}
+                  className="text-gray-600 dark:text-dark-muted hover:text-gray-900 dark:hover:text-white"
+                  aria-label="Back to chats"
+                >
+                  <GoBackIcon />
+                </button>
+                <span className="font-medium text-light-text dark:text-dark-text">Archived</span>
+              </div>
+            )}
+
+            {multiSelectMode && (
+              <div
+                role="toolbar"
+                aria-label="Chat selection actions"
+                className="flex flex-wrap items-center gap-1 border-b border-gray-200 bg-green-muted/40 px-3 py-2 dark:border-white/5"
+              >
+                <button
+                  type="button"
+                  onClick={exitMultiSelect}
+                  aria-label="Cancel selection"
+                  className="rounded-full p-1.5 text-gray-600 transition-colors hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
+                >
+                  <GoBackIcon />
+                </button>
+                <span className="mr-auto px-1 text-xs font-medium text-green-ink">
+                  {checkedIds.size} selected
+                </span>
+                <button
+                  type="button"
+                  onClick={selectAllVisible}
+                  className="rounded-full px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  onClick={clearChecked}
+                  disabled={checkedIds.size === 0}
+                  className="rounded-full px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-dark-muted dark:hover:bg-white/10"
+                >
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleBulkMarkRead()}
+                  disabled={checkedIds.size === 0 || bulkBusy}
+                  className="rounded-full px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-dark-muted dark:hover:bg-white/10"
+                >
+                  {bulkBusy ? "Working…" : "Mark read"}
+                </button>
+                <button
+                  type="button"
+                  onClick={openAddToList}
+                  disabled={checkedIds.size === 0}
+                  className="rounded-full px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-dark-muted dark:hover:bg-white/10"
+                >
+                  Add to list
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingBulkDelete(true)}
+                  disabled={checkedIds.size === 0 || bulkBusy}
+                  className="rounded-full px-2.5 py-1 text-xs font-medium text-[var(--color-danger-ink)] transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-white/10"
+                >
+                  Delete
+                </button>
+              </div>
+            )}
+
+            <div className="flex-1 overflow-y-auto">
+              {view === "calls" ? (
+                <CallsScreen
+                  onOpenChat={jid => {
+                    // Open the related conversation in the right pane. Calls
+                    // keeps its own list pane, so no view switch is needed here.
+                    const existing = getChat(jid)
+                    const chat: ChatItem = existing ?? {
+                      id: jid,
+                      name: jid.split("@")[0] || jid,
+                      subtitle: "",
+                      type: jid.endsWith("@g.us") ? "group" : "contact",
+                    }
+                    selectChat(chat)
+                    clearUnreadCount(jid)
+                  }}
+                />
+              ) : view === "status" ? (
+                <StatusList onOpen={setStoryGroup} />
+              ) : view === "communities" ? (
+                <CommunityList
+                  searchTerm={searchTerm}
+                  selectedJid={selectedCommunity?.jid ?? null}
+                  onSelect={handleCommunitySelect}
+                />
+              ) : filteredChatIds.length === 0 ? (
+                <EmptyState
+                  hasChats={totalChats > 0}
+                  isLoading={isFetchingRef.current}
+                  onRefresh={fetchChats}
+                  message={
+                    chatFilter === "all"
+                      ? undefined
+                      : `No chats match the ${FILTER_LABELS[chatFilter].toLowerCase()} filter.`
+                  }
+                />
+              ) : (
+                filteredChatIds.map(chatId => (
+                  <ChatListItem
+                    key={chatId}
+                    chatId={chatId}
+                    isSelected={!multiSelectMode && selectedChatId === chatId}
+                    multiSelectMode={multiSelectMode}
+                    isChecked={multiSelectMode && checkedIds.has(chatId)}
+                    onSelect={handleChatRowClick}
+                    onContextMenu={handleChatContextMenu}
+                    onMenuTrigger={handleChatMenuTrigger}
+                    isMenuOpen={chatMenu?.chat.id === chatId}
+                  />
+                ))
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    )
 
   // The starred view replaces the chat-list pane; the conversation pane is
   // untouched so selecting a starred message can reuse the normal flow.

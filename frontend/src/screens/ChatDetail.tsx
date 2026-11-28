@@ -1621,12 +1621,10 @@ export function ChatDetail({ chatId, chatName, chatAvatar, onBack }: ChatDetailP
             // (D-AUD-004i)
             const showCallError = (err: unknown) => {
               console.error("Failed to start call:", err)
-              useUIStore
-                .getState()
-                .addNotification("Could not start the call. Please try again.", {
-                  tone: "error",
-                  kind: "status",
-                })
+              useUIStore.getState().addNotification("Could not start the call. Please try again.", {
+                tone: "error",
+                kind: "status",
+              })
             }
             if (chatId.endsWith("@g.us")) {
               MakeGroupCall(chatId).catch(showCallError)

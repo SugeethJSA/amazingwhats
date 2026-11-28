@@ -43,12 +43,7 @@ function loadPosterOnce(messageId: string) {
 // Renders a WhatsApp link-preview card. In message mode it reads the preview
 // stored with a message; in composer mode it only displays the metadata it was
 // given, so nothing is fetched or invented while the user is still typing.
-export function LinkPreview({
-  messageId,
-  preview,
-  composer = false,
-  onDismiss,
-}: LinkPreviewProps) {
+export function LinkPreview({ messageId, preview, composer = false, onDismiss }: LinkPreviewProps) {
   const id = messageId ?? ""
   const [fallbackPreview, setFallbackPreview] = useState<LinkPreviewData | null>(null)
   const [poster, setPoster] = useState<string>(() => posterCache.get(id) ?? "")
