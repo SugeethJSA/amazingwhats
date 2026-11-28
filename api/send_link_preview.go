@@ -240,13 +240,13 @@ func isPublicLinkPreviewIP(ip net.IP) bool {
 }
 
 const (
-	metaRankHTMLTag = 1
-	metaRankTwitter = 2
+	metaRankHTMLTag   = 1
+	metaRankTwitter   = 2
 	metaRankOpenGraph = 3
 )
 
 type linkPreviewMeta struct {
-	title, description, image, siteName       string
+	title, description, image, siteName             string
 	titleRank, descriptionRank, imageRank, siteRank int
 }
 
