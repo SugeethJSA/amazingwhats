@@ -251,7 +251,9 @@ export function ChatListMenu({
 
   // Focus the first usable item as soon as the menu opens.
   useEffect(() => {
-    menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not([aria-disabled="true"])')?.focus()
+    menuRef.current
+      ?.querySelector<HTMLButtonElement>('[role="menuitem"]:not([aria-disabled="true"])')
+      ?.focus()
   }, [])
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -262,8 +264,9 @@ export function ChatListMenu({
       return
     }
     const items = Array.from(
-      menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([aria-disabled="true"])') ??
-        [],
+      menuRef.current?.querySelectorAll<HTMLButtonElement>(
+        '[role="menuitem"]:not([aria-disabled="true"])',
+      ) ?? [],
     )
     if (items.length === 0) return
     const current = items.indexOf(document.activeElement as HTMLButtonElement)
