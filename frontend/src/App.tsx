@@ -5,7 +5,6 @@ import {
   useEffect,
   useRef,
   useState,
-  type KeyboardEvent as ReactKeyboardEvent,
 } from "react"
 import {
   Login,
@@ -21,7 +20,6 @@ import { initSelf, resetSelf } from "./lib/self"
 import { Lightbox } from "./components/Lightbox"
 import { LockScreen } from "./components/LockScreen"
 import { NavRail } from "./components/NavRail"
-import { HEALTH_TOGGLE_ID, TONE_CLASS, TONE_GLYPH, TONE_LABEL } from "./components/HealthPanel"
 import { MediaHub } from "./components/chat/MediaHub"
 import { CallOverlay } from "./components/chat/CallOverlay"
 import { DownloadProgress } from "./components/chat/DownloadProgress"
@@ -186,17 +184,12 @@ function App() {
   const addNotification = useUIStore(state => state.addNotification)
   const removeNotification = useUIStore(state => state.removeNotification)
   const clearStatusNotifications = useUIStore(state => state.clearStatusNotifications)
-  const sidebarView = useUIStore(state => state.sidebarView)
-  const healthPanelOpen = useUIStore(state => state.healthPanelOpen)
   const setHealthPanelOpen = useUIStore(state => state.setHealthPanelOpen)
-  const selectedAlertId = useUIStore(state => state.selectedAlertId)
-  const setSelectedAlertId = useUIStore(state => state.setSelectedAlertId)
 
-  // Durable `kind: "status"` alerts live in the Health list pane; only the
-  // remaining short, positive confirmations use the transient toast stack.
+  // Durable `kind: "status"` alerts live in the Health list pane (with their
+  // detail rendered in ChatScreen's right pane); only the remaining short,
+  // positive confirmations use the transient toast stack.
   const transientNotifications = notifications.filter(n => n.kind === "transient")
-  const selectedAlert =
-    notifications.find(n => n.id === selectedAlertId && n.kind === "status") ?? null
 
   useEffect(() => {
     useAppSettingsStore.getState().loadSettings()
@@ -621,21 +614,6 @@ function App() {
     void RequestHistorySync("", 50).catch(() => setHistorySync({ phase: "failed" }))
   }
 
-  // Closing from either pane returns focus to the exact rail toggle that
-  // opened it. setHealthPanelOpen(false) also clears selectedAlertId.
-  const closeHealthPane = () => {
-    // Closing the detail surface also leaves the Health list-pane tab.
-    useUIStore.getState().setSidebarView("chats")
-    setHealthPanelOpen(false)
-    document.getElementById(HEALTH_TOGGLE_ID)?.focus()
-  }
-  const onHealthKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
-    if (event.key === "Escape") {
-      event.stopPropagation()
-      closeHealthPane()
-    }
-  }
-
   return (
     <div className="min-h-screen bg-light-secondary text-light-text dark:bg-dark-bg dark:text-white relative">
       <a href="#main-content" className="skip-link">
@@ -738,88 +716,6 @@ function App() {
           )}
         </div>
       </main>
-
-      {/* Right-side detail surface for the Health list pane. Non-modal, so the
-          chat stays usable; z-[45] keeps it below modals (z-50+) and the call
-          overlay (z-[9999]). No fabricated content: an empty/stale selection
-          shows a neutral hint instead of sample data. */}
-      {healthPanelOpen && sidebarView === "health" && screen === "chats" && (
-        <aside
-          role="complementary"
-          aria-label="Alert details"
-          onKeyDown={onHealthKeyDown}
-          className="fixed inset-y-0 right-0 z-[45] flex w-[min(360px,90vw)] flex-col border-l border-light-border bg-light-bg shadow-xl dark:border-dark-border dark:bg-dark-secondary"
-          style={{ fontFamily: "Inter, system-ui, sans-serif" }}
-        >
-          <div className="flex items-center justify-between gap-2 border-b border-light-border px-4 py-3 dark:border-dark-border">
-            <h2 className="text-sm font-semibold text-light-text dark:text-dark-text">
-              Alert details
-            </h2>
-            <button
-              type="button"
-              className="rounded-full p-2 text-light-muted hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
-              aria-label="Close alert details"
-              title="Close details"
-              onClick={() => setSelectedAlertId(null)}
-            >
-              ✕
-            </button>
-          </div>
-          <div className="flex-1 overflow-y-auto p-4 text-[13px] text-light-text dark:text-dark-text">
-            {selectedAlert === null ? (
-              <p className="text-light-muted dark:text-dark-muted">
-                {selectedAlertId === null
-                  ? "Select a status alert in the Health panel to see its details."
-                  : "This alert is no longer available — it may have been dismissed."}
-              </p>
-            ) : (
-              <>
-                <p className="flex items-center gap-2 font-semibold">
-                  <span className={TONE_CLASS[selectedAlert.tone]} aria-hidden="true">
-                    {TONE_GLYPH[selectedAlert.tone]}
-                  </span>
-                  {TONE_LABEL[selectedAlert.tone]}
-                </p>
-                <p className="mt-3 leading-relaxed">{selectedAlert.message}</p>
-                <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px]">
-                  <dt className="font-medium text-light-muted dark:text-dark-muted">Kind</dt>
-                  <dd>{TONE_LABEL[selectedAlert.tone]}</dd>
-                  <dt className="font-medium text-light-muted dark:text-dark-muted">Received</dt>
-                  <dd>{new Date(selectedAlert.createdAt).toLocaleString()}</dd>
-                </dl>
-                <div className="mt-5 flex flex-col gap-2">
-                  {selectedAlert.action && (
-                    <button
-                      type="button"
-                      className="rounded-lg bg-[var(--color-green)] px-3 py-2 text-[12px] font-semibold text-white"
-                      onClick={() => {
-                        selectedAlert.action?.onClick()
-                        removeNotification(selectedAlert.id)
-                      }}
-                    >
-                      {selectedAlert.action.label}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="rounded-lg border border-light-border px-3 py-2 text-[12px] font-medium hover:bg-black/5 dark:border-dark-border dark:hover:bg-white/10"
-                    onClick={() => removeNotification(selectedAlert.id)}
-                  >
-                    Dismiss alert
-                  </button>
-                  <button
-                    type="button"
-                    className="rounded-lg px-3 py-2 text-left text-[12px] text-light-muted hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
-                    onClick={() => setSelectedAlertId(null)}
-                  >
-                    ← Back to alerts
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        </aside>
-      )}
 
       <CallOverlay />
 

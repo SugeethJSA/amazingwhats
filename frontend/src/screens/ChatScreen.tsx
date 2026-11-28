@@ -59,6 +59,7 @@ import { CallsScreen } from "../components/chat/CallsScreen"
 import { SelfProfileDrawer } from "../components/SelfProfileDrawer"
 import { StarredMessagesView } from "../components/chat/StarredMessagesView"
 import { HealthPanel } from "../components/HealthPanel"
+import { AlertDetail } from "../components/AlertDetail"
 import ConfirmDialog from "@/components/common/ConfirmDialog"
 import Wordmark from "@/components/common/Wordmark"
 
@@ -1054,6 +1055,9 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
   // unchanged.
   const view = useUIStore(state => state.sidebarView)
   const setView = useUIStore(state => state.setSidebarView)
+  // A selected status alert switches the right pane to its detail, the same
+  // way a selected chat switches it to a conversation.
+  const selectedAlertId = useUIStore(state => state.selectedAlertId)
 
   // Subscribed here as well as used in the selector so muting a chat updates
   // the visible list immediately when the "Muted" filter is active.
@@ -2105,8 +2109,8 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
   const isWide = useMediaQuery("(min-width: 768px)")
 
   // Health is a real list-pane destination, like Status and Communities. It
-  // owns its whole pane (header + connection widget + alert list); the
-  // right-side alert detail surface remains in App.tsx.
+  // owns the left pane (header + connection widget + alert list); selecting an
+  // alert renders its detail in the right-hand detailPane below.
   const listPane =
     view === "health" ? (
       <HealthPanel />
@@ -2417,8 +2421,9 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
     listPane
   )
 
-  // The right pane is a conversation surface only. Status lives entirely in
-  // the list pane (and its viewer is a portalled dialog), so even a stale or
+  // The right pane hosts the conversation, and — when Health is the active
+  // list-pane destination — the selected alert's detail. Status lives entirely
+  // in the list pane (its viewer is a portalled dialog), so even a stale or
   // externally selected chat must never put status content here.
   const showConversation =
     !!selectedChatId &&
@@ -2430,12 +2435,14 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
     <div
       className={clsx(
         "relative flex h-full flex-col",
-        selectedCommunity
+        selectedCommunity || view === "health"
           ? "bg-light-secondary dark:bg-dark-bg"
           : "bg-chat-wallpaper dark:bg-dark-bg",
       )}
     >
-      {showConversation ? (
+      {view === "health" ? (
+        <AlertDetail />
+      ) : showConversation ? (
         <ChatDetail
           key={selectedChatId}
           chatId={selectedChatId}
@@ -2603,7 +2610,9 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
         </ResizablePanelGroup>
       ) : (
         <div className="h-full w-full min-w-0">
-          {selectedChatId || selectedCommunity ? detailPane : listPane}
+          {selectedChatId || selectedCommunity || (view === "health" && selectedAlertId !== null)
+            ? detailPane
+            : listPane}
         </div>
       )}
       {screen === "chats" && <SelfProfileDrawer />}

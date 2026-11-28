@@ -21,6 +21,27 @@ export function connectionCue(status: string): ConnectionView {
 /** Shared with NavRail so focus can be returned to the exact toggle button. */
 export const HEALTH_TOGGLE_ID = "health-panel-toggle"
 
+/** Stable id for a selectable alert row, used to restore focus after Back. */
+export const healthAlertRowId = (id: number) => `health-alert-row-${id}`
+
+/**
+ * Move focus back to the alert row whose detail was being viewed. On narrow
+ * layouts the list pane remounts when the detail closes, so retry after paint.
+ * If the alert was dismissed meanwhile, fall back to the labelled Health pane.
+ */
+export function restoreHealthAlertFocus(id: number) {
+  const focus = () => {
+    const row = document.getElementById(healthAlertRowId(id))
+    if (row) {
+      row.focus()
+      return
+    }
+    document.getElementById("health-alerts-pane")?.focus()
+  }
+  focus()
+  requestAnimationFrame(() => requestAnimationFrame(focus))
+}
+
 export const TONE_LABEL: Record<Notification["tone"], string> = {
   info: "Info",
   success: "Success",
@@ -195,6 +216,7 @@ function AlertRow({ notification }: { notification: Notification }) {
       <div className="flex items-start gap-2">
         <button
           type="button"
+          id={healthAlertRowId(notification.id)}
           className="min-w-0 flex-1 text-left"
           aria-current={selected ? "true" : undefined}
           onClick={() => setSelectedAlertId(notification.id)}
@@ -242,7 +264,7 @@ function AlertRow({ notification }: { notification: Notification }) {
  * Health is a first-class chat-list-pane destination (like Status and
  * Communities), not an overlay beside the rail. It carries its own header,
  * close control and scrollable list of real status alerts. Clicking a row
- * selects it for the right-side detail surface owned by App.tsx.
+ * selects it for the detail surface in ChatScreen's right-hand pane.
  */
 export function HealthPanel() {
   const panelRef = useRef<HTMLElement | null>(null)

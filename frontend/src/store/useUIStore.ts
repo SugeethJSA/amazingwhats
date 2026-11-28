@@ -120,7 +120,7 @@ interface UIStore {
   setConnectionStatus: (status: string) => void
   /** Real wa:status transitions (bounded, newest last). No synthetic samples. */
   connectionHistory: ConnectionHistoryPoint[]
-  /** Health subpane + its alert-detail surface, owned by App/NavRail. */
+  /** Health list pane (ChatScreen) and selected alert for its right detail pane. */
   healthPanelOpen: boolean
   selectedAlertId: number | null
   /** Passing false also clears the current selection. */
