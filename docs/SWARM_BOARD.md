@@ -23,3 +23,5 @@ Gate results are appended by the mother after each worker report.
 **[9 | 2026-11-28] DONE_VERIFIED -> mother - swarm (D-HEALTHTAB-001, D-SENDLINKPREVIEW-001, D-CLOUDEXPORT-001, D-GIROWS-001, D-TOASTMIG-001: gate_SWARM4). Cloud export honestly blocked: no citable stanza in pinned HyperMeow.**
 
 **[10 | 2026-11-29] DONE_VERIFIED -> mother - swarm (D-APPLOCK-001 compact menu tooltips + local PIN lock: gate_APLOCKR GREEN).**
+
+**[11 | 2026-11-29] DONE_VERIFIED -> mother - swarm (D-HEALTHDETAIL-001 alert details in right chat-detail pane: gate_HEALTHDETAIL GREEN).**
