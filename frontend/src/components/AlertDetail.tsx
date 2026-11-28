@@ -1,10 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react"
-import {
-  TONE_CLASS,
-  TONE_GLYPH,
-  TONE_LABEL,
-  restoreHealthAlertFocus,
-} from "./HealthPanel"
+import { TONE_CLASS, TONE_GLYPH, TONE_LABEL, restoreHealthAlertFocus } from "./HealthPanel"
 import { useUIStore } from "../store/useUIStore"
 
 /**
