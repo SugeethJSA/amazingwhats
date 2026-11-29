@@ -525,3 +525,206 @@ func TestAppDatabase_StoreGroupConcurrent(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, groups, count, "the write mutex must serialize all upserts")
 }
+
+// groupNameForUpsert is the pure decision at the heart of name preservation.
+// A server-provided name is authoritative; only an empty server name may fall
+// back to a cached local name.
+func TestGroupNameForUpsert(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		serverName string
+		localName  string
+		want       string
+	}{
+		{"server name wins over a different cached name", "New Name", "Old Name", "New Name"},
+		{"server name wins when cache is empty", "New Name", "", "New Name"},
+		{"empty server name reuses cached name", "", "Old Name", "Old Name"},
+		{"both empty stays empty", "", "", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			assert.Equal(t, tt.want, groupNameForUpsert(tt.serverName, tt.localName))
+		})
+	}
+}
+
+func TestCaptureGroupNames(t *testing.T) {
+	adb := newTestAppDatabase(t)
+	require.NoError(t, adb.StoreGroup(Group{JID: "known@s.whatsapp.net", Name: "Known"}))
+	require.NoError(t, adb.StoreGroup(Group{JID: "blank@s.whatsapp.net", Name: ""}))
+	require.NoError(t, adb.StoreGroup(Group{JID: "whitespace@s.whatsapp.net", Name: "  "}))
+
+	tx, err := adb.db.Begin()
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback() }()
+
+	names, err := captureGroupNames(tx)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{
+		"known@s.whatsapp.net":      "Known",
+		"whitespace@s.whatsapp.net": "  ", // only exactly-empty names are skipped
+	}, names)
+}
+
+// TestStoreGroups_NameResolution models a re-fetch after repairGroupNames has
+// healed some rows: blanked server names must reuse the cached name, real
+// server renames must win, and every other field must come from the server row.
+func TestStoreGroups_NameResolution(t *testing.T) {
+	adb := newTestAppDatabase(t)
+
+	seed := []Group{
+		{
+			JID:              "g1@s.whatsapp.net",
+			Name:             "Known One",
+			Topic:            "old topic",
+			OwnerJID:         "oldowner@s.whatsapp.net",
+			ParticipantCount: 1,
+			ParentJID:        "oldparent@s.whatsapp.net",
+			ParentName:       "Old Community",
+		},
+		{
+			JID:              "g2@s.whatsapp.net",
+			Name:             "Known Two",
+			Topic:            "old topic 2",
+			OwnerJID:         "oldowner2@s.whatsapp.net",
+			ParticipantCount: 2,
+		},
+		{JID: "g3@s.whatsapp.net", Name: "", Topic: "topic 3"},
+	}
+	for _, g := range seed {
+		require.NoError(t, adb.StoreGroup(g))
+	}
+
+	rows := []Group{
+		{
+			JID:              "g1@s.whatsapp.net",
+			Name:             "", // server blanked a name we already know
+			Topic:            "new topic",
+			OwnerJID:         "newowner@s.whatsapp.net",
+			ParticipantCount: 9,
+			ParentJID:        "newparent@s.whatsapp.net",
+			ParentName:       "New Community",
+			IsParent:         true,
+			IsDefaultSub:     true,
+		},
+		{
+			JID:              "g2@s.whatsapp.net",
+			Name:             "Renamed Two", // real server-side rename
+			Topic:            "new topic 2",
+			OwnerJID:         "newowner2@s.whatsapp.net",
+			ParticipantCount: 8,
+		},
+		{
+			JID:      "g3@s.whatsapp.net",
+			Name:     "", // neither server nor cache knows a name
+			Topic:    "topic 3 updated",
+			OwnerJID: "owner3@s.whatsapp.net",
+		},
+		{JID: "g4@s.whatsapp.net", Name: ""}, // brand new, no name anywhere
+	}
+	require.NoError(t, adb.storeGroups(rows, nil))
+
+	all, err := adb.FetchGroups()
+	require.NoError(t, err)
+	require.Len(t, all, len(rows), "delete + reinsert must leave exactly one row per JID")
+	got := make(map[string]Group, len(all))
+	for _, g := range all {
+		got[g.JID] = g
+	}
+
+	g1 := got["g1@s.whatsapp.net"]
+	assert.Equal(t, "Known One", g1.Name, "cached name must survive a blank server name")
+	assert.Equal(t, "new topic", g1.Topic)
+	assert.Equal(t, "newowner@s.whatsapp.net", g1.OwnerJID)
+	assert.Equal(t, 9, g1.ParticipantCount)
+	assert.Equal(t, "newparent@s.whatsapp.net", g1.ParentJID)
+	assert.Equal(t, "New Community", g1.ParentName)
+	assert.True(t, g1.IsParent)
+	assert.True(t, g1.IsDefaultSub)
+
+	g2 := got["g2@s.whatsapp.net"]
+	assert.Equal(t, "Renamed Two", g2.Name, "a non-empty server name must not be overwritten by a stale local one")
+	assert.Equal(t, "new topic 2", g2.Topic)
+	assert.Equal(t, "newowner2@s.whatsapp.net", g2.OwnerJID)
+	assert.Equal(t, 8, g2.ParticipantCount)
+
+	assert.Equal(t, "", got["g3@s.whatsapp.net"].Name, "both names empty -> stays empty")
+	assert.Equal(t, "topic 3 updated", got["g3@s.whatsapp.net"].Topic)
+	assert.Equal(t, "", got["g4@s.whatsapp.net"].Name)
+}
+
+func TestStoreGroups_ParentCommunityNames(t *testing.T) {
+	adb := newTestAppDatabase(t)
+	require.NoError(t, adb.StoreGroup(Group{
+		JID: "community@s.whatsapp.net", Name: "My Community", IsParent: true,
+	}))
+
+	// The parent was only seen as a LinkedParentJID and its lookup failed, so
+	// the server response carries an empty name. The repaired local name must
+	// survive instead of being replaced by the placeholder.
+	require.NoError(t, adb.storeGroups(
+		[]Group{{
+			JID:       "child@s.whatsapp.net",
+			Name:      "Child",
+			ParentJID: "community@s.whatsapp.net",
+		}},
+		map[string]string{"community@s.whatsapp.net": ""},
+	))
+
+	parent, err := adb.FetchGroup("community@s.whatsapp.net")
+	require.NoError(t, err)
+	assert.Equal(t, "My Community", parent.Name)
+	assert.True(t, parent.IsParent)
+
+	// A completely unknown parent still gets the pre-existing placeholder.
+	require.NoError(t, adb.storeGroups(nil, map[string]string{"unknown@s.whatsapp.net": ""}))
+	unknown, err := adb.FetchGroup("unknown@s.whatsapp.net")
+	require.NoError(t, err)
+	assert.Equal(t, "Community", unknown.Name)
+}
+
+func TestStoreGroups_PlaceholderDoesNotOverrideRepairedParentName(t *testing.T) {
+	adb := newTestAppDatabase(t)
+	require.NoError(t, adb.StoreGroup(Group{
+		JID: "community@s.whatsapp.net", Name: "My Community", IsParent: true,
+	}))
+
+	// Older FetchAndStoreGroups paths injected a fabricated "Community" when a
+	// parent lookup succeeded with an empty name. That must not overwrite a
+	// real locally repaired name.
+	require.NoError(t, adb.storeGroups(nil, map[string]string{
+		"community@s.whatsapp.net": "Community",
+	}))
+
+	parent, err := adb.FetchGroup("community@s.whatsapp.net")
+	require.NoError(t, err)
+	assert.Equal(t, "My Community", parent.Name)
+}
+
+// TestStoreGroups_RepeatedFetchDoesNotBlankRepairedName is the regression
+// test for the connect loop: repairGroupNames heals a row, then the next
+// connect re-fetches groups with an empty name. That re-fetch must keep the
+// repaired name so the network repair does not run again.
+func TestStoreGroups_RepeatedFetchDoesNotBlankRepairedName(t *testing.T) {
+	adb := newTestAppDatabase(t)
+	rows := []Group{{JID: "g@s.whatsapp.net", Name: "", Topic: "T", ParticipantCount: 3}}
+
+	for i := 0; i < 3; i++ {
+		require.NoError(t, adb.storeGroups(rows, nil))
+		if i == 0 {
+			healed := rows[0]
+			healed.Name = "Repaired Name"
+			require.NoError(t, adb.StoreGroup(healed))
+		}
+	}
+
+	all, err := adb.FetchGroups()
+	require.NoError(t, err)
+	require.Len(t, all, 1, "repeated re-fetches must not create duplicate rows")
+	assert.Equal(t, "Repaired Name", all[0].Name)
+	assert.Equal(t, "T", all[0].Topic)
+	assert.Equal(t, 3, all[0].ParticipantCount)
+}

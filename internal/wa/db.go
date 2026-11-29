@@ -150,21 +150,107 @@ func (cw *AppDatabase) FetchAndStoreGroups(client *whatsmeow.Client) error {
 			parentNames[key] = ""
 			continue
 		}
-		name := info.Name
-		if name == "" {
-			name = "Community"
-		}
-		parentNames[key] = name
+		// Keep an empty server name empty: groupNameForUpsert may then prefer
+		// a locally repaired name instead of overwriting it with a fabricated
+		// "Community" placeholder. The placeholder is applied only as the
+		// final fallback when no real name exists anywhere.
+		parentNames[key] = info.Name
 
 		// Ensure the parent itself is stored so communities list can find it.
 		// Parent groups often have no participants in the list response.
 	}
 
+	// Convert the wire response into storage rows. Every field except the
+	// name is copied verbatim; name resolution against locally cached names
+	// happens in storeGroups so a re-fetch never blanks a known name.
+	rows := make([]Group, 0, len(groups))
+	for _, group := range groups {
+		parentJID := ""
+		parentName := ""
+		if !group.LinkedParentJID.IsEmpty() {
+			parentJID = group.LinkedParentJID.String()
+			parentName = parentNames[parentJID]
+		}
+		rows = append(rows, Group{
+			JID:              group.JID.String(),
+			Name:             group.Name,
+			Topic:            group.Topic,
+			OwnerJID:         group.OwnerJID.String(),
+			ParticipantCount: len(group.Participants),
+			ParentJID:        parentJID,
+			ParentName:       parentName,
+			IsParent:         group.IsParent,
+			IsDefaultSub:     group.IsDefaultSubGroup,
+		})
+	}
+
+	if err := cw.storeGroups(rows, parentNames); err != nil {
+		return fmt.Errorf("failed to store groups: %w", err)
+	}
+	return nil
+}
+
+// groupNameForUpsert resolves the name to persist for a group row. A non-empty
+// server name is authoritative and always wins, so a real rename is never
+// pinned to a stale local value. When the server returns an empty name we
+// reuse a previously stored non-empty name, if any, so a re-fetch never blanks
+// a name we already know. If both are empty the row stays empty and the
+// background repair path may fill it in later.
+func groupNameForUpsert(serverName, localName string) string {
+	if serverName != "" {
+		return serverName
+	}
+	return localName
+}
+
+// captureGroupNames returns the non-empty display names currently stored,
+// keyed by JID. Empty/NULL names are deliberately omitted: presence in the
+// map means "we already know a real name for this group".
+func captureGroupNames(tx *sql.Tx) (map[string]string, error) {
+	rows, err := tx.Query(
+		`SELECT jid, name FROM amazingwhats_groups WHERE name IS NOT NULL AND name != ''`,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	names := make(map[string]string)
+	for rows.Next() {
+		var jid, name string
+		if err := rows.Scan(&jid, &name); err != nil {
+			return nil, err
+		}
+		names[jid] = name
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return names, nil
+}
+
+// storeGroups atomically replaces all group rows with the supplied rows.
+//
+// It snapshots the non-empty names already in the table inside the same
+// transaction as the delete, then uses them as a fallback whenever a server
+// row arrives with an empty name. Without this, each connect's
+// GetJoinedGroups re-fetch would wipe names healed by repairGroupNames and
+// force those network lookups to run all over again.
+//
+// All fields other than the name come straight from the supplied rows, so
+// participants, topic, parent links and flags are never cross-contaminated.
+// The caller must hold cw.mu (FetchAndStoreGroups does).
+func (cw *AppDatabase) storeGroups(rows []Group, parentNames map[string]string) error {
 	tx, err := cw.db.Begin()
 	if err != nil {
 		return fmt.Errorf("failed to begin transaction: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+
+	localNames, err := captureGroupNames(tx)
+	if err != nil {
+		return fmt.Errorf("failed to capture cached group names: %w", err)
+	}
 
 	// Clear stale rows so left groups / unlinked parents disappear.
 	if _, err := tx.Exec(`DELETE FROM amazingwhats_groups`); err != nil {
@@ -179,37 +265,31 @@ func (cw *AppDatabase) FetchAndStoreGroups(client *whatsmeow.Client) error {
 
 	storedParents := make(map[string]bool)
 
-	for _, group := range groups {
-		parentJID := ""
-		parentName := ""
-		if !group.LinkedParentJID.IsEmpty() {
-			parentJID = group.LinkedParentJID.String()
-			parentName = parentNames[parentJID]
+	for _, row := range rows {
+		if row.IsParent {
+			storedParents[row.JID] = true
 		}
-
-		isParent := 0
-		if group.IsParent {
+		isParent, isDefaultSub := 0, 0
+		if row.IsParent {
 			isParent = 1
-			storedParents[group.JID.String()] = true
 		}
-		isDefaultSub := 0
-		if group.IsDefaultSubGroup {
+		if row.IsDefaultSub {
 			isDefaultSub = 1
 		}
 
 		_, err := stmt.Exec(
-			group.JID.String(),
-			group.Name,
-			group.Topic,
-			group.OwnerJID.String(),
-			len(group.Participants),
-			parentJID,
-			parentName,
+			row.JID,
+			groupNameForUpsert(row.Name, localNames[row.JID]),
+			row.Topic,
+			row.OwnerJID,
+			row.ParticipantCount,
+			row.ParentJID,
+			row.ParentName,
 			isParent,
 			isDefaultSub,
 		)
 		if err != nil {
-			return fmt.Errorf("failed to insert group %s: %w", group.JID.String(), err)
+			return fmt.Errorf("failed to insert group %s: %w", row.JID, err)
 		}
 	}
 
@@ -218,12 +298,20 @@ func (cw *AppDatabase) FetchAndStoreGroups(client *whatsmeow.Client) error {
 		if storedParents[parentJID] {
 			continue
 		}
-		if parentName == "" {
-			parentName = "Community"
+		serverName := parentName
+		// "Community" is a placeholder, not evidence of a real server name.
+		// Never let it overwrite a locally repaired name; still use it as the
+		// final fallback below when nothing real is known.
+		if serverName == "Community" && localNames[parentJID] != "" {
+			serverName = ""
+		}
+		name := groupNameForUpsert(serverName, localNames[parentJID])
+		if name == "" {
+			name = "Community" // pre-existing placeholder for unknown parents
 		}
 		_, err := stmt.Exec(
 			parentJID,
-			parentName,
+			name,
 			"",
 			"",
 			0,
@@ -240,7 +328,6 @@ func (cw *AppDatabase) FetchAndStoreGroups(client *whatsmeow.Client) error {
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("failed to commit transaction: %w", err)
 	}
-
 	return nil
 }
 
