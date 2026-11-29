@@ -25,6 +25,7 @@ export function InviteLinkDialog({ onClose }: InviteLinkDialogProps) {
   const panelRef = useRef<HTMLDivElement>(null)
 
   const titleId = useId()
+  const errorId = `${titleId}-error`
   const returnFocusRef = useRef<HTMLElement | null>(
     typeof document !== "undefined" ? (document.activeElement as HTMLElement | null) : null,
   )
@@ -132,9 +133,11 @@ export function InviteLinkDialog({ onClose }: InviteLinkDialogProps) {
           onKeyDown={handleKeyDown}
           placeholder="https://chat.whatsapp.com/... or invite code"
           className={`mb-4 w-full rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-900 outline-none placeholder:text-gray-600 dark:bg-dark-tertiary dark:text-gray-100 dark:placeholder:text-gray-400`}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
         />
         {error && (
-          <p role="alert" className="mb-3 text-sm text-danger-ink dark:text-danger-soft">
+          <p id={errorId} role="alert" className="mb-3 text-sm text-danger-ink dark:text-danger-soft">
             {error}
           </p>
         )}

@@ -180,6 +180,10 @@ export function ContactActionSheet({
   const [position, setPosition] = useState<{ top: number; left: number; origin: string } | null>(
     null,
   )
+  // Entrance feedback: the sheet mounts collapsed and transitions to its
+  // resting state one frame later. motion-reduce:transition-none turns that
+  // same state change into an instant reveal when less motion is requested.
+  const [entered, setEntered] = useState(false)
   const menuId = useId()
   const open = target !== null
   const displayName = target ? target.displayName.replace(/^~\s*/, "") || "Contact" : ""
@@ -199,6 +203,15 @@ export function ContactActionSheet({
     top = Math.max(8, Math.min(top, window.innerHeight - rect.height - 8))
     setPosition({ top, left, origin: openUp ? "bottom right" : "top right" })
   }, [open, target?.anchor, profile, profileBusy])
+
+  useEffect(() => {
+    if (!open) {
+      setEntered(false)
+      return
+    }
+    const frame = window.requestAnimationFrame(() => setEntered(true))
+    return () => window.cancelAnimationFrame(frame)
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -283,13 +296,16 @@ export function ContactActionSheet({
   return createPortal(
     <div
       ref={sheetRef}
-      className="fixed z-[200] max-h-[min(30rem,calc(100vh-16px))] w-72 overflow-y-auto rounded-xl border border-black/[0.08] bg-white p-2 text-gray-800 shadow-[0_10px_30px_rgba(0,0,0,0.15)] dark:border-white/[0.08] dark:bg-dark-secondary dark:text-gray-200"
+      className={clsx(
+        "fixed z-[200] max-h-[min(30rem,calc(100vh-16px))] w-72 overflow-y-auto rounded-xl border border-black/[0.08] bg-white p-2 text-gray-800 shadow-[0_10px_30px_rgba(0,0,0,0.15)] dark:border-white/[0.08] dark:bg-dark-secondary dark:text-gray-200",
+        "transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none",
+        entered ? "translate-y-0 scale-100 opacity-100" : "-translate-y-2 scale-95 opacity-0",
+      )}
       style={{
         top: position?.top ?? 0,
         left: position?.left ?? 0,
         visibility: position ? "visible" : "hidden",
         transformOrigin: position?.origin,
-        animation: "menuFadeIn 0.15s ease-out",
       }}
     >
       <div className="flex items-center gap-3 px-2 pb-2 pt-1">

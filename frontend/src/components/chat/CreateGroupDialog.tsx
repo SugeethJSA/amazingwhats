@@ -15,6 +15,7 @@ export function CreateGroupDialog({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState("")
 
   const titleId = useId()
+  const errorId = `${titleId}-error`
   const panelRef = useRef<HTMLDivElement>(null)
   const returnFocusRef = useRef<HTMLElement | null>(
     typeof document !== "undefined" ? (document.activeElement as HTMLElement | null) : null,
@@ -144,6 +145,8 @@ export function CreateGroupDialog({ onClose }: { onClose: () => void }) {
           placeholder="Group subject"
           value={groupName}
           onChange={event => setGroupName(event.target.value)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
         />
 
         <div className="relative mt-3">
@@ -156,6 +159,8 @@ export function CreateGroupDialog({ onClose }: { onClose: () => void }) {
             placeholder="Search contacts"
             value={search}
             onChange={event => setSearch(event.target.value)}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
           />
           <svg
             className="absolute left-2.5 top-1/2 -translate-y-1/2 text-light-muted dark:text-dark-muted"
@@ -170,7 +175,7 @@ export function CreateGroupDialog({ onClose }: { onClose: () => void }) {
         </div>
 
         {error && (
-          <p role="alert" className="mt-2 text-xs text-danger-ink dark:text-danger-soft">
+          <p id={errorId} role="alert" className="mt-2 text-xs text-danger-ink dark:text-danger-soft">
             {error}
           </p>
         )}
@@ -194,10 +199,13 @@ export function CreateGroupDialog({ onClose }: { onClose: () => void }) {
                   className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 hover:bg-gray-100 dark:hover:bg-white/5"
                 >
                   <input
+                    id={`group-contact-${jid}`}
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggle(jid)}
                     className="accent-green shrink-0"
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? errorId : undefined}
                   />
                   <div className="flex-1 min-w-0">
                     <div className="truncate text-sm text-light-text dark:text-dark-text">

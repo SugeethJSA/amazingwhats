@@ -11,6 +11,7 @@ export function PollDialog({ chatId, onClose }: { chatId: string; onClose: () =>
   const [error, setError] = useState("")
 
   const titleId = useId()
+  const errorId = `${titleId}-error`
   const panelRef = useRef<HTMLDivElement>(null)
   const returnFocusRef = useRef<HTMLElement | null>(
     typeof document !== "undefined" ? (document.activeElement as HTMLElement | null) : null,
@@ -117,6 +118,8 @@ export function PollDialog({ chatId, onClose }: { chatId: string; onClose: () =>
           placeholder="Ask a question"
           value={question}
           onChange={event => setQuestion(event.target.value)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
         />
 
         <div className="mt-3 flex max-h-64 flex-col gap-2 overflow-y-auto">
@@ -131,6 +134,8 @@ export function PollDialog({ chatId, onClose }: { chatId: string; onClose: () =>
                 placeholder={`Option ${i + 1}`}
                 value={opt}
                 onChange={event => setOption(i, event.target.value)}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? errorId : undefined}
               />
               {options.length > 2 && (
                 <button
@@ -158,16 +163,19 @@ export function PollDialog({ chatId, onClose }: { chatId: string; onClose: () =>
 
         <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
           <input
+            id="poll-multiple"
             type="checkbox"
             checked={multiple}
             onChange={event => setMultiple(event.target.checked)}
             className="accent-green"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
           />
           Allow multiple answers
         </label>
 
         {error && (
-          <p role="alert" className="mt-2 text-xs text-danger-ink dark:text-danger-soft">
+          <p id={errorId} role="alert" className="mt-2 text-xs text-danger-ink dark:text-danger-soft">
             {error}
           </p>
         )}

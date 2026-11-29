@@ -129,6 +129,7 @@ export function MessageMenu({
 }: MessageMenuProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isClosing, setIsClosing] = useState(false)
+  const [entered, setEntered] = useState(false)
   const [showMore, setShowMore] = useState(false)
   const [menuPosition, setMenuPosition] = useState<{
     top: number
@@ -236,6 +237,19 @@ export function MessageMenu({
       setMenuPosition(null)
     }
   }, [isMenuOpen, isFromMe, showMore, labelOpen])
+
+  // Open/close feedback uses a CSS transition instead of keyframes so the app's
+  // Tailwind motion-reduce:transition-none utility disables it. The panel mounts
+  // collapsed and transitions to its resting state a frame later; isClosing
+  // drives the reverse transition during the 150ms before the unmount.
+  useEffect(() => {
+    if (!isMenuOpen) {
+      setEntered(false)
+      return
+    }
+    const frame = window.requestAnimationFrame(() => setEntered(true))
+    return () => window.cancelAnimationFrame(frame)
+  }, [isMenuOpen])
 
   // Move focus into the menu once it is positioned. Recomputing the position
   // while it is open must not yank focus back to the first item.
@@ -394,13 +408,19 @@ export function MessageMenu({
             role="menu"
             aria-label="Message options"
             onKeyDown={handleMenuKeyDown}
-            className="fixed z-[9999] max-h-[calc(100vh-16px)] w-60 overflow-y-auto rounded-xl bg-white p-2 shadow-lg dark:bg-dark-secondary"
+            className={clsx(
+              "fixed z-[9999] max-h-[calc(100vh-16px)] w-60 overflow-y-auto rounded-xl bg-white p-2 shadow-lg dark:bg-dark-secondary",
+              "transition-[opacity,transform] duration-150 motion-reduce:transition-none",
+              isClosing ? "ease-in" : "ease-out",
+              entered && !isClosing
+                ? "translate-y-0 scale-100 opacity-100"
+                : "-translate-y-2 scale-95 opacity-0",
+            )}
             style={{
               top: menuPosition?.top ?? 0,
               left: menuPosition?.left ?? 0,
               visibility: menuPosition ? "visible" : "hidden",
               transformOrigin: menuPosition?.transformOrigin,
-              animation: isClosing ? "menuFadeOut 0.15s ease-in" : "menuFadeIn 0.15s ease-out",
             }}
           >
             {/* The three everyday actions stay one click away. */}
