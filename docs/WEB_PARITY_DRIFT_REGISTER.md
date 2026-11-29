@@ -56,6 +56,11 @@ Source of truth for the current WhatsApp-Windows parity swarm. A row is only `FI
 | D-STARTUPLID-001 | Stop full LID→PN message migration and empty-stub purge on every reconnect; gate/narrow them without breaking correctness. | `api/api.go`, `internal/query/messages.go`, `internal/store/message.go`, new offline tests | FIXED (gate_STARTUP GREEN) |
 | D-STARTUPGROUP-001 | Stop wiping joined-group names on every connect so repairGroupNames doesn't re-fetch dozens of groups. | `internal/wa/db.go`, `internal/wa/db_test.go` | FIXED (gate_STARTUP GREEN) |
 | D-RELEASENOTES-001 | Make rolling-release notes human-readable: highlight real changes since last release, plain language, keep honest downloads/checksums. | `.github/workflows/rolling-release.yaml` | FIXED (gate_STARTUP GREEN) |
+| D-SEARCHFAST-001 | Speed up person/group search with local caching and support starting a chat by real name or phone number. | `api/new_chat_search.go`, `api/new_chat_search_test.go`, `frontend/src/screens/ChatScreen.tsx` | FIXED (gate_WAVE18B GREEN) |
+| D-BACKFILLQUEUE-001 | Never skip a backfill due to rate limits — requeue it; add status filters and redesign the live backfill window (Operate mode) and fix its crash. | `api/backfill_all.go`, `api/backfill_all_test.go`, `frontend/src/components/BackfillWindow.tsx`, `cmd/run.go` | FIXED (gate_WAVE18B GREEN) |
+| D-BACKFILLNOMSG-001 | Backfill chats with no local messages by requesting history from WhatsApp's server-side sync, with honest tests. | new `api/backfill_empty.go`, new `api/backfill_empty_test.go`, `api/history_sync.go` (minimal) | UPSTREAM-BLOCKED (honest; gate_WAVE18B GREEN) |
+| D-CALLERUNIFY-001 | Caller names resolve from real contacts (including LID→PN) and call entries unify with the matching chat entry instead of appearing separately. | `frontend/src/components/chat/CallsScreen.tsx`, `frontend/src/store/useChatStore.ts`, `api/call_log.go`, new tests | FIXED (gate_WAVE18B GREEN) |
+| D-AVATARVIEWER-001 | Profile and group photos in the info panel open the existing media lightbox enlarged. | `frontend/src/components/chat/ChatInfo.tsx`, `frontend/src/components/Lightbox.tsx` (read-only if possible) | FIXED (gate_WAVE18B GREEN) |
 
 ## HyperMeow source verification (pinned `v0.0.0-20261121205317-6e3f26d9b53f`)
 
