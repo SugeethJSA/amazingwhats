@@ -37,3 +37,5 @@ Gate results are appended by the mother after each worker report.
 **[16 | 2026-11-29] DONE_VERIFIED -> mother - swarm (D-NOACTIVENOTIF-001, D-BACKFILLWINDOW-001: gate_BACKFILLWINR GREEN).**
 
 **[17 | 2026-11-29] DONE_VERIFIED -> mother - swarm (D-STARTUPLID-001, D-STARTUPGROUP-001, D-RELEASENOTES-001: gate_STARTUP GREEN).**
+
+**[18 | 2026-11-29] DONE_VERIFIED -> mother - swarm (D-SEARCHFAST-001, D-BACKFILLQUEUE-001, D-BACKFILLNOMSG-001 [UPSTREAM-BLOCKED], D-CALLERUNIFY-001, D-AVATARVIEWER-001: gate_WAVE18B GREEN). Issues #87-#91 closed with commit references. Live checks still needed: cached search on a real account, continuous requeue chain, backfill window lifecycle on shutdown, caller name resolution, avatar lightbox.**
