@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react"
 import { useUIStore, type ConnectionHistoryPoint, type Notification } from "../store/useUIStore"
 import { connectionView, type ConnectionView } from "../lib/connection"
-import { LogFeed } from "./LogFeed"
 
 /**
  * Shared connection cue. `unstable` is a real keepalive-timeout state from the
@@ -25,6 +24,9 @@ export const HEALTH_TOGGLE_ID = "health-panel-toggle"
 /** Stable id for a selectable alert row, used to restore focus after Back. */
 export const healthAlertRowId = (id: number) => `health-alert-row-${id}`
 
+/** Stable id for the App log entry, used to restore focus after closing the log view. */
+export const APP_LOG_ENTRY_ID = "health-app-log-entry"
+
 /**
  * Move focus back to the alert row whose detail was being viewed. On narrow
  * layouts the list pane remounts when the detail closes, so retry after paint.
@@ -35,6 +37,24 @@ export function restoreHealthAlertFocus(id: number) {
     const row = document.getElementById(healthAlertRowId(id))
     if (row) {
       row.focus()
+      return
+    }
+    document.getElementById("health-alerts-pane")?.focus()
+  }
+  focus()
+  requestAnimationFrame(() => requestAnimationFrame(focus))
+}
+
+/**
+ * Return focus to the App log entry after the log view closes. As with alert
+ * rows, the list pane remounts on narrow layouts, so retry after paint; fall
+ * back to the labelled Health pane if the entry is not present.
+ */
+export function restoreAppLogEntryFocus() {
+  const focus = () => {
+    const entry = document.getElementById(APP_LOG_ENTRY_ID)
+    if (entry) {
+      entry.focus()
       return
     }
     document.getElementById("health-alerts-pane")?.focus()
@@ -274,6 +294,7 @@ export function HealthPanel() {
   const connectionStatus = useUIStore(state => state.connectionStatus)
   const connectionHistory = useUIStore(state => state.connectionHistory)
   const notifications = useUIStore(state => state.notifications)
+  const setHealthDetailMode = useUIStore(state => state.setHealthDetailMode)
   const statusAlerts = notifications.filter(notification => notification.kind === "status")
 
   useEffect(() => {
@@ -345,11 +366,39 @@ export function HealthPanel() {
           )}
         </section>
 
-        {/* D-HEALTHLOG-001: the app's own debug log, kept clearly separate from
-            the in-memory status alerts above. Read-only, no new log calls. */}
-        <div className="border-t border-light-border pt-4 dark:border-dark-border">
-          <LogFeed />
-        </div>
+        {/* D-LOGFEATTABLE-001: the app's own debug log is opened in the right
+            detail pane, never embedded in this list. This entry is a real
+            button with an honest hint about where the log comes from. */}
+        <section aria-label="App log">
+          <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-light-muted dark:text-dark-muted">
+            Diagnostics
+          </h3>
+          <button
+            type="button"
+            id={APP_LOG_ENTRY_ID}
+            aria-label="View app log — read-only, opens in the details pane"
+            onClick={() => setHealthDetailMode("logs")}
+            className="flex w-full items-center gap-3 rounded-xl border border-light-border bg-light-bg p-3 text-left transition-colors hover:bg-black/5 dark:border-dark-border dark:bg-dark-secondary dark:hover:bg-white/10"
+          >
+            <span
+              className="text-base font-bold text-light-muted dark:text-dark-muted"
+              aria-hidden="true"
+            >
+              ☰
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] font-medium text-light-text dark:text-dark-text">
+                App log
+              </span>
+              <span className="mt-1 block text-[11px] text-light-muted dark:text-dark-muted">
+                Read-only · opens in the details pane
+              </span>
+            </span>
+            <span className="shrink-0 text-[11px] text-light-muted dark:text-dark-muted" aria-hidden="true">
+              →
+            </span>
+          </button>
+        </section>
       </div>
     </aside>
   )

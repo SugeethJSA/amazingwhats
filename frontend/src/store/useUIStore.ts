@@ -123,9 +123,22 @@ interface UIStore {
   /** Health list pane (ChatScreen) and selected alert for its right detail pane. */
   healthPanelOpen: boolean
   selectedAlertId: number | null
-  /** Passing false also clears the current selection. */
+  /**
+   * Which surface owns the Health right-hand detail pane. `alert` shows the
+   * selected status alert, `logs` shows the app's read-only debug log, and
+   * `null` leaves the list pane as the only visible surface on narrow layouts.
+   * Distinct from `selectedAlertId` so selecting an alert stays independent of
+   * the log view (and can be restored when the log view is closed).
+   */
+  healthDetailMode: "alert" | "logs" | null
+  /** Index of the expanded log row; `null` means no row is expanded. */
+  selectedLogId: number | null
+  /** Passing false also clears the current selection and detail mode. */
   setHealthPanelOpen: (open: boolean) => void
+  /** Selecting an alert switches the detail pane to alert mode. */
   setSelectedAlertId: (id: number | null) => void
+  setHealthDetailMode: (mode: "alert" | "logs" | null) => void
+  setSelectedLogId: (id: number | null) => void
   /**
    * Category a settings navigation asked for before the lazy SettingsScreen
    * mounted. Consumers read it in their initial state, then clear it on mount.
@@ -206,9 +219,35 @@ export const useUIStore = create<UIStore>(set => ({
     }),
   healthPanelOpen: false,
   selectedAlertId: null,
+  healthDetailMode: null,
+  selectedLogId: null,
   setHealthPanelOpen: healthPanelOpen =>
-    set(state => ({ healthPanelOpen, ...(healthPanelOpen ? {} : { selectedAlertId: null }) })),
-  setSelectedAlertId: selectedAlertId => set({ selectedAlertId }),
+    set(state => ({
+      healthPanelOpen,
+      ...(healthPanelOpen
+        ? {}
+        : { selectedAlertId: null, healthDetailMode: null, selectedLogId: null }),
+    })),
+  setSelectedAlertId: id =>
+    set(state => ({
+      selectedAlertId: id,
+      // A non-null selection always means the alert detail owns the pane.
+      // Clearing it only exits alert mode — never a log view opened from the
+      // list (which may still have a stale alert id worth restoring on Back).
+      healthDetailMode:
+        id !== null
+          ? "alert"
+          : state.healthDetailMode === "alert"
+            ? null
+            : state.healthDetailMode,
+      selectedLogId: id !== null ? null : state.selectedLogId,
+    })),
+  setHealthDetailMode: healthDetailMode =>
+    set(state => ({
+      healthDetailMode,
+      selectedLogId: healthDetailMode === "logs" ? state.selectedLogId : null,
+    })),
+  setSelectedLogId: selectedLogId => set({ selectedLogId }),
   settingsCategoryIntent: null,
   setSettingsCategoryIntent: settingsCategoryIntent => set({ settingsCategoryIntent }),
   sidebarOpen: true,

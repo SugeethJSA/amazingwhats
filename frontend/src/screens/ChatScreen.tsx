@@ -23,11 +23,20 @@ import {
   GetContactQRLink,
   GetCommunityList,
   GetCommunityDetails,
+  FetchMessagesPaged,
+  GetLinkPreview,
+  SearchNewChats,
 } from "../../bindings/github.com/lugvitc/amazingwhats/api/api.js"
 import * as api from "../../bindings/github.com/lugvitc/amazingwhats/api/models.js"
 import { EventsOn } from "../lib/wailsRuntime"
 import { ChatDetail } from "./ChatDetail"
-import { useChatStore, useChatById, useArchivedCount, useUIStore } from "../store"
+import {
+  useChatStore,
+  useChatById,
+  useArchivedCount,
+  useUIStore,
+  useMessageStore,
+} from "../store"
 import { registerShortcut } from "../lib/shortcuts"
 import { useSelfAvatarStore } from "../store/useSelfAvatarStore"
 import { useChatMuted, useMuteStore } from "../store/useMuteStore"
@@ -45,6 +54,7 @@ import {
   sanitizeHtml,
   formatChatTimestamp,
 } from "../lib/utils"
+import { LRUCache } from "../lib/lruCache"
 import { useAppSettingsStore } from "../store/useAppSettingsStore"
 import { NewChatIcon, MenuIcon, MutedBellIcon } from "../assets/svgs/chat_icons"
 import { SearchIcon } from "../assets/svgs/settings_icons"
@@ -195,6 +205,91 @@ const useChatFilterCounts = (showArchived: boolean) => {
     lastCountsRef.current = { unread, groups }
     return lastCountsRef.current
   }, [chatIds, chatsById, showArchived])
+}
+
+/**
+ * Local mirror of the backend NewChatResult binding. The real rows come only
+ * from SearchNewChats (local contacts + joined groups); the generated model
+ * is mirrored here so the component stays honest even before bindings are
+ * regenerated.
+ */
+interface NewChatResultRowData {
+  jid: string
+  name: string
+  type: "contact" | "group"
+  avatar_url: string
+  phno: string
+}
+
+const NEW_CHAT_SEARCH_DEBOUNCE_MS = 250
+const NEW_CHAT_SEARCH_MIN_CHARS = 2
+
+/**
+ * Debounced, cancellable lookup for people and groups that do not have a chat
+ * row yet. A stale query is cancelled and ignored; a failed lookup yields no
+ * rows (never fabricated ones). Only the existing SearchNewChats binding is
+ * used — no extra network calls from the UI.
+ */
+function useNewChatSearch(query: string, enabled: boolean) {
+  const [results, setResults] = useState<NewChatResultRowData[]>([])
+  const [searching, setSearching] = useState(false)
+  const requestRef = useRef<{ cancel: () => void } | null>(null)
+  const generationRef = useRef(0)
+
+  useEffect(() => {
+    const term = query.trim()
+    if (!enabled || term.length < NEW_CHAT_SEARCH_MIN_CHARS) {
+      generationRef.current++
+      requestRef.current?.cancel()
+      requestRef.current = null
+      setResults([])
+      setSearching(false)
+      return
+    }
+
+    const generation = ++generationRef.current
+    // Drop rows from the previous query: showing them under a new term would
+    // be misleading while the debounced request is still in flight.
+    setResults([])
+    setSearching(true)
+    const timer = window.setTimeout(() => {
+      const chain = SearchNewChats(term)
+        .then(rows => {
+          if (generationRef.current !== generation) return
+          setResults(
+            Array.isArray(rows)
+              ? rows.map(r => ({
+                  jid: String(r.jid ?? ""),
+                  name: String(r.name ?? ""),
+                  type: r.type === "group" ? ("group" as const) : ("contact" as const),
+                  avatar_url: String(r.avatar_url ?? ""),
+                  phno: String(r.phno ?? ""),
+                }))
+              : [],
+          )
+        })
+        .catch(() => {
+          // Honest failure: no rows. A cancelled request is rejected here too
+          // and is discarded by the generation guard.
+          if (generationRef.current === generation) setResults([])
+        })
+        .finally(() => {
+          if (generationRef.current !== generation) return
+          setSearching(false)
+          requestRef.current = null
+        })
+      requestRef.current = chain
+    }, NEW_CHAT_SEARCH_DEBOUNCE_MS)
+
+    return () => {
+      window.clearTimeout(timer)
+      generationRef.current++
+      requestRef.current?.cancel()
+      requestRef.current = null
+    }
+  }, [query, enabled])
+
+  return { results, searching }
 }
 
 const StarIcon = () => (
@@ -357,6 +452,55 @@ const MemoizedChatAvatar = memo(
 MemoizedChatAvatar.displayName = "MemoizedChatAvatar"
 
 /**
+ * One real "start a chat" search hit. No fake last-message subtitle: the only
+ * secondary text is real metadata (phone for a contact, type for a group).
+ * The avatar fallback already distinguishes groups from contacts, so the icon
+ * is honest without inventing content.
+ */
+const NewChatResultRow = memo(
+  ({
+    row,
+    dark,
+    onSelect,
+  }: {
+    row: NewChatResultRowData
+    dark: boolean
+    onSelect: (row: NewChatResultRowData) => void
+  }) => {
+    const name = row.name || row.jid.split("@")[0] || row.jid
+    const detail = row.type === "contact" ? row.phno || "Contact" : "Group"
+    return (
+      <button
+        type="button"
+        onClick={() => onSelect(row)}
+        aria-label={`Start chat with ${name}, ${row.type}`}
+        className="flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-gray-100/80 focus-visible:bg-gray-100 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
+      >
+        <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full">
+          <MemoizedChatAvatar
+            avatar={row.avatar_url || undefined}
+            type={row.type === "group" ? "group" : "contact"}
+            name={name}
+            jid={row.jid}
+            dark={dark}
+          />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-light-text dark:text-dark-text">
+            {name}
+          </span>
+          <span className="block truncate text-xs text-gray-600 dark:text-dark-muted">
+            {detail}
+          </span>
+        </span>
+      </button>
+    )
+  },
+)
+
+NewChatResultRow.displayName = "NewChatResultRow"
+
+/**
  * Community stacked avatar: rounded-square community badge behind a
  * circular group photo.
  */
@@ -425,6 +569,168 @@ const PinIcon = ({ className }: { className?: string }) => (
   </svg>
 )
 
+/**
+ * Chat-list link preview lookup.
+ *
+ * GetChatList's ChatElement carries only the rendered latest-message text — no
+ * message id and no preview — so a row cannot call GetLinkPreview directly.
+ * We resolve the newest stored message once per chat with the existing
+ * FetchMessagesPaged RPC (its SQL already LEFT JOINs link_previews) and read the
+ * preview the backend returns. GetLinkPreview is the fallback for a decoded
+ * message that has an id but no embedded preview. Every outcome, including
+ * "no preview", is cached so scrolling never re-issues RPCs for a known row.
+ */
+const chatListPreviewCache = new LRUCache<string, string | null>(160)
+const chatListPreviewInflight = new Map<string, Promise<string | null>>()
+
+// At most two preview RPCs in flight; the rest wait in a FIFO queue so a
+// freshly rendered virtualized window cannot fan out into a burst.
+let chatListPreviewActive = 0
+const chatListPreviewQueue: Array<() => void> = []
+
+function runChatListPreviewJob<T>(job: () => Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const start = () => {
+      chatListPreviewActive++
+      let jobPromise: Promise<T>
+      try {
+        jobPromise = Promise.resolve(job())
+      } catch (error) {
+        jobPromise = Promise.reject(error)
+      }
+      jobPromise
+        .then(resolve, reject)
+        .finally(() => {
+          chatListPreviewActive--
+          const next = chatListPreviewQueue.shift()
+          if (next) next()
+        })
+    }
+    if (chatListPreviewActive < 2) start()
+    else chatListPreviewQueue.push(start)
+  })
+}
+
+/**
+ * The chat-list cache can hold an event that is not in messages.db (calls,
+ * system events). Reject a preview from a message that is not the row's latest.
+ */
+function matchesRowTimestamp(timestamp: string | undefined, expected: number | undefined): boolean {
+  if (!expected) return true
+  const parsed = Date.parse(timestamp || "")
+  return !Number.isFinite(parsed) || Math.abs(Math.floor(parsed / 1000) - expected) <= 2
+}
+
+/** Only real metadata: a trimmed title, else the host from a parseable URL. */
+function linkPreviewLabel(url: string, title: string): string | null {
+  const cleanTitle = (title || "").replace(/\s+/g, " ").trim()
+  if (cleanTitle) return cleanTitle
+  const rawUrl = (url || "").trim()
+  if (!rawUrl) return null
+  try {
+    return new URL(rawUrl).hostname.replace(/^www\./, "")
+  } catch {
+    return null
+  }
+}
+
+async function resolveChatListPreview(
+  chatId: string,
+  expectedTimestamp: number | undefined,
+): Promise<string | null> {
+  try {
+    const page = await runChatListPreviewJob(() => FetchMessagesPaged(chatId, 1, 0, ""))
+    const message = Array.isArray(page) && page.length ? page[page.length - 1] : null
+    if (!message) return null
+
+    if (!matchesRowTimestamp(message.Info?.Timestamp, expectedTimestamp)) return null
+
+    const embedded = message.link_preview
+    if (embedded) return linkPreviewLabel(embedded.url, embedded.title)
+
+    const messageId = message.Info?.ID
+    if (!messageId) return null
+    const stored = await runChatListPreviewJob(() => GetLinkPreview(messageId))
+    return stored ? linkPreviewLabel(stored.url, stored.title) : null
+  } catch {
+    return null
+  }
+}
+
+function loadChatListPreviewOnce(
+  key: string,
+  chatId: string,
+  expectedTimestamp: number | undefined,
+): Promise<string | null> {
+  const pending = chatListPreviewInflight.get(key)
+  if (pending) return pending
+  const request = resolveChatListPreview(chatId, expectedTimestamp)
+    .then(label => {
+      chatListPreviewCache.set(key, label)
+      return label
+    })
+    .finally(() => {
+      if (chatListPreviewInflight.get(key) === request) chatListPreviewInflight.delete(key)
+    })
+  chatListPreviewInflight.set(key, request)
+  return request
+}
+
+/**
+ * Read-only preview label for a chat row. Messages already in the local store
+ * win (zero RPC); otherwise a debounced, deduped, bounded lookup runs once per
+ * latest-message fingerprint. A new message changes subtitle/timestamp and
+ * naturally starts a fresh lookup without touching the chat store.
+ */
+function useChatListLinkPreview(
+  chatId: string,
+  subtitle: string,
+  timestamp: number | undefined,
+  enabled: boolean,
+): string | null {
+  const lastMessage = useMessageStore(s => {
+    const messages = s.messages[chatId]
+    return messages && messages.length ? messages[messages.length - 1] : undefined
+  })
+  const hasReliableLatest = !!lastMessage && matchesRowTimestamp(lastMessage.Info.Timestamp, timestamp)
+  const storedPreview = hasReliableLatest ? lastMessage?.link_preview : null
+  const storeLabel = storedPreview ? linkPreviewLabel(storedPreview.url, storedPreview.title) : null
+
+  const key = `${chatId}\u0000${timestamp ?? 0}\u0000${subtitle}`
+  const [label, setLabel] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!enabled || !chatId || !subtitle) {
+      setLabel(null)
+      return
+    }
+    // A matching latest message is already local: its preview (or absence of
+    // one) is authoritative, so no RPC is needed for this row.
+    if (hasReliableLatest) {
+      setLabel(storeLabel)
+      return
+    }
+    const cached = chatListPreviewCache.get(key)
+    if (cached !== undefined) {
+      setLabel(cached)
+      return
+    }
+    setLabel(null)
+    let cancelled = false
+    const timer = setTimeout(() => {
+      loadChatListPreviewOnce(key, chatId, timestamp).then(result => {
+        if (!cancelled) setLabel(result)
+      })
+    }, 150)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [chatId, key, subtitle, timestamp, enabled, hasReliableLatest, storeLabel])
+
+  return label
+}
+
 interface ChatListItemContentProps {
   chat: ChatItem
   muted: boolean
@@ -469,6 +775,14 @@ const ChatListItemContent = memo(
   }: ChatListItemContentProps) => {
     const theme = useAppSettingsStore(s => s.theme)
     const dark = theme === "dark"
+    const disableLinkPreviews = useAppSettingsStore(s => s.disableLinkPreviews)
+    const searchTerm = useChatStore(s => s.searchTerm)
+    const chatListPreview = useChatListLinkPreview(
+      chat.id,
+      chat.subtitle,
+      chat.timestamp,
+      !disableLinkPreviews && !searchTerm.trim(),
+    )
     const isCommunityChat = Boolean(chat.isCommunityGroup && chat.communityJid)
     const communityName = isCommunityChat ? chat.communityName || "Community" : null
 
@@ -564,10 +878,18 @@ const ChatListItemContent = memo(
                 {chat.sender && chat.type === "group" && !chat.isFromMe && (
                   <span className="mr-1">{chat.sender}: </span>
                 )}
-                <span
-                  className="[&_br]:hidden no-formatting"
-                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(chat.subtitle) }}
-                />
+                {chatListPreview ? (
+                  // React text rendering escapes the backend title; no HTML is
+                  // injected for preview data.
+                  <span className="inline-block max-w-full truncate align-baseline" title={chatListPreview}>
+                    {chatListPreview}
+                  </span>
+                ) : (
+                  <span
+                    className="[&_br]:hidden no-formatting"
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(chat.subtitle) }}
+                  />
+                )}
               </div>
               {chat.pinned && <PinIcon className="shrink-0 text-gray-600 dark:text-dark-muted" />}
               {chat.unreadCount ? (
@@ -1123,12 +1445,36 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
   const view = useUIStore(state => state.sidebarView)
   const setView = useUIStore(state => state.setSidebarView)
   // A selected status alert switches the right pane to its detail, the same
-  // way a selected chat switches it to a conversation.
+  // way a selected chat switches it to a conversation. Opening the Health
+  // list's App log entry switches that same pane to the read-only log view.
   const selectedAlertId = useUIStore(state => state.selectedAlertId)
+  const healthDetailMode = useUIStore(state => state.healthDetailMode)
 
   // Subscribed here as well as used in the selector so muting a chat updates
   // the visible list immediately when the "Muted" filter is active.
   const mutedJids = useMuteStore(state => state.mutedJids)
+
+  // New-chat search only belongs to the main chats tab. It is skipped while
+  // archived / message-search / multi-select views own the list pane so those
+  // flows keep their existing behaviour and no control becomes dead.
+  const chatsById = useChatStore(state => state.chatsById)
+  const dark = useAppSettingsStore(s => s.theme === "dark")
+  const newChatSearchEnabled =
+    view === "chats" && !showArchived && !showSearch && !multiSelectMode
+  const { results: newChatResults, searching: newChatSearching } = useNewChatSearch(
+    searchTerm,
+    newChatSearchEnabled,
+  )
+  // A JID that already has a stored chat row is shown by the chat list itself;
+  // never duplicate it under "People and groups".
+  const visibleNewChatResults = useMemo(
+    () => newChatResults.filter(row => !!row.jid && !chatsById.has(row.jid)),
+    [newChatResults, chatsById],
+  )
+  const showNewChatSection =
+    newChatSearchEnabled && searchTerm.trim().length >= NEW_CHAT_SEARCH_MIN_CHARS
+  const hasNewChatResults = showNewChatSection && visibleNewChatResults.length > 0
+
   // IDs actually rendered: search + archive + the active chip filter. The
   // chips belong to the chats tab; other tabs keep their original list.
   const filteredChatIds = useVisibleChatIds(
@@ -1162,6 +1508,29 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
       clearUnreadCount(chat.id)
     },
     [selectChat, clearUnreadCount],
+  )
+
+  // Opening a search hit reuses the exact same selection path as a chat row.
+  // The ChatItem carries only real identity data; subtitle stays empty and no
+  // message is fabricated. ChatDetail loads any real stored messages (usually
+  // none for a brand-new thread) through its existing FetchMessagesPaged path.
+  const handleNewChatSelect = useCallback(
+    (row: NewChatResultRowData) => {
+      const jid = (row.jid || "").trim()
+      if (!jid) return
+      const existing = useChatStore.getState().getChat(jid)
+      const chat: ChatItem = existing ?? {
+        id: jid,
+        name: row.name || jid.split("@")[0] || jid,
+        subtitle: "",
+        type: row.type === "group" ? "group" : "contact",
+        avatar: row.avatar_url || undefined,
+      }
+      handleChatSelect(chat)
+      // Clear the search term so the conversation pane shows the opened chat.
+      setSearchTerm("")
+    },
+    [handleChatSelect, setSearchTerm],
   )
 
   // --- Real multi-select mode ------------------------------------------------
@@ -2535,7 +2904,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
                   onSelect={handleCommunitySelect}
                 />
               </div>
-            ) : filteredChatIds.length === 0 ? (
+            ) : filteredChatIds.length === 0 && !hasNewChatResults && !newChatSearching ? (
               <div className="flex-1 overflow-y-auto">
                 <EmptyState
                   hasChats={totalChats > 0}
@@ -2553,16 +2922,59 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
               // header, search bar, chips, archived banner and multi-select
               // toolbar live outside this scroller, so they stay put while the
               // chat list scrolls. Keeping the Virtuoso instance mounted across
-              // store updates preserves the user's scroll offset.
-              <div className="min-h-0 flex-1">
-                <Virtuoso
-                  className="h-full virtuoso-scroller"
-                  data={filteredChatIds}
-                  computeItemKey={(_index, chatId) => chatId}
-                  increaseViewportBy={300}
-                  context={chatListContext}
-                  itemContent={renderChatListRow}
-                />
+              // store updates preserves the user's scroll offset. The
+              // new-chat section is a small, bounded list above the virtualized
+              // chats and never replaces it.
+              <div className="flex min-h-0 flex-1 flex-col">
+                {showNewChatSection && (
+                  <section
+                    aria-label="People and groups"
+                    className="shrink-0 border-b border-gray-200 dark:border-white/5"
+                  >
+                    <h2 className="px-4 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-gray-600 dark:text-dark-muted">
+                      People and groups
+                    </h2>
+                    <div className="max-h-64 overflow-y-auto">
+                      {newChatSearching && visibleNewChatResults.length === 0 ? (
+                        <p
+                          role="status"
+                          className="px-4 py-3 text-xs text-gray-600 dark:text-dark-muted"
+                        >
+                          Searching…
+                        </p>
+                      ) : visibleNewChatResults.length === 0 ? (
+                        <p className="px-4 py-3 text-xs text-gray-600 dark:text-dark-muted">
+                          No new people or groups found.
+                        </p>
+                      ) : (
+                        visibleNewChatResults.map(row => (
+                          <NewChatResultRow
+                            key={`${row.type}:${row.jid}`}
+                            row={row}
+                            dark={dark}
+                            onSelect={handleNewChatSelect}
+                          />
+                        ))
+                      )}
+                    </div>
+                  </section>
+                )}
+                {filteredChatIds.length > 0 ? (
+                  <div className="min-h-0 flex-1">
+                    <Virtuoso
+                      className="h-full virtuoso-scroller"
+                      data={filteredChatIds}
+                      computeItemKey={(_index, chatId) => chatId}
+                      increaseViewportBy={300}
+                      context={chatListContext}
+                      itemContent={renderChatListRow}
+                    />
+                  </div>
+                ) : hasNewChatResults ? (
+                  <div className="flex flex-1 items-center justify-center p-6 text-center text-xs text-gray-600 dark:text-dark-muted">
+                    No chats match your search.
+                  </div>
+                ) : null}
               </div>
             )}
           </>
@@ -2767,7 +3179,10 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
         </ResizablePanelGroup>
       ) : (
         <div className="h-full w-full min-w-0">
-          {selectedChatId || selectedCommunity || (view === "health" && selectedAlertId !== null)
+          {selectedChatId ||
+          selectedCommunity ||
+          (view === "health" &&
+            (selectedAlertId !== null || healthDetailMode === "logs"))
             ? detailPane
             : listPane}
         </div>
