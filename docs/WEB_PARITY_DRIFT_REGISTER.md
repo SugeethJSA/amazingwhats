@@ -77,8 +77,8 @@ Checked directly against the module source (`%USERPROFILE%\go\pkg\mod\github.com
 | D-LOGROTATE-001 | App log is fresh at every start: truncate/create with a real session-start header, no stale lines from earlier runs. | `main.go`, new `internal/applog/applog.go`, new `internal/applog/applog_test.go`, `tools/app-run.ps1` | FIXED (gate_LOGWAVE GREEN) |
 | D-LOGSORT-001 | App log feed shows the newest line first (reverse the tail window) with honest labels in both layouts. | `api/log_feed.go`, `api/log_feed_test.go`, `frontend/src/components/LogFeed.tsx` | FIXED (gate_LOGWAVE GREEN) |
 
-| D-AUTOLOG-001 | Add an in-app setting to enable file logging automatically on startup, without the debug launcher. | `frontend/src/store/useAppSettingsStore.ts`, `frontend/src/screens/settingscreens/GeneralSettingsScreen.tsx`, `frontend/src/components/LogFeed.tsx`, `main.go`, `internal/applog/applog.go`, `api/log_feed.go` | OPEN |
-| D-DARKLIGHT-001 | Soften the dark theme: replace pitch-black surfaces with layered light-grey/charcoal tones and keep text contrast AA. | `frontend/src/style.css`, `frontend/src/theme.config.ts` | FIXED (final gate pending; hover grey tightened for AA margin) |
+| D-AUTOLOG-001 | Add an in-app setting to enable file logging automatically on startup, without the debug launcher. | `frontend/src/store/useAppSettingsStore.ts`, `frontend/src/screens/settingscreens/GeneralSettingsScreen.tsx`, `frontend/src/components/LogFeed.tsx`, `main.go`, `internal/applog/applog.go`, `api/log_feed.go` | FIXED (gate_FINALWAVE2 GREEN) |
+| D-DARKLIGHT-001 | Soften the dark theme: replace pitch-black surfaces with layered light-grey/charcoal tones and keep text contrast AA. | `frontend/src/style.css`, `frontend/src/theme.config.ts` | FIXED (gate_FINALWAVE2 GREEN) |
 
 ## Rules
 
