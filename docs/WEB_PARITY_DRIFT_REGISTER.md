@@ -53,6 +53,9 @@ Source of truth for the current WhatsApp-Windows parity swarm. A row is only `FI
 | D-SEARCHNEWCHAT-001 | Chat-list search shows real contacts/groups not yet in the chat list; clicking one starts a chat in the conversation pane. | `frontend/src/screens/ChatScreen.tsx`, `api/search.go` (or new `api/new_chat_search.go`), new tests | FIXED (gate_PRIVACY GREEN) |
 | D-NOACTIVENOTIF-001 | Suppress all OS notifications (messages, calls, status reactions, downloads, errors) while the app window is focused/active. | `internal/notify/notify.go`, `api/api.go`, `api/calls.go`, `api/status.go`, `api/media.go`, `api/notifications.go` | FIXED (gate_BACKFILLWINR GREEN) |
 | D-BACKFILLWINDOW-001 | Dedicated live progress window for all-groups backfill: per-chat rows with real stored-message counts, live updates, and stall alerts per group. | `api/backfill_all.go`, `api/backfill_all_test.go`, `cmd/run.go`, new `frontend/src/components/BackfillWindow.tsx`, `frontend/src/main.tsx` (routing only), `frontend/src/screens/settingscreens/AdvancedScreen.tsx` | FIXED (gate_BACKFILLWINR GREEN) |
+| D-STARTUPLID-001 | Stop full LID→PN message migration and empty-stub purge on every reconnect; gate/narrow them without breaking correctness. | `api/api.go`, `internal/query/messages.go`, `internal/store/message.go`, new offline tests | FIXED (gate_STARTUP GREEN) |
+| D-STARTUPGROUP-001 | Stop wiping joined-group names on every connect so repairGroupNames doesn't re-fetch dozens of groups. | `internal/wa/db.go`, `internal/wa/db_test.go` | FIXED (gate_STARTUP GREEN) |
+| D-RELEASENOTES-001 | Make rolling-release notes human-readable: highlight real changes since last release, plain language, keep honest downloads/checksums. | `.github/workflows/rolling-release.yaml` | FIXED (gate_STARTUP GREEN) |
 
 ## HyperMeow source verification (pinned `v0.0.0-20261121205317-6e3f26d9b53f`)
 

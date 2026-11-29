@@ -35,3 +35,5 @@ Gate results are appended by the mother after each worker report.
 **[15 | 2026-11-29] DONE_VERIFIED -> mother - swarm (privacy defense/link previews, all-groups backfill, new-chat search, log table in right pane: gate_PRIVACY GREEN).**
 
 **[16 | 2026-11-29] DONE_VERIFIED -> mother - swarm (D-NOACTIVENOTIF-001, D-BACKFILLWINDOW-001: gate_BACKFILLWINR GREEN).**
+
+**[17 | 2026-11-29] DONE_VERIFIED -> mother - swarm (D-STARTUPLID-001, D-STARTUPGROUP-001, D-RELEASENOTES-001: gate_STARTUP GREEN).**
