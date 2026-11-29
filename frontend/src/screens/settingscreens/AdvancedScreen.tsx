@@ -9,6 +9,7 @@ import {
   FetchStickerPack,
   CheckForUpdates,
   BackfillAllGroups,
+  ShowBackfillWindow,
 } from "../../../bindings/github.com/lugvitc/amazingwhats/api/api.js"
 import { EventsOn } from "../../lib/wailsRuntime"
 
@@ -334,6 +335,11 @@ const AdvancedScreen = () => {
     setBackfillResult(null)
     setBackfillProgress(null)
     try {
+      // D-BACKFILLWINDOW-001: reveal the dedicated live-progress window before
+      // starting. The backend also shows/hides it around the real run, so this
+      // is idempotent. Still exactly ONE BackfillAllGroups call — no duplicate
+      // backfill work is triggered by opening the window.
+      void ShowBackfillWindow(true).catch(() => {})
       const res = await BackfillAllGroups()
       setBackfillResult({
         groups: Number(res?.groups ?? 0),

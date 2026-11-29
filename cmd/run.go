@@ -185,6 +185,32 @@ func run(assets fs.FS) cli.ActionFunc {
 		})
 		apiPkg.SetCallWindow(callWindow)
 
+		// D-BACKFILLWINDOW-001: one dedicated, hidden progress window owns the
+		// live "backfill all groups" table. It loads the SAME index bundle with
+		// a distinct query (?window=backfill); main.tsx routes that query to
+		// BackfillWindow instead of the chat SPA. Keeping it on the main entry
+		// avoids a third Vite entry while still giving the progress view its own
+		// WebviewWindow, exactly like the call window above.
+		//
+		// The api package shows it when BackfillAllGroups starts and hides it
+		// once every tracked session settles. It is deliberately outside the
+		// single-instance/tray restore path used for the main window.
+		backfillWindow := app.Window.NewWithOptions(application.WebviewWindowOptions{
+			Title:  "amazingwhats Backfill Progress",
+			URL:    "/?window=backfill",
+			Width:  900,
+			Height: 640,
+			Hidden: true,
+		})
+		// The native close button hides instead of destroying this secondary
+		// window, so a later run can show the same window again. The frontend
+		// Close button uses the same hide path via CloseBackfillWindow.
+		backfillWindow.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
+			event.Cancel()
+			backfillWindow.Hide()
+		})
+		apiPkg.SetBackfillWindow(backfillWindow)
+
 		// Inbuilt update checker. The Wails v3 updater is wired with a GitHub
 		// Releases provider; digest verification is handled by the provider via
 		// the SHA256SUMS sidecar asset. No CheckInterval is set — checks are
