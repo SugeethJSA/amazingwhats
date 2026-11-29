@@ -6,6 +6,7 @@ import { useMediaHubStore } from "../../store/useMediaHubStore"
 import { useChatStore } from "../../store/useChatStore"
 import { useUIStore } from "../../store"
 import { useAppSettingsStore } from "../../store/useAppSettingsStore"
+import { useLightboxContext } from "../../store/lightboxContext"
 import { getAvatarColor, AVATAR_ICON_COLOR } from "../../lib/utils"
 import { runShortcut } from "../../lib/shortcuts"
 import {
@@ -321,6 +322,8 @@ export function ChatInfo({
   const [reportStatus, setReportStatus] = useState("")
   const reportMenuRef = useRef<HTMLDivElement>(null)
   const dark = useAppSettingsStore(s => s.theme) === "dark"
+  const openLightbox = useUIStore(s => s.openLightbox)
+  const groupPhotoInputRef = useRef<HTMLInputElement>(null)
   const MAX_VISIBLE = 10
 
   const DISAPPEAR_OPTIONS = [
@@ -502,6 +505,22 @@ export function ChatInfo({
   const handleSearch = () => {
     setSearchNote(runShortcut("search") ? "" : "Message search isn't available right now.")
   }
+
+  /**
+   * Open a real profile/photo source in the shared lightbox. A profile photo is
+   * not a message attachment, so clear any stale message context first —
+   * otherwise the viewer would show another message's caption and actions.
+   * Empty/whitespace sources are ignored: no fabricated image is ever shown.
+   */
+  const viewPhoto = useCallback(
+    (src: string) => {
+      const value = typeof src === "string" ? src.trim() : ""
+      if (!value) return
+      useLightboxContext.getState().clearLightboxMessage()
+      openLightbox(value, "image")
+    },
+    [openLightbox],
+  )
 
   const handleSaveSubject = async () => {
     // Only group admins may change the subject (WhatsApp parity).
@@ -881,6 +900,16 @@ export function ChatInfo({
   const parentJid = groupInfo?.parent_jid || ""
   const communityName = communityDetails?.name || (groupInfo as any)?.parent_name || "Community"
   const communityAvatar = communityDetails?.avatar_url || communityAvatarUrl
+  // The announcement group's own photo uses the same fallback AnnouncementAvatar
+  // applies to its bottom-right badge. Trim so an empty string is never treated
+  // as a viewable image; a placeholder stays a plain, non-interactive graphic.
+  const headerPhotoSrc = (
+    announcement ? announcement.announcementAvatar || chatAvatar || "" : chatAvatar || ""
+  ).trim()
+  const hasHeaderPhoto = headerPhotoSrc.length > 0
+  // Community badge (top-left of the stacked announcement avatar). Only a real
+  // image gets its own click target.
+  const communityBadgeSrc = (announcement?.communityAvatar || "").trim()
   // Only report a count when the backend actually returned a group list;
   // otherwise show the neutral "Community" subtitle rather than a guessed 0.
   const communityGroupCount = communityDetails?.groups
@@ -933,23 +962,58 @@ export function ChatInfo({
                   className={
                     announcement
                       ? "relative w-36 h-36 mb-4 group"
-                      : "relative w-36 h-36 rounded-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center text-white font-bold text-4xl overflow-hidden mb-4 group"
+                      : "relative w-36 h-36 rounded-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center text-white font-bold text-4xl mb-4 group"
                   }
                 >
-                  {announcement ? (
-                    <AnnouncementAvatar
-                      identity={announcement}
-                      groupAvatar={chatAvatar}
-                      size="lg"
-                    />
-                  ) : chatAvatar ? (
-                    <img src={chatAvatar} alt={chatName} className="w-full h-full object-cover" />
+                  {/* Real photo → a real button into the shared lightbox.
+                      No photo → plain placeholder, never a dead click target. */}
+                  {hasHeaderPhoto ? (
+                    <button
+                      type="button"
+                      aria-label={chatType === "group" ? "View group photo" : "View profile photo"}
+                      title={chatType === "group" ? "View group photo" : "View profile photo"}
+                      onClick={() => viewPhoto(headerPhotoSrc)}
+                      className={`absolute inset-0 z-0 flex items-center justify-center overflow-hidden transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green ${
+                        announcement ? "" : "rounded-full"
+                      }`}
+                    >
+                      {announcement ? (
+                        <AnnouncementAvatar
+                          identity={announcement}
+                          groupAvatar={chatAvatar}
+                          size="lg"
+                        />
+                      ) : (
+                        <img
+                          src={headerPhotoSrc}
+                          alt={chatName}
+                          className="h-full w-full object-cover"
+                        />
+                      )}
+                    </button>
+                  ) : announcement ? (
+                    <AnnouncementAvatar identity={announcement} groupAvatar={chatAvatar} size="lg" />
                   ) : (
                     <UserAvatar />
                   )}
+
+                  {/* Announcement community badge has its own real image, so it
+                      gets its own hit area, separate from the group photo. */}
+                  {communityBadgeSrc && (
+                    <button
+                      type="button"
+                      aria-label="View community logo"
+                      title="View community logo"
+                      onClick={() => viewPhoto(communityBadgeSrc)}
+                      style={{ width: 88, height: 88 }}
+                      className="absolute left-0 top-0 z-10 rounded-[8px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green"
+                    />
+                  )}
+
                   {chatType === "group" && (
                     <>
                       <input
+                        ref={groupPhotoInputRef}
                         type="file"
                         accept="image/*"
                         className="hidden"
@@ -970,26 +1034,35 @@ export function ChatInfo({
                           reader.readAsDataURL(file)
                         }}
                       />
-                      <label
-                        htmlFor="group-photo-upload"
-                        style={announcement ? { width: 100, height: 100 } : undefined}
-                        className={`absolute flex items-end justify-center bg-black/0 hover:bg-black/30 cursor-pointer transition-colors rounded-full focus-within:outline focus-within:outline-2 focus-within:outline-green ${
-                          announcement ? "bottom-0 right-0 pb-2" : "inset-0 pb-3"
+                      {/* Camera is a separate control: it clicks the real file
+                          input (SetGroupPhoto), never the lightbox. */}
+                      <button
+                        type="button"
+                        aria-label="Change group photo"
+                        title="Change group photo"
+                        onClick={() => groupPhotoInputRef.current?.click()}
+                        className={`absolute z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green ${
+                          announcement ? "right-0 top-0" : "bottom-4 right-4"
                         }`}
                       >
                         <svg
                           viewBox="0 0 24 24"
-                          width="28"
-                          height="28"
-                          className="fill-white opacity-0 group-hover:opacity-100 transition-opacity"
+                          width="24"
+                          height="24"
+                          className="fill-white"
                           aria-hidden="true"
                         >
                           <path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z" />
                         </svg>
-                      </label>
+                      </button>
                     </>
                   )}
                 </div>
+                {!hasHeaderPhoto && (
+                  <p role="note" className="mt-2 text-xs text-gray-600 dark:text-dark-muted">
+                    No photo set
+                  </p>
+                )}
 
                 {/* Subject — inline editable with the real SetGroupName binding */}
                 {chatType === "group" && subjectEdit ? (
