@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react"
 import { useUIStore, type ConnectionHistoryPoint, type Notification } from "../store/useUIStore"
 import { connectionView, type ConnectionView } from "../lib/connection"
+import { LogFeed } from "./LogFeed"
 
 /**
  * Shared connection cue. `unstable` is a real keepalive-timeout state from the
@@ -343,6 +344,12 @@ export function HealthPanel() {
             </ul>
           )}
         </section>
+
+        {/* D-HEALTHLOG-001: the app's own debug log, kept clearly separate from
+            the in-memory status alerts above. Read-only, no new log calls. */}
+        <div className="border-t border-light-border pt-4 dark:border-dark-border">
+          <LogFeed />
+        </div>
       </div>
     </aside>
   )
