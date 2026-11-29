@@ -173,7 +173,11 @@ export function BackfillWindow() {
           return {
             ...chat,
             stored: nextStored,
-            status: isDone ? (e.failed ? ("failed" as ChatStatus) : ("done" as ChatStatus)) : ("active" as ChatStatus),
+            status: isDone
+              ? e.failed
+                ? ("failed" as ChatStatus)
+                : ("done" as ChatStatus)
+              : ("active" as ChatStatus),
             stalled: false,
             sessionID: sid ?? chat.sessionID,
           }
@@ -257,7 +261,10 @@ export function BackfillWindow() {
       </header>
 
       {notice && (
-        <div role="status" className="shrink-0 px-5 py-2 text-[13px] text-amber-700 dark:text-amber-300">
+        <div
+          role="status"
+          className="shrink-0 px-5 py-2 text-[13px] text-amber-700 dark:text-amber-300"
+        >
           {notice}
         </div>
       )}
@@ -268,14 +275,27 @@ export function BackfillWindow() {
             No backfill has started yet. Use Settings → Advanced → Backfill all groups to begin.
           </p>
         ) : (
-          <table className="w-full border-collapse text-left text-[13px]" aria-label="Per-chat backfill progress">
+          <table
+            className="w-full border-collapse text-left text-[13px]"
+            aria-label="Per-chat backfill progress"
+          >
             <thead className="sticky top-0 bg-white dark:bg-neutral-900">
               <tr className="border-b border-black/[0.08] dark:border-white/[0.1]">
-                <th scope="col" className="py-2 pr-3 font-semibold">Chat</th>
-                <th scope="col" className="py-2 pr-3 font-semibold">Type</th>
-                <th scope="col" className="py-2 pr-3 font-semibold">Status</th>
-                <th scope="col" className="py-2 pr-3 text-right font-semibold">Stored</th>
-                <th scope="col" className="py-2 font-semibold">Note</th>
+                <th scope="col" className="py-2 pr-3 font-semibold">
+                  Chat
+                </th>
+                <th scope="col" className="py-2 pr-3 font-semibold">
+                  Type
+                </th>
+                <th scope="col" className="py-2 pr-3 font-semibold">
+                  Status
+                </th>
+                <th scope="col" className="py-2 pr-3 text-right font-semibold">
+                  Stored
+                </th>
+                <th scope="col" className="py-2 font-semibold">
+                  Note
+                </th>
               </tr>
             </thead>
             <tbody>
