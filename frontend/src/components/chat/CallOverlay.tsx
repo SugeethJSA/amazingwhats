@@ -168,6 +168,9 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
   const [screenShareActive, setScreenShareActive] = useState(false)
   const [showReactions, setShowReactions] = useState(false)
   const [reaction, setReaction] = useState<{ emoji: string; id: number } | null>(null)
+  // Drives a short scale/opacity emphasis when a reaction arrives. No keyframes
+  // are added: the span simply transitions between these two class states.
+  const [reactionPop, setReactionPop] = useState(false)
   const [participantKeys, setParticipantKeys] = useState<string[]>([])
   const [mediaError, setMediaError] = useState<string | null>(null)
 
@@ -176,7 +179,15 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
     startY: number
     offsetX: number
     offsetY: number
+    // Cached once on pointerdown so pointermove never reads layout again.
+    width: number
+    height: number
   } | null>(null)
+  // Drag position is committed at most once per animation frame. The pending
+  // ref always holds the newest pointer-derived position so pointerup can
+  // flush it before the frame is cancelled.
+  const dragFrameRef = useRef<number | null>(null)
+  const dragPendingRef = useRef<{ x: number; y: number } | null>(null)
   const timerRef = useRef<NodeJS.Timeout | null>(null)
   const statsRef = useRef<NodeJS.Timeout | null>(null)
   // Synchronous mirror of the visible call id. Async contact/profile lookups
@@ -212,7 +223,23 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
   const screenEndGuardRef = useRef(false)
   const screenEndHandlerRef = useRef<{ track: MediaStreamTrack; onEnded: () => void } | null>(null)
   const reactionTimerRef = useRef<NodeJS.Timeout | null>(null)
+  const reactionFrameRef = useRef<number | null>(null)
   const teardownRef = useRef<() => void>(() => {})
+
+  // Never leave a queued frame behind: a drag or reaction frame that fires
+  // after unmount would call setState on an unmounted overlay.
+  useEffect(() => {
+    return () => {
+      if (dragFrameRef.current !== null) {
+        cancelAnimationFrame(dragFrameRef.current)
+        dragFrameRef.current = null
+      }
+      if (reactionFrameRef.current !== null) {
+        cancelAnimationFrame(reactionFrameRef.current)
+        reactionFrameRef.current = null
+      }
+    }
+  }, [])
 
   // --- capture / decode pipeline -------------------------------------------
   // Plain function declarations are used here (rather than useCallback) so
@@ -281,6 +308,11 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
       clearTimeout(reactionTimerRef.current)
       reactionTimerRef.current = null
     }
+    if (reactionFrameRef.current !== null) {
+      cancelAnimationFrame(reactionFrameRef.current)
+      reactionFrameRef.current = null
+    }
+    setReactionPop(false)
     cameraWasActiveRef.current = false
     screenEndGuardRef.current = false
     setVideoStarted(false)
@@ -593,17 +625,26 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
 
   const onDragStart = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      // currentTarget is the drag strip; its parent is the card, and the card's
-      // parent is the positioned wrapper whose left/top we are moving.
+      // currentTarget is the drag strip; its parent is the fixed card that
+      // carries left/top (or right/bottom before the first drag). Measure the
+      // card itself so the first drag continues from where it is visible.
       const card = e.currentTarget.parentElement as HTMLElement | null
-      const widget = card?.parentElement as HTMLElement | null
-      if (!card || !widget) return
-      const rect = widget.getBoundingClientRect()
+      if (!card) return
+      const rect = card.getBoundingClientRect()
+      // Drop any frame left over from a previous drag before starting a new one.
+      if (dragFrameRef.current !== null) {
+        cancelAnimationFrame(dragFrameRef.current)
+        dragFrameRef.current = null
+      }
+      dragPendingRef.current = null
       dragRef.current = {
         startX: e.clientX,
         startY: e.clientY,
         offsetX: position?.x ?? rect.left,
         offsetY: position?.y ?? rect.top,
+        // Read layout once here, never inside pointermove.
+        width: card.offsetWidth,
+        height: card.offsetHeight,
       }
       ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
     },
@@ -611,23 +652,58 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
   )
 
   const onDragMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragRef.current) return
-    const card = e.currentTarget.parentElement as HTMLElement | null
-    if (!card) return
-    const dx = e.clientX - dragRef.current.startX
-    const dy = e.clientY - dragRef.current.startY
+    const drag = dragRef.current
+    if (!drag) return
+    const dx = e.clientX - drag.startX
+    const dy = e.clientY - drag.startY
     // Keep the whole widget on screen, including when the window is narrow.
+    // Dimensions were cached on pointerdown, so this handler reads no layout.
     const margin = 16
-    const maxX = Math.max(margin, window.innerWidth - card.offsetWidth - margin)
-    const maxY = Math.max(margin, window.innerHeight - card.offsetHeight - margin)
-    setPosition({
-      x: Math.min(Math.max(dragRef.current.offsetX + dx, margin), maxX),
-      y: Math.min(Math.max(dragRef.current.offsetY + dy, margin), maxY),
-    })
+    const maxX = Math.max(margin, window.innerWidth - drag.width - margin)
+    const maxY = Math.max(margin, window.innerHeight - drag.height - margin)
+    dragPendingRef.current = {
+      x: Math.min(Math.max(drag.offsetX + dx, margin), maxX),
+      y: Math.min(Math.max(drag.offsetY + dy, margin), maxY),
+    }
+    // One setState per frame instead of one per pointer event.
+    if (dragFrameRef.current === null) {
+      dragFrameRef.current = requestAnimationFrame(() => {
+        dragFrameRef.current = null
+        const next = dragPendingRef.current
+        dragPendingRef.current = null
+        if (next && dragRef.current) setPosition(next)
+      })
+    }
   }, [])
 
   const onDragEnd = useCallback(() => {
+    if (dragFrameRef.current !== null) {
+      cancelAnimationFrame(dragFrameRef.current)
+      dragFrameRef.current = null
+    }
+    // Flush the newest pointer position so the last move is not dropped.
+    const final = dragPendingRef.current
+    dragPendingRef.current = null
+    if (final && dragRef.current) setPosition(final)
     dragRef.current = null
+  }, [])
+
+  // A restrained reaction emphasis: mount at a slightly larger, softer state
+  // and transition to the resting state over one short step. No keyframes.
+  const triggerReactionPop = useCallback(() => {
+    if (reactionFrameRef.current !== null) {
+      cancelAnimationFrame(reactionFrameRef.current)
+      reactionFrameRef.current = null
+    }
+    setReactionPop(false)
+    // Two frames ensure the initial state is painted before the target class
+    // is applied, so the transition actually runs instead of being coalesced.
+    reactionFrameRef.current = requestAnimationFrame(() => {
+      reactionFrameRef.current = requestAnimationFrame(() => {
+        reactionFrameRef.current = null
+        setReactionPop(true)
+      })
+    })
   }, [])
 
   const resolveContact = async (
@@ -887,6 +963,7 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
       if (!data?.callID || data.callID !== activeCallIDRef.current) return
       if (!data.emoji || data.removed) return
       setReaction({ emoji: String(data.emoji), id: Date.now() })
+      triggerReactionPop()
       if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current)
       reactionTimerRef.current = setTimeout(() => {
         setReaction(null)
@@ -937,7 +1014,7 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
       offHandRaise()
       offScreenShare()
     }
-  }, [clearCall])
+  }, [clearCall, triggerReactionPop])
 
   // Release cameras/displays and decoders if the overlay is unmounted while a
   // call is still visible (D-ID CALL-002b). The standalone call window can be
@@ -1241,7 +1318,7 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
       : "Voice call"
 
   const roundBtn =
-    "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-gray-100 transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+    "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-gray-100 transition-colors hover:bg-white/20"
 
   return (
     <div
@@ -1268,6 +1345,7 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
           onPointerMove={onDragMove}
           onPointerUp={onDragEnd}
           onPointerCancel={onDragEnd}
+          onLostPointerCapture={onDragEnd}
         >
           <span className="h-2 w-2 rounded-full bg-green animate-pulse motion-reduce:animate-none" />
           <span>{callKindLabel}</span>
@@ -1453,7 +1531,9 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
           {reaction && (
             <span
               key={reaction.id}
-              className="animate-bounce text-xl motion-reduce:animate-none"
+              className={`text-xl transition-[transform,opacity] duration-200 ease-out motion-reduce:animate-none motion-reduce:transition-none ${
+                reactionPop ? "scale-100 opacity-100" : "scale-125 opacity-70"
+              }`}
               role="status"
             >
               {reaction.emoji}
@@ -1690,7 +1770,7 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
               <span className="mx-1 h-6 w-px bg-white/15" />
               <button
                 onClick={handleEnd}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger text-white shadow-lg shadow-danger/30 transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger text-white shadow-lg shadow-danger/30 transition-transform hover:scale-105 active:scale-95"
                 aria-label="End call"
                 title="End call"
               >
@@ -1713,7 +1793,7 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
               </span>
               <button
                 onClick={handleReject}
-                className="flex h-14 w-14 items-center justify-center rounded-full bg-danger text-white shadow-lg shadow-danger/30 transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="flex h-14 w-14 items-center justify-center rounded-full bg-danger text-white shadow-lg shadow-danger/30 transition-transform hover:scale-105 active:scale-95"
                 aria-label="Decline call"
                 title="Decline call"
               >
@@ -1729,7 +1809,7 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
               </button>
               <button
                 onClick={handleAccept}
-                className="flex h-14 w-14 items-center justify-center rounded-full bg-green text-white shadow-lg shadow-green/40 transition-transform hover:scale-105 active:scale-95 animate-pulse motion-reduce:animate-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="flex h-14 w-14 items-center justify-center rounded-full bg-green text-action-ink shadow-lg shadow-green/40 transition-transform hover:scale-105 active:scale-95 animate-pulse motion-reduce:animate-none"
                 aria-label="Accept call"
                 title="Accept call"
               >
@@ -1749,7 +1829,7 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
               <span className="mr-2 text-sm text-gray-200">{callKindLabel}</span>
               <button
                 onClick={handleEnd}
-                className="flex h-14 w-14 items-center justify-center rounded-full bg-danger text-white shadow-lg shadow-danger/30 transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="flex h-14 w-14 items-center justify-center rounded-full bg-danger text-white shadow-lg shadow-danger/30 transition-transform hover:scale-105 active:scale-95"
                 aria-label="Cancel call"
                 title="Cancel call"
               >
@@ -1794,7 +1874,7 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
                 onChange={e => setAddSearch(e.target.value)}
                 placeholder="Search contacts..."
                 autoFocus
-                className="mt-2 w-full px-3 py-2 rounded-lg bg-gray-100 dark:bg-dark-tertiary text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-600 dark:placeholder:text-dark-subtle outline-none"
+                className="mt-2 w-full px-3 py-2 rounded-lg bg-gray-100 dark:bg-dark-tertiary text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-600 dark:placeholder:text-dark-subtle"
               />
             </div>
             <div className="flex-1 overflow-y-auto p-2 space-y-1">
