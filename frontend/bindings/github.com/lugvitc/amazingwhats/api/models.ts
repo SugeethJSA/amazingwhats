@@ -51,14 +51,17 @@ export class AppLogLine {
  * BackfillAllResult is the honest outcome of one BackfillAllGroups run.
  * 
  * Groups is the number of real group JIDs we actually attempted (after
- * filtering and de-duplication). Started + Skipped + Failed always equals
- * Groups: no outcome is counted twice and success is never fabricated.
+ * filtering and de-duplication). Started + Skipped + Failed + TimedOut always
+ * equals Groups: no outcome is counted twice and success is never fabricated.
+ * Skipped is reserved for genuinely ineligible chats (none are expected); a
+ * chat that could not get a request slot before the hard deadline is TimedOut.
  */
 export class BackfillAllResult {
     "groups": number;
     "started": number;
     "skipped": number;
     "failed": number;
+    "timedOut": number;
     "sessions"?: string[];
 
     /** Creates a new BackfillAllResult instance. */
@@ -75,6 +78,9 @@ export class BackfillAllResult {
         if (!("failed" in $$source)) {
             this["failed"] = 0;
         }
+        if (!("timedOut" in $$source)) {
+            this["timedOut"] = 0;
+        }
 
         Object.assign(this, $$source);
     }
@@ -83,10 +89,10 @@ export class BackfillAllResult {
      * Creates a new BackfillAllResult instance from a string or object.
      */
     static createFrom($$source: any = {}): BackfillAllResult {
-        const $$createField4_0 = $$createType0;
+        const $$createField5_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("sessions" in $$parsedSource) {
-            $$parsedSource["sessions"] = $$createField4_0($$parsedSource["sessions"]);
+            $$parsedSource["sessions"] = $$createField5_0($$parsedSource["sessions"]);
         }
         return new BackfillAllResult($$parsedSource as Partial<BackfillAllResult>);
     }
@@ -141,6 +147,40 @@ export class BackfillChatProgress {
 }
 
 /**
+ * BackfillEmptyResult is the outcome of BackfillEmptyChat. In this build it is
+ * always zero-valued except for the validated ChatJID: Stored stays 0 and
+ * Available stays false because no request is ever sent.
+ */
+export class BackfillEmptyResult {
+    "chatJID": string;
+    "stored": number;
+    "available": boolean;
+
+    /** Creates a new BackfillEmptyResult instance. */
+    constructor($$source: Partial<BackfillEmptyResult> = {}) {
+        if (!("chatJID" in $$source)) {
+            this["chatJID"] = "";
+        }
+        if (!("stored" in $$source)) {
+            this["stored"] = 0;
+        }
+        if (!("available" in $$source)) {
+            this["available"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new BackfillEmptyResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): BackfillEmptyResult {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new BackfillEmptyResult($$parsedSource as Partial<BackfillEmptyResult>);
+    }
+}
+
+/**
  * BackfillProgress is the payload of every wa:backfill_all_progress event.
  * It carries the honest aggregate counts plus the real per-chat rows so a
  * second window can render live progress without inventing any state.
@@ -151,6 +191,7 @@ export class BackfillProgress {
     "started": number;
     "skipped": number;
     "failed": number;
+    "timedOut": number;
     "done": boolean;
     "requestsDone": boolean;
     "totalStored": number;
@@ -173,6 +214,9 @@ export class BackfillProgress {
         }
         if (!("failed" in $$source)) {
             this["failed"] = 0;
+        }
+        if (!("timedOut" in $$source)) {
+            this["timedOut"] = 0;
         }
         if (!("done" in $$source)) {
             this["done"] = false;
@@ -197,10 +241,10 @@ export class BackfillProgress {
      * Creates a new BackfillProgress instance from a string or object.
      */
     static createFrom($$source: any = {}): BackfillProgress {
-        const $$createField9_0 = $$createType2;
+        const $$createField10_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("chats" in $$parsedSource) {
-            $$parsedSource["chats"] = $$createField9_0($$parsedSource["chats"]);
+            $$parsedSource["chats"] = $$createField10_0($$parsedSource["chats"]);
         }
         return new BackfillProgress($$parsedSource as Partial<BackfillProgress>);
     }
@@ -321,6 +365,70 @@ export class BusinessProfileUpdateInput {
             $$parsedSource["websites"] = $$createField3_0($$parsedSource["websites"]);
         }
         return new BusinessProfileUpdateInput($$parsedSource as Partial<BusinessProfileUpdateInput>);
+    }
+}
+
+/**
+ * CallLogEntry is the Wails-facing call-history row. It mirrors the persisted
+ * store.CallLogEntry field-for-field and adds `name`: the real contact display
+ * name resolved from the contact store at read time. `name` is "" when no real
+ * name is known — the frontend then keeps its honest JID fallback. Nothing is
+ * ever invented from a JID on the backend.
+ */
+export class CallLogEntry {
+    "call_id": string;
+    "peer_jid": string;
+    "group_jid": string;
+    "is_incoming": boolean;
+    "is_video": boolean;
+    "result": string;
+    "started_at": number;
+    "duration_secs": number;
+    "source": string;
+    "name": string;
+
+    /** Creates a new CallLogEntry instance. */
+    constructor($$source: Partial<CallLogEntry> = {}) {
+        if (!("call_id" in $$source)) {
+            this["call_id"] = "";
+        }
+        if (!("peer_jid" in $$source)) {
+            this["peer_jid"] = "";
+        }
+        if (!("group_jid" in $$source)) {
+            this["group_jid"] = "";
+        }
+        if (!("is_incoming" in $$source)) {
+            this["is_incoming"] = false;
+        }
+        if (!("is_video" in $$source)) {
+            this["is_video"] = false;
+        }
+        if (!("result" in $$source)) {
+            this["result"] = "";
+        }
+        if (!("started_at" in $$source)) {
+            this["started_at"] = 0;
+        }
+        if (!("duration_secs" in $$source)) {
+            this["duration_secs"] = 0;
+        }
+        if (!("source" in $$source)) {
+            this["source"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CallLogEntry instance from a string or object.
+     */
+    static createFrom($$source: any = {}): CallLogEntry {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new CallLogEntry($$parsedSource as Partial<CallLogEntry>);
     }
 }
 
@@ -1035,12 +1143,18 @@ export class MessageContent {
 }
 
 /**
- * NewChatResult is one real, locally-known person or group that the UI can
- * open as a new conversation. Every field comes from an existing data source:
- * contacts from the local contact store (SearchContacts -> FetchContacts) and
- * groups from the joined-group metadata returned by HyperMeow. Nothing is
- * fabricated: avatar_url is an honest empty string when the source has no
- * avatar, and phno is empty for groups because a group has no phone number.
+ * NewChatResult is one real person or group the UI can open as a new
+ * conversation. Every field comes from an existing data source:
+ * 
+ *   - Source "contact": the row came from the local contact store snapshot;
+ *   - Source "number": a phone number was confirmed on WhatsApp by
+ *     IsOnWhatsApp and the canonical JID came back from the server;
+ *   - Source "group": the row came from joined-group metadata.
+ * 
+ * Nothing is fabricated: avatar_url is an honest empty string when the source
+ * has no avatar, phno is empty for groups, and a phone number that the server
+ * does not confirm never produces a row. Source lets the UI label rows
+ * honestly ("In your contacts" vs "WhatsApp account found by number").
  */
 export class NewChatResult {
     "jid": string;
@@ -1052,6 +1166,11 @@ export class NewChatResult {
     "type": string;
     "avatar_url": string;
     "phno": string;
+
+    /**
+     * "contact", "number" or "group"
+     */
+    "source": string;
 
     /** Creates a new NewChatResult instance. */
     constructor($$source: Partial<NewChatResult> = {}) {
@@ -1069,6 +1188,9 @@ export class NewChatResult {
         }
         if (!("phno" in $$source)) {
             this["phno"] = "";
+        }
+        if (!("source" in $$source)) {
+            this["source"] = "";
         }
 
         Object.assign(this, $$source);
