@@ -278,11 +278,26 @@ export function GenerateMessageID(): $CancellablePromise<string> {
 }
 
 /**
+ * GetAppLogLines returns the last `limit` lines of the app's own log file,
+ * oldest first (newest last). limit is clamped to [1, maxAppLogLineLimit];
+ * a non-positive value uses the default of 200.
+ * 
+ * A missing or unreadable file returns an empty slice and the real error so
+ * the UI can show an honest hint. No lines are fabricated and no secrets are
+ * written anywhere: this is a read-only view of an existing file.
+ */
+export function GetAppLogLines(limit: number): $CancellablePromise<$models.AppLogLine[]> {
+    return $Call.ByID(1267233988, limit).then(($result: any) => {
+        return $$createType13($result);
+    });
+}
+
+/**
  * GetBlockList returns all blocked contacts.
  */
 export function GetBlockList(): $CancellablePromise<$models.BlockedContact[]> {
     return $Call.ByID(3850278111).then(($result: any) => {
-        return $$createType13($result);
+        return $$createType15($result);
     });
 }
 
@@ -291,7 +306,7 @@ export function GetBlockList(): $CancellablePromise<$models.BlockedContact[]> {
  */
 export function GetBotList(): $CancellablePromise<types$0.BotListInfo[]> {
     return $Call.ByID(3765599203).then(($result: any) => {
-        return $$createType15($result);
+        return $$createType17($result);
     });
 }
 
@@ -300,13 +315,13 @@ export function GetBotList(): $CancellablePromise<types$0.BotListInfo[]> {
  */
 export function GetBotProfiles(botList: types$0.BotListInfo[]): $CancellablePromise<types$0.BotProfileInfo[]> {
     return $Call.ByID(3979034997, botList).then(($result: any) => {
-        return $$createType17($result);
+        return $$createType19($result);
     });
 }
 
 export function GetBusinessProfile(jidStr: string): $CancellablePromise<{ [_ in string]?: any }> {
     return $Call.ByID(790844141, jidStr).then(($result: any) => {
-        return $$createType18($result);
+        return $$createType20($result);
     });
 }
 
@@ -328,7 +343,7 @@ export function GetCachedImage(messageID: string): $CancellablePromise<string> {
  */
 export function GetCachedImages(messageIDs: string[]): $CancellablePromise<{ [_ in string]?: string }> {
     return $Call.ByID(4152422622, messageIDs).then(($result: any) => {
-        return $$createType19($result);
+        return $$createType21($result);
     });
 }
 
@@ -337,7 +352,7 @@ export function GetCachedImages(messageIDs: string[]): $CancellablePromise<{ [_ 
  */
 export function GetCallStats(callID: string): $CancellablePromise<$models.CallStats | null> {
     return $Call.ByID(2324808973, callID).then(($result: any) => {
-        return $$createType21($result);
+        return $$createType23($result);
     });
 }
 
@@ -347,13 +362,13 @@ export function GetCallStats(callID: string): $CancellablePromise<$models.CallSt
  */
 export function GetChannelList(): $CancellablePromise<$models.ChatElement[]> {
     return $Call.ByID(576007217).then(($result: any) => {
-        return $$createType23($result);
+        return $$createType25($result);
     });
 }
 
 export function GetChatList(): $CancellablePromise<$models.ChatElement[]> {
     return $Call.ByID(2401042580).then(($result: any) => {
-        return $$createType23($result);
+        return $$createType25($result);
     });
 }
 
@@ -362,7 +377,7 @@ export function GetChatList(): $CancellablePromise<$models.ChatElement[]> {
  */
 export function GetCommunityDetails(jidStr: string): $CancellablePromise<$models.CommunityDetails> {
     return $Call.ByID(3399960223, jidStr).then(($result: any) => {
-        return $$createType24($result);
+        return $$createType26($result);
     });
 }
 
@@ -373,13 +388,13 @@ export function GetCommunityDetails(jidStr: string): $CancellablePromise<$models
  */
 export function GetCommunityList(): $CancellablePromise<$models.CommunitySummary[]> {
     return $Call.ByID(1408451199).then(($result: any) => {
-        return $$createType26($result);
+        return $$createType28($result);
     });
 }
 
 export function GetContact(jid: types$0.JID): $CancellablePromise<$models.Contact | null> {
     return $Call.ByID(430886746, jid).then(($result: any) => {
-        return $$createType27($result);
+        return $$createType29($result);
     });
 }
 
@@ -420,7 +435,7 @@ export function GetDisappearingTimerDefault(): $CancellablePromise<number> {
 
 export function GetGroupInfo(jidStr: string): $CancellablePromise<$models.Group> {
     return $Call.ByID(2443938213, jidStr).then(($result: any) => {
-        return $$createType28($result);
+        return $$createType30($result);
     });
 }
 
@@ -430,7 +445,7 @@ export function GetGroupInviteLink(groupJID: string): $CancellablePromise<string
 
 export function GetGroupJoinRequests(groupJID: string): $CancellablePromise<$models.GroupJoinRequest[]> {
     return $Call.ByID(1562698007, groupJID).then(($result: any) => {
-        return $$createType30($result);
+        return $$createType32($result);
     });
 }
 
@@ -452,7 +467,7 @@ export function GetJIDUser(jid: types$0.JID): $CancellablePromise<string> {
  */
 export function GetLinkPreview(messageID: string): $CancellablePromise<$models.LinkPreviewResult | null> {
     return $Call.ByID(2210998950, messageID).then(($result: any) => {
-        return $$createType32($result);
+        return $$createType34($result);
     });
 }
 
@@ -472,7 +487,7 @@ export function GetLinkPreviewImage(messageID: string): $CancellablePromise<stri
  */
 export function GetMediaHubItems(kind: string): $CancellablePromise<$models.MediaHubItem[]> {
     return $Call.ByID(989806899, kind).then(($result: any) => {
-        return $$createType34($result);
+        return $$createType36($result);
     });
 }
 
@@ -484,7 +499,7 @@ export function GetMediaHubItems(kind: string): $CancellablePromise<$models.Medi
  */
 export function GetMessageReceipts(chatJID: string, messageID: string): $CancellablePromise<store$0.MessageReceipt[]> {
     return $Call.ByID(711711196, chatJID, messageID).then(($result: any) => {
-        return $$createType36($result);
+        return $$createType38($result);
     });
 }
 
@@ -505,7 +520,7 @@ export function GetMessageReceipts(chatJID: string, messageID: string): $Cancell
  */
 export function GetMyBusinessCoverPhoto(): $CancellablePromise<$models.BusinessCoverPhotoResult> {
     return $Call.ByID(477430427).then(($result: any) => {
-        return $$createType37($result);
+        return $$createType39($result);
     });
 }
 
@@ -516,7 +531,7 @@ export function GetMyBusinessCoverPhoto(): $CancellablePromise<$models.BusinessC
  */
 export function GetMyBusinessProfile(): $CancellablePromise<{ [_ in string]?: any }> {
     return $Call.ByID(4072024035).then(($result: any) => {
-        return $$createType18($result);
+        return $$createType20($result);
     });
 }
 
@@ -531,25 +546,25 @@ export function GetMyJID(): $CancellablePromise<string> {
 
 export function GetNewsletterByInvite(inviteCode: string): $CancellablePromise<$models.NewsletterInfo | null> {
     return $Call.ByID(3138587213, inviteCode).then(($result: any) => {
-        return $$createType39($result);
+        return $$createType41($result);
     });
 }
 
 export function GetNewsletterInfo(jidStr: string): $CancellablePromise<$models.NewsletterInfo | null> {
     return $Call.ByID(501436645, jidStr).then(($result: any) => {
-        return $$createType39($result);
+        return $$createType41($result);
     });
 }
 
 export function GetNewsletterMessageUpdates(jidStr: string, count: number, afterServerID: number): $CancellablePromise<$models.NewsletterMessageItem[]> {
     return $Call.ByID(1665409314, jidStr, count, afterServerID).then(($result: any) => {
-        return $$createType41($result);
+        return $$createType43($result);
     });
 }
 
 export function GetNewsletterMessages(jidStr: string, count: number, beforeServerID: number): $CancellablePromise<$models.NewsletterMessageItem[]> {
     return $Call.ByID(3794345109, jidStr, count, beforeServerID).then(($result: any) => {
-        return $$createType41($result);
+        return $$createType43($result);
     });
 }
 
@@ -562,7 +577,7 @@ export function GetNotificationsEnabled(): $CancellablePromise<boolean> {
 
 export function GetPinnedMessages(chatJID: string): $CancellablePromise<store$0.PinnedMessage[]> {
     return $Call.ByID(1468747240, chatJID).then(($result: any) => {
-        return $$createType43($result);
+        return $$createType45($result);
     });
 }
 
@@ -573,7 +588,7 @@ export function GetPinnedMessages(chatJID: string): $CancellablePromise<store$0.
  */
 export function GetPollVotes(chatJID: string, pollMessageID: string): $CancellablePromise<$models.PollVotesResult> {
     return $Call.ByID(139090880, chatJID, pollMessageID).then(($result: any) => {
-        return $$createType44($result);
+        return $$createType46($result);
     });
 }
 
@@ -582,7 +597,7 @@ export function GetPollVotes(chatJID: string, pollMessageID: string): $Cancellab
  */
 export function GetPrivacySettings(): $CancellablePromise<$models.PrivacySettingsResponse> {
     return $Call.ByID(502605871).then(($result: any) => {
-        return $$createType45($result);
+        return $$createType47($result);
     });
 }
 
@@ -603,13 +618,13 @@ export function GetProfileColor(jidStr: string): $CancellablePromise<string> {
  */
 export function GetRecentCalls(limit: number): $CancellablePromise<store$0.CallLogEntry[]> {
     return $Call.ByID(1741939722, limit).then(($result: any) => {
-        return $$createType47($result);
+        return $$createType49($result);
     });
 }
 
 export function GetSearchSuggestions(query: string, limit: number): $CancellablePromise<string[]> {
     return $Call.ByID(2906839967, query, limit).then(($result: any) => {
-        return $$createType48($result);
+        return $$createType50($result);
     });
 }
 
@@ -626,13 +641,13 @@ export function GetSelfAvatar(recache: boolean): $CancellablePromise<string> {
 
 export function GetSettings(): $CancellablePromise<{ [_ in string]?: any }> {
     return $Call.ByID(4209372951).then(($result: any) => {
-        return $$createType18($result);
+        return $$createType20($result);
     });
 }
 
 export function GetStatusPrivacy(): $CancellablePromise<$models.StatusPrivacyEntry[]> {
     return $Call.ByID(2740959596).then(($result: any) => {
-        return $$createType50($result);
+        return $$createType52($result);
     });
 }
 
@@ -647,13 +662,13 @@ export function GetStatusReactionsEnabled(): $CancellablePromise<boolean> {
 
 export function GetSubscribedNewsletters(): $CancellablePromise<$models.NewsletterInfo[]> {
     return $Call.ByID(3249859926).then(($result: any) => {
-        return $$createType51($result);
+        return $$createType53($result);
     });
 }
 
 export function GetUserInfo(jidStrs: string[]): $CancellablePromise<$models.UserInfoResult[]> {
     return $Call.ByID(3312952789, jidStrs).then(($result: any) => {
-        return $$createType53($result);
+        return $$createType55($result);
     });
 }
 
@@ -683,7 +698,7 @@ export function IsLoggedIn(): $CancellablePromise<boolean> {
 
 export function IsOnWhatsApp(phoneNumbers: string[]): $CancellablePromise<$models.OnWhatsAppResult[]> {
     return $Call.ByID(3447764437, phoneNumbers).then(($result: any) => {
-        return $$createType55($result);
+        return $$createType57($result);
     });
 }
 
@@ -703,7 +718,7 @@ export function LinkGroupToCommunity(parentJID: string, childJID: string): $Canc
  */
 export function ListQuickReplies(): $CancellablePromise<$models.QuickReply[]> {
     return $Call.ByID(2524747103).then(($result: any) => {
-        return $$createType56($result);
+        return $$createType58($result);
     });
 }
 
@@ -714,7 +729,7 @@ export function ListQuickReplies(): $CancellablePromise<$models.QuickReply[]> {
  */
 export function ListStarredMessages(limit: number, offset: number): $CancellablePromise<$models.StarredMessage[]> {
     return $Call.ByID(2450408361, limit, offset).then(($result: any) => {
-        return $$createType58($result);
+        return $$createType60($result);
     });
 }
 
@@ -820,7 +835,7 @@ export function PairPhone(phone: string): $CancellablePromise<string> {
  */
 export function PickAttachmentFile(): $CancellablePromise<$models.PickedFile | null> {
     return $Call.ByID(3178011844).then(($result: any) => {
-        return $$createType60($result);
+        return $$createType62($result);
     });
 }
 
@@ -867,9 +882,9 @@ export function ReportChat(chatJID: string, reason: string): $CancellablePromise
 
 /**
  * RequestHistorySync asks the primary device for messages immediately BEFORE
- * the oldest message we have in a chat. WA Web pages backwards from the oldest
- * local anchor; using the newest message would only re-fetch what we already
- * have. On empty chatJID the most recently active chat is used.
+ * the oldest message we have in a chat. Subsequent pages are requested
+ * automatically by handleHistoryBackfillChunk until the phone says there is
+ * no more history, or the chain is stopped by a cap, timeout or failure.
  */
 export function RequestHistorySync(chatJID: string, count: number): $CancellablePromise<void> {
     return $Call.ByID(993527546, chatJID, count);
@@ -885,13 +900,13 @@ export function ResetConnection(): $CancellablePromise<void> {
 
 export function ResolveBusinessMessageLink(code: string): $CancellablePromise<$models.BusinessLinkResult | null> {
     return $Call.ByID(517205543, code).then(($result: any) => {
-        return $$createType62($result);
+        return $$createType64($result);
     });
 }
 
 export function ResolveContactQRLink(code: string): $CancellablePromise<$models.ContactQRLinkResult | null> {
     return $Call.ByID(3762761161, code).then(($result: any) => {
-        return $$createType64($result);
+        return $$createType66($result);
     });
 }
 
@@ -926,13 +941,13 @@ export function SearchContacts(query: string): $CancellablePromise<$models.Conta
 
 export function SearchMessages(params: $models.SearchParams): $CancellablePromise<$models.SearchResult[]> {
     return $Call.ByID(3343739474, params).then(($result: any) => {
-        return $$createType66($result);
+        return $$createType68($result);
     });
 }
 
 export function SearchNewsletters(query: string): $CancellablePromise<$models.ChatElement[]> {
     return $Call.ByID(1735679774, query).then(($result: any) => {
-        return $$createType23($result);
+        return $$createType25($result);
     });
 }
 
@@ -1276,7 +1291,7 @@ export function ToggleMessageLabel(jidStr: string, messageID: string, labelID: s
  */
 export function TryFetchPrivacySettings(ignoreCache: boolean): $CancellablePromise<$models.PrivacySettingsResponse> {
     return $Call.ByID(3316594262, ignoreCache).then(($result: any) => {
-        return $$createType45($result);
+        return $$createType47($result);
     });
 }
 
@@ -1338,7 +1353,7 @@ export function WireAppealBusinessProduct(productID: string, reason: string): $C
  */
 export function WireBuildMessageKey(chatJID: string, senderJID: string, messageID: string): $CancellablePromise<$models.WireMessageKeyDTO> {
     return $Call.ByID(4258162303, chatJID, senderJID, messageID).then(($result: any) => {
-        return $$createType67($result);
+        return $$createType69($result);
     });
 }
 
@@ -1351,7 +1366,7 @@ export function WireBuildMessageKey(chatJID: string, senderJID: string, messageI
  */
 export function WireBuildPollVote(chatJID: string, pollMessageID: string, optionNames: string[], send: boolean): $CancellablePromise<$models.WireBuiltMessageDTO> {
     return $Call.ByID(490458616, chatJID, pollMessageID, optionNames, send).then(($result: any) => {
-        return $$createType68($result);
+        return $$createType70($result);
     });
 }
 
@@ -1383,7 +1398,7 @@ export function WireBuildStickerReuploadRequest(hashBase64s: string[], send: boo
  */
 export function WireBuildUnavailableMessageRequest(chatJID: string, senderJID: string, messageID: string, send: boolean): $CancellablePromise<$models.WireBuiltMessageDTO> {
     return $Call.ByID(8751581, chatJID, senderJID, messageID, send).then(($result: any) => {
-        return $$createType68($result);
+        return $$createType70($result);
     });
 }
 
@@ -1399,7 +1414,7 @@ export function WireCreateBusinessCatalog(): $CancellablePromise<void> {
  */
 export function WireCreateBusinessCollection(name: string, productIDs: string[]): $CancellablePromise<$models.WireBusinessCollectionMutationResult> {
     return $Call.ByID(2327875857, name, productIDs).then(($result: any) => {
-        return $$createType69($result);
+        return $$createType71($result);
     });
 }
 
@@ -1410,7 +1425,7 @@ export function WireCreateBusinessCollection(name: string, productIDs: string[])
  */
 export function WireCreateBusinessProduct(input: $models.WireBusinessProductInput): $CancellablePromise<$models.WireBusinessProductResult> {
     return $Call.ByID(1869420204, input).then(($result: any) => {
-        return $$createType70($result);
+        return $$createType72($result);
     });
 }
 
@@ -1434,7 +1449,7 @@ export function WireDeleteBusinessCoverPhoto(coverID: string): $CancellablePromi
  */
 export function WireDeleteBusinessProducts(productIDs: string[]): $CancellablePromise<$models.WireBusinessDeleteProductsResult> {
     return $Call.ByID(1740991918, productIDs).then(($result: any) => {
-        return $$createType71($result);
+        return $$createType73($result);
     });
 }
 
@@ -1480,7 +1495,7 @@ export function WireDownloadFBToFile(transportBase64: string, mediaType: string,
  */
 export function WireDownloadHistorySync(notifBase64: string, synchronousStorage: boolean): $CancellablePromise<$models.WireHistorySyncDTO> {
     return $Call.ByID(3044828006, notifBase64, synchronousStorage).then(($result: any) => {
-        return $$createType72($result);
+        return $$createType74($result);
     });
 }
 
@@ -1529,7 +1544,7 @@ export function WireDownloadThumbnail(messageBase64: string, kind: string): $Can
  */
 export function WireEncryptComment(chatJID: string, rootMessageID: string, commentBase64: string, send: boolean): $CancellablePromise<$models.WireBuiltMessageDTO> {
     return $Call.ByID(843748669, chatJID, rootMessageID, commentBase64, send).then(($result: any) => {
-        return $$createType68($result);
+        return $$createType70($result);
     });
 }
 
@@ -1542,7 +1557,7 @@ export function WireEncryptComment(chatJID: string, rootMessageID: string, comme
  */
 export function WireEncryptPollVote(chatJID: string, pollMessageID: string, optionNames: string[], send: boolean): $CancellablePromise<$models.WireBuiltMessageDTO> {
     return $Call.ByID(3775759029, chatJID, pollMessageID, optionNames, send).then(($result: any) => {
-        return $$createType68($result);
+        return $$createType70($result);
     });
 }
 
@@ -1554,7 +1569,7 @@ export function WireEncryptPollVote(chatJID: string, pollMessageID: string, opti
  */
 export function WireEncryptReaction(chatJID: string, rootMessageID: string, reactionText: string, send: boolean): $CancellablePromise<$models.WireBuiltMessageDTO> {
     return $Call.ByID(1081454115, chatJID, rootMessageID, reactionText, send).then(($result: any) => {
-        return $$createType68($result);
+        return $$createType70($result);
     });
 }
 
@@ -1565,7 +1580,7 @@ export function WireEncryptReaction(chatJID: string, rootMessageID: string, reac
  */
 export function WireGetBusinessEligibility(features: string[]): $CancellablePromise<$models.WireBusinessEligibilityResult> {
     return $Call.ByID(1313289848, features).then(($result: any) => {
-        return $$createType73($result);
+        return $$createType75($result);
     });
 }
 
@@ -1574,7 +1589,7 @@ export function WireGetBusinessEligibility(features: string[]): $CancellableProm
  */
 export function WireGetBusinessLinkedAccounts(): $CancellablePromise<$models.WireBusinessLinkedAccountsResult> {
     return $Call.ByID(166698254).then(($result: any) => {
-        return $$createType74($result);
+        return $$createType76($result);
     });
 }
 
@@ -1584,7 +1599,7 @@ export function WireGetBusinessLinkedAccounts(): $CancellablePromise<$models.Wir
  */
 export function WireGetBusinessMerchantCompliance(): $CancellablePromise<$models.WireBusinessMerchantComplianceResult> {
     return $Call.ByID(2556847188).then(($result: any) => {
-        return $$createType75($result);
+        return $$createType77($result);
     });
 }
 
@@ -1594,7 +1609,7 @@ export function WireGetBusinessMerchantCompliance(): $CancellablePromise<$models
  */
 export function WireGetCatalog(businessJID: string, after: string, limit: number): $CancellablePromise<$models.WireBusinessCatalogPageResult> {
     return $Call.ByID(564053616, businessJID, after, limit).then(($result: any) => {
-        return $$createType76($result);
+        return $$createType78($result);
     });
 }
 
@@ -1603,7 +1618,7 @@ export function WireGetCatalog(businessJID: string, after: string, limit: number
  */
 export function WireGetCatalogProduct(businessJID: string, productID: string): $CancellablePromise<$models.WireBusinessProductResult> {
     return $Call.ByID(18490303, businessJID, productID).then(($result: any) => {
-        return $$createType70($result);
+        return $$createType72($result);
     });
 }
 
@@ -1612,13 +1627,13 @@ export function WireGetCatalogProduct(businessJID: string, productID: string): $
  */
 export function WireGetCatalogProducts(businessJID: string, productIDs: string[]): $CancellablePromise<$models.WireBusinessProductResult[]> {
     return $Call.ByID(2284214820, businessJID, productIDs).then(($result: any) => {
-        return $$createType77($result);
+        return $$createType79($result);
     });
 }
 
 export function WireGetGroupInfoFromInvite(groupJID: string, inviterJID: string, code: string, expiration: number): $CancellablePromise<$models.WireGroupInviteInfo> {
     return $Call.ByID(3339093073, groupJID, inviterJID, code, expiration).then(($result: any) => {
-        return $$createType78($result);
+        return $$createType80($result);
     });
 }
 
@@ -1629,7 +1644,7 @@ export function WireGetGroupInfoFromInvite(groupJID: string, inviterJID: string,
  */
 export function WireGetIdentityVerificationCodes(userJID: string): $CancellablePromise<$models.WireIdentityVerificationCodes> {
     return $Call.ByID(1997246542, userJID).then(($result: any) => {
-        return $$createType79($result);
+        return $$createType81($result);
     });
 }
 
@@ -1639,7 +1654,7 @@ export function WireGetIdentityVerificationCodes(userJID: string): $CancellableP
  */
 export function WireGetOrderDetails(orderID: string, token: string): $CancellablePromise<$models.WireOrderDetailsResult> {
     return $Call.ByID(2080227735, orderID, token).then(($result: any) => {
-        return $$createType80($result);
+        return $$createType82($result);
     });
 }
 
@@ -1648,7 +1663,7 @@ export function WireGetOrderDetails(orderID: string, token: string): $Cancellabl
  */
 export function WireGetProductCollection(businessJID: string, collectionID: string, after: string, limit: number): $CancellablePromise<$models.WireBusinessCollectionResult> {
     return $Call.ByID(2593780088, businessJID, collectionID, after, limit).then(($result: any) => {
-        return $$createType81($result);
+        return $$createType83($result);
     });
 }
 
@@ -1658,7 +1673,7 @@ export function WireGetProductCollection(businessJID: string, collectionID: stri
  */
 export function WireGetProductCollections(businessJID: string, after: string, collectionLimit: number, itemLimit: number): $CancellablePromise<$models.WireBusinessCollectionPageResult> {
     return $Call.ByID(1800827985, businessJID, after, collectionLimit, itemLimit).then(($result: any) => {
-        return $$createType82($result);
+        return $$createType84($result);
     });
 }
 
@@ -1671,13 +1686,13 @@ export function WireGetProductCollections(businessJID: string, after: string, co
  */
 export function WireGetServerPushNotificationConfig(): $CancellablePromise<$models.WirePushNotificationConfig> {
     return $Call.ByID(3153855275).then(($result: any) => {
-        return $$createType83($result);
+        return $$createType85($result);
     });
 }
 
 export function WireGetUserDevices(jids: string[]): $CancellablePromise<string[]> {
     return $Call.ByID(1550336653, jids).then(($result: any) => {
-        return $$createType48($result);
+        return $$createType50($result);
     });
 }
 
@@ -1687,7 +1702,7 @@ export function WireGetUserDevices(jids: string[]): $CancellablePromise<string[]
  */
 export function WireGetUserDevicesContext(jids: string[]): $CancellablePromise<string[]> {
     return $Call.ByID(4186348068, jids).then(($result: any) => {
-        return $$createType48($result);
+        return $$createType50($result);
     });
 }
 
@@ -1744,7 +1759,7 @@ export function WireResolveLID(phoneJID: string): $CancellablePromise<string> {
 
 export function WireResolveUsername(username: string, key: string): $CancellablePromise<$models.WireUsernameResolution> {
     return $Call.ByID(1723430881, username, key).then(($result: any) => {
-        return $$createType84($result);
+        return $$createType86($result);
     });
 }
 
@@ -1758,7 +1773,7 @@ export function WireResolveUsername(username: string, key: string): $Cancellable
  */
 export function WireRevokeMessage(chatJID: string, messageID: string): $CancellablePromise<$models.WireMessageSendResult> {
     return $Call.ByID(3942280032, chatJID, messageID).then(($result: any) => {
-        return $$createType85($result);
+        return $$createType87($result);
     });
 }
 
@@ -1800,7 +1815,7 @@ export function WireSendPasskeyConfirmation(): $CancellablePromise<void> {
  */
 export function WireSendPrebuiltStanza(stanza: string, phash: string, timeoutMs: number): $CancellablePromise<$models.WireSendResponse> {
     return $Call.ByID(1418464667, stanza, phash, timeoutMs).then(($result: any) => {
-        return $$createType86($result);
+        return $$createType88($result);
     });
 }
 
@@ -1827,7 +1842,7 @@ export function WireSetBusinessCartEnabled(enabled: boolean): $CancellablePromis
  */
 export function WireSetBusinessCoverPhoto(imageBase64: string): $CancellablePromise<$models.WireBusinessCoverPhotoResult> {
     return $Call.ByID(687143614, imageBase64).then(($result: any) => {
-        return $$createType87($result);
+        return $$createType89($result);
     });
 }
 
@@ -1836,7 +1851,7 @@ export function WireSetBusinessCoverPhoto(imageBase64: string): $CancellableProm
  */
 export function WireSetBusinessMerchantCompliance(input: $models.WireBusinessMerchantComplianceInput): $CancellablePromise<$models.WireBusinessMerchantComplianceResult> {
     return $Call.ByID(604497496, input).then(($result: any) => {
-        return $$createType75($result);
+        return $$createType77($result);
     });
 }
 
@@ -1953,7 +1968,7 @@ export function WireSetWebsocketHTTPClient(proxyURL: string): $CancellablePromis
  */
 export function WireUpdateBusinessCollection(collectionID: string, input: $models.WireBusinessCollectionUpdateInput): $CancellablePromise<$models.WireBusinessCollectionMutationResult> {
     return $Call.ByID(2535332980, collectionID, input).then(($result: any) => {
-        return $$createType69($result);
+        return $$createType71($result);
     });
 }
 
@@ -1962,7 +1977,7 @@ export function WireUpdateBusinessCollection(collectionID: string, input: $model
  */
 export function WireUpdateBusinessProduct(productID: string, input: $models.WireBusinessProductInput): $CancellablePromise<$models.WireBusinessProductResult> {
     return $Call.ByID(4009172455, productID, input).then(($result: any) => {
-        return $$createType70($result);
+        return $$createType72($result);
     });
 }
 
@@ -1973,7 +1988,7 @@ export function WireUpdateBusinessProduct(productID: string, input: $models.Wire
  */
 export function WireUploadBusinessProductImage(imageBase64: string): $CancellablePromise<$models.WireBusinessImageUploadResult> {
     return $Call.ByID(811518160, imageBase64).then(($result: any) => {
-        return $$createType88($result);
+        return $$createType90($result);
     });
 }
 
@@ -1983,7 +1998,7 @@ export function WireUploadBusinessProductImage(imageBase64: string): $Cancellabl
  */
 export function WireUploadNewsletter(dataBase64: string, mediaType: string): $CancellablePromise<$models.WireMediaUploadResult> {
     return $Call.ByID(2235414361, dataBase64, mediaType).then(($result: any) => {
-        return $$createType89($result);
+        return $$createType91($result);
     });
 }
 
@@ -1994,7 +2009,7 @@ export function WireUploadNewsletter(dataBase64: string, mediaType: string): $Ca
  */
 export function WireUploadNewsletterReader(dataBase64: string, mediaType: string): $CancellablePromise<$models.WireMediaUploadResult> {
     return $Call.ByID(3885680242, dataBase64, mediaType).then(($result: any) => {
-        return $$createType89($result);
+        return $$createType91($result);
     });
 }
 
@@ -2006,7 +2021,7 @@ export function WireUploadNewsletterReader(dataBase64: string, mediaType: string
  */
 export function WireUploadReader(dataBase64: string, mediaType: string): $CancellablePromise<$models.WireMediaUploadResult> {
     return $Call.ByID(1077545817, dataBase64, mediaType).then(($result: any) => {
-        return $$createType89($result);
+        return $$createType91($result);
     });
 }
 
@@ -2017,7 +2032,7 @@ export function WireUploadReader(dataBase64: string, mediaType: string): $Cancel
  */
 export function WireUploadSticker(imageBase64: string, mime: string): $CancellablePromise<$models.WireMediaUploadResult> {
     return $Call.ByID(549962489, imageBase64, mime).then(($result: any) => {
-        return $$createType89($result);
+        return $$createType91($result);
     });
 }
 
@@ -2027,7 +2042,7 @@ export function WireUploadSticker(imageBase64: string, mime: string): $Cancellab
  */
 export function WireUploadStickerPackThumbnail(imageBase64: string, packMediaKeyBase64: string, mime: string): $CancellablePromise<$models.WireMediaUploadResult> {
     return $Call.ByID(2800502224, imageBase64, packMediaKeyBase64, mime).then(($result: any) => {
-        return $$createType89($result);
+        return $$createType91($result);
     });
 }
 
@@ -2044,81 +2059,83 @@ const $$createType8 = $models.NewsletterHistoryEntry.createFrom;
 const $$createType9 = $Create.Array($$createType8);
 const $$createType10 = $models.StickerPackResult.createFrom;
 const $$createType11 = $Create.Nullable($$createType10);
-const $$createType12 = $models.BlockedContact.createFrom;
+const $$createType12 = $models.AppLogLine.createFrom;
 const $$createType13 = $Create.Array($$createType12);
-const $$createType14 = types$0.BotListInfo.createFrom;
+const $$createType14 = $models.BlockedContact.createFrom;
 const $$createType15 = $Create.Array($$createType14);
-const $$createType16 = types$0.BotProfileInfo.createFrom;
+const $$createType16 = types$0.BotListInfo.createFrom;
 const $$createType17 = $Create.Array($$createType16);
-const $$createType18 = $Create.Map($Create.Any, $Create.Any);
-const $$createType19 = $Create.Map($Create.Any, $Create.Any);
-const $$createType20 = $models.CallStats.createFrom;
-const $$createType21 = $Create.Nullable($$createType20);
-const $$createType22 = $models.ChatElement.createFrom;
-const $$createType23 = $Create.Array($$createType22);
-const $$createType24 = $models.CommunityDetails.createFrom;
-const $$createType25 = $models.CommunitySummary.createFrom;
-const $$createType26 = $Create.Array($$createType25);
-const $$createType27 = $Create.Nullable($$createType1);
-const $$createType28 = $models.Group.createFrom;
-const $$createType29 = $models.GroupJoinRequest.createFrom;
-const $$createType30 = $Create.Array($$createType29);
-const $$createType31 = $models.LinkPreviewResult.createFrom;
-const $$createType32 = $Create.Nullable($$createType31);
-const $$createType33 = $models.MediaHubItem.createFrom;
-const $$createType34 = $Create.Array($$createType33);
-const $$createType35 = store$0.MessageReceipt.createFrom;
+const $$createType18 = types$0.BotProfileInfo.createFrom;
+const $$createType19 = $Create.Array($$createType18);
+const $$createType20 = $Create.Map($Create.Any, $Create.Any);
+const $$createType21 = $Create.Map($Create.Any, $Create.Any);
+const $$createType22 = $models.CallStats.createFrom;
+const $$createType23 = $Create.Nullable($$createType22);
+const $$createType24 = $models.ChatElement.createFrom;
+const $$createType25 = $Create.Array($$createType24);
+const $$createType26 = $models.CommunityDetails.createFrom;
+const $$createType27 = $models.CommunitySummary.createFrom;
+const $$createType28 = $Create.Array($$createType27);
+const $$createType29 = $Create.Nullable($$createType1);
+const $$createType30 = $models.Group.createFrom;
+const $$createType31 = $models.GroupJoinRequest.createFrom;
+const $$createType32 = $Create.Array($$createType31);
+const $$createType33 = $models.LinkPreviewResult.createFrom;
+const $$createType34 = $Create.Nullable($$createType33);
+const $$createType35 = $models.MediaHubItem.createFrom;
 const $$createType36 = $Create.Array($$createType35);
-const $$createType37 = $models.BusinessCoverPhotoResult.createFrom;
-const $$createType38 = $models.NewsletterInfo.createFrom;
-const $$createType39 = $Create.Nullable($$createType38);
-const $$createType40 = $models.NewsletterMessageItem.createFrom;
-const $$createType41 = $Create.Array($$createType40);
-const $$createType42 = store$0.PinnedMessage.createFrom;
+const $$createType37 = store$0.MessageReceipt.createFrom;
+const $$createType38 = $Create.Array($$createType37);
+const $$createType39 = $models.BusinessCoverPhotoResult.createFrom;
+const $$createType40 = $models.NewsletterInfo.createFrom;
+const $$createType41 = $Create.Nullable($$createType40);
+const $$createType42 = $models.NewsletterMessageItem.createFrom;
 const $$createType43 = $Create.Array($$createType42);
-const $$createType44 = $models.PollVotesResult.createFrom;
-const $$createType45 = $models.PrivacySettingsResponse.createFrom;
-const $$createType46 = store$0.CallLogEntry.createFrom;
-const $$createType47 = $Create.Array($$createType46);
-const $$createType48 = $Create.Array($Create.Any);
-const $$createType49 = $models.StatusPrivacyEntry.createFrom;
-const $$createType50 = $Create.Array($$createType49);
-const $$createType51 = $Create.Array($$createType38);
-const $$createType52 = $models.UserInfoResult.createFrom;
-const $$createType53 = $Create.Array($$createType52);
-const $$createType54 = $models.OnWhatsAppResult.createFrom;
+const $$createType44 = store$0.PinnedMessage.createFrom;
+const $$createType45 = $Create.Array($$createType44);
+const $$createType46 = $models.PollVotesResult.createFrom;
+const $$createType47 = $models.PrivacySettingsResponse.createFrom;
+const $$createType48 = store$0.CallLogEntry.createFrom;
+const $$createType49 = $Create.Array($$createType48);
+const $$createType50 = $Create.Array($Create.Any);
+const $$createType51 = $models.StatusPrivacyEntry.createFrom;
+const $$createType52 = $Create.Array($$createType51);
+const $$createType53 = $Create.Array($$createType40);
+const $$createType54 = $models.UserInfoResult.createFrom;
 const $$createType55 = $Create.Array($$createType54);
-const $$createType56 = $Create.Array($$createType0);
-const $$createType57 = $models.StarredMessage.createFrom;
-const $$createType58 = $Create.Array($$createType57);
-const $$createType59 = $models.PickedFile.createFrom;
-const $$createType60 = $Create.Nullable($$createType59);
-const $$createType61 = $models.BusinessLinkResult.createFrom;
+const $$createType56 = $models.OnWhatsAppResult.createFrom;
+const $$createType57 = $Create.Array($$createType56);
+const $$createType58 = $Create.Array($$createType0);
+const $$createType59 = $models.StarredMessage.createFrom;
+const $$createType60 = $Create.Array($$createType59);
+const $$createType61 = $models.PickedFile.createFrom;
 const $$createType62 = $Create.Nullable($$createType61);
-const $$createType63 = $models.ContactQRLinkResult.createFrom;
+const $$createType63 = $models.BusinessLinkResult.createFrom;
 const $$createType64 = $Create.Nullable($$createType63);
-const $$createType65 = $models.SearchResult.createFrom;
-const $$createType66 = $Create.Array($$createType65);
-const $$createType67 = $models.WireMessageKeyDTO.createFrom;
-const $$createType68 = $models.WireBuiltMessageDTO.createFrom;
-const $$createType69 = $models.WireBusinessCollectionMutationResult.createFrom;
-const $$createType70 = $models.WireBusinessProductResult.createFrom;
-const $$createType71 = $models.WireBusinessDeleteProductsResult.createFrom;
-const $$createType72 = $models.WireHistorySyncDTO.createFrom;
-const $$createType73 = $models.WireBusinessEligibilityResult.createFrom;
-const $$createType74 = $models.WireBusinessLinkedAccountsResult.createFrom;
-const $$createType75 = $models.WireBusinessMerchantComplianceResult.createFrom;
-const $$createType76 = $models.WireBusinessCatalogPageResult.createFrom;
-const $$createType77 = $Create.Array($$createType70);
-const $$createType78 = $models.WireGroupInviteInfo.createFrom;
-const $$createType79 = $models.WireIdentityVerificationCodes.createFrom;
-const $$createType80 = $models.WireOrderDetailsResult.createFrom;
-const $$createType81 = $models.WireBusinessCollectionResult.createFrom;
-const $$createType82 = $models.WireBusinessCollectionPageResult.createFrom;
-const $$createType83 = $models.WirePushNotificationConfig.createFrom;
-const $$createType84 = $models.WireUsernameResolution.createFrom;
-const $$createType85 = $models.WireMessageSendResult.createFrom;
-const $$createType86 = $models.WireSendResponse.createFrom;
-const $$createType87 = $models.WireBusinessCoverPhotoResult.createFrom;
-const $$createType88 = $models.WireBusinessImageUploadResult.createFrom;
-const $$createType89 = $models.WireMediaUploadResult.createFrom;
+const $$createType65 = $models.ContactQRLinkResult.createFrom;
+const $$createType66 = $Create.Nullable($$createType65);
+const $$createType67 = $models.SearchResult.createFrom;
+const $$createType68 = $Create.Array($$createType67);
+const $$createType69 = $models.WireMessageKeyDTO.createFrom;
+const $$createType70 = $models.WireBuiltMessageDTO.createFrom;
+const $$createType71 = $models.WireBusinessCollectionMutationResult.createFrom;
+const $$createType72 = $models.WireBusinessProductResult.createFrom;
+const $$createType73 = $models.WireBusinessDeleteProductsResult.createFrom;
+const $$createType74 = $models.WireHistorySyncDTO.createFrom;
+const $$createType75 = $models.WireBusinessEligibilityResult.createFrom;
+const $$createType76 = $models.WireBusinessLinkedAccountsResult.createFrom;
+const $$createType77 = $models.WireBusinessMerchantComplianceResult.createFrom;
+const $$createType78 = $models.WireBusinessCatalogPageResult.createFrom;
+const $$createType79 = $Create.Array($$createType72);
+const $$createType80 = $models.WireGroupInviteInfo.createFrom;
+const $$createType81 = $models.WireIdentityVerificationCodes.createFrom;
+const $$createType82 = $models.WireOrderDetailsResult.createFrom;
+const $$createType83 = $models.WireBusinessCollectionResult.createFrom;
+const $$createType84 = $models.WireBusinessCollectionPageResult.createFrom;
+const $$createType85 = $models.WirePushNotificationConfig.createFrom;
+const $$createType86 = $models.WireUsernameResolution.createFrom;
+const $$createType87 = $models.WireMessageSendResult.createFrom;
+const $$createType88 = $models.WireSendResponse.createFrom;
+const $$createType89 = $models.WireBusinessCoverPhotoResult.createFrom;
+const $$createType90 = $models.WireBusinessImageUploadResult.createFrom;
+const $$createType91 = $models.WireMediaUploadResult.createFrom;

@@ -9,6 +9,44 @@ import { Create as $Create } from "@wailsio/runtime";
 // @ts-ignore: Unused imports
 import * as store$0 from "../internal/store/models.js";
 
+/**
+ * AppLogLine is one real line from the app log, with a best-effort parse into
+ * time/level/message. Raw is always the exact original text (minus line
+ * terminators); the derived fields may be empty for plain lines.
+ */
+export class AppLogLine {
+    "raw": string;
+    "time": string;
+    "level": string;
+    "message": string;
+
+    /** Creates a new AppLogLine instance. */
+    constructor($$source: Partial<AppLogLine> = {}) {
+        if (!("raw" in $$source)) {
+            this["raw"] = "";
+        }
+        if (!("time" in $$source)) {
+            this["time"] = "";
+        }
+        if (!("level" in $$source)) {
+            this["level"] = "";
+        }
+        if (!("message" in $$source)) {
+            this["message"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AppLogLine instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AppLogLine {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AppLogLine($$parsedSource as Partial<AppLogLine>);
+    }
+}
+
 export class BlockedContact {
     "jid": string;
     "name": string;

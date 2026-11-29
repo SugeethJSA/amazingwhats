@@ -7,6 +7,7 @@ export {
 };
 
 export {
+    AppLogLine,
     BlockedContact,
     BusinessCoverPhotoResult,
     BusinessLinkResult,
