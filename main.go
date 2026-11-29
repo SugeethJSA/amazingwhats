@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/lugvitc/amazingwhats/cmd"
+	"github.com/lugvitc/amazingwhats/internal/applog"
 )
 
 //go:embed all:frontend/dist
@@ -25,9 +26,11 @@ func main() {
 	// its stderr would otherwise be invisible. AMAZINGWHATS_LOG_FILE is an
 	// opt-in used by tools/app-with-logs.ps1: both std streams and the standard
 	// log package go to that file. ServiceStartup later builds the slog handler
-	// from os.Stderr, so it inherits the same destination.
+	// from os.Stderr, so it inherits the same destination. applog.OpenSession
+	// truncates the file and writes a UTC session header, so each start gets a
+	// fresh log with no lines from earlier runs.
 	if path := os.Getenv("AMAZINGWHATS_LOG_FILE"); path != "" {
-		if f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600); err == nil {
+		if f, err := applog.OpenSession(path); err == nil {
 			os.Stdout = f
 			os.Stderr = f
 			log.SetOutput(f)

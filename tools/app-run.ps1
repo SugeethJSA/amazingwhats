@@ -14,7 +14,8 @@ if (-not (Test-Path $exe)) {
 }
 
 $log = Join-Path $env:TEMP 'amazingwhats-app.log'
-Remove-Item -Path $log -Force -ErrorAction SilentlyContinue
+# Fresh-file-per-start is owned by Go (internal/applog.OpenSession): it truncates
+# this path and writes a UTC session header, so no PowerShell Remove-Item is needed.
 $env:AMAZINGWHATS_LOG_FILE = $log
 
 Write-Host "App: $exe" -ForegroundColor Cyan
