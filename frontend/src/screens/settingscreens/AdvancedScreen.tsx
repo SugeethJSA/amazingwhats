@@ -8,7 +8,9 @@ import {
   SetProxy,
   FetchStickerPack,
   CheckForUpdates,
+  BackfillAllGroups,
 } from "../../../bindings/github.com/lugvitc/amazingwhats/api/api.js"
+import { EventsOn } from "../../lib/wailsRuntime"
 
 import ComponentColorSelector from "../../components/settings/ComponentColorSelector"
 import EaseVisualizer from "../../components/settings/ComponentEaseSelector"
@@ -19,6 +21,20 @@ import {
   StatusBanner,
 } from "../../components/settings/ui-kit"
 import { useAppSettingsStore } from "../../store/useAppSettingsStore"
+
+// Local shapes for the grouping backfill binding/event. All counts come from
+// the backend; the UI never invents or increments them itself.
+type BackfillCounts = {
+  groups: number
+  started: number
+  skipped: number
+  failed: number
+}
+
+type BackfillAllProgressEvent = BackfillCounts & {
+  phase: "started" | "progress" | "done"
+  done: boolean
+}
 
 function CodeEditorCard({
   title,
@@ -116,6 +132,10 @@ const AdvancedScreen = () => {
   const [jsSaved, setJsSaved] = useState(false)
   const [reloadMsg, setReloadMsg] = useState<string | null>(null)
   const [updateError, setUpdateError] = useState<string | null>(null)
+  const [backfillBusy, setBackfillBusy] = useState(false)
+  const [backfillProgress, setBackfillProgress] = useState<BackfillAllProgressEvent | null>(null)
+  const [backfillResult, setBackfillResult] = useState<BackfillCounts | null>(null)
+  const [backfillError, setBackfillError] = useState<string | null>(null)
   const giphyApiKey = useAppSettingsStore(state => state.giphyApiKey)
   const updateSetting = useAppSettingsStore(state => state.updateSetting)
 
@@ -150,6 +170,16 @@ const AdvancedScreen = () => {
     const t = setTimeout(() => setCodeError(null), 5000)
     return () => clearTimeout(t)
   }, [codeError])
+
+  // Live counts for the one-shot group backfill. Ignore malformed payloads;
+  // the authoritative final counts come from the binding's resolved value.
+  useEffect(() => {
+    const unsub = EventsOn("wa:backfill_all_progress", (data: BackfillAllProgressEvent) => {
+      if (!data || typeof data.groups !== "number" || typeof data.started !== "number") return
+      setBackfillProgress(data)
+    })
+    return unsub
+  }, [])
 
   // beforeunload covers closing/reloading the window. Category changes and
   // "Back to chats" are owned by the parent screen, so this capture-phase
@@ -298,6 +328,27 @@ const AdvancedScreen = () => {
     })
   }
 
+  const handleBackfillAll = async () => {
+    setBackfillBusy(true)
+    setBackfillError(null)
+    setBackfillResult(null)
+    setBackfillProgress(null)
+    try {
+      const res = await BackfillAllGroups()
+      setBackfillResult({
+        groups: Number(res?.groups ?? 0),
+        started: Number(res?.started ?? 0),
+        skipped: Number(res?.skipped ?? 0),
+        failed: Number(res?.failed ?? 0),
+      })
+    } catch {
+      // Keep the message generic: raw backend errors can contain JIDs.
+      setBackfillError("Could not start the group history backfill. Please try again.")
+    } finally {
+      setBackfillBusy(false)
+    }
+  }
+
   return (
     <div ref={rootRef} className="flex flex-col gap-5">
       {codeError && <StatusBanner tone="error">{codeError}</StatusBanner>}
@@ -366,6 +417,54 @@ const AdvancedScreen = () => {
         <ActionButton variant="neutral" onClick={handleReinitialize}>
           Re-initialize connection
         </ActionButton>
+      </SectionCard>
+
+      <SectionCard
+        title="Group history backfill"
+        description="Ask your phone for older messages in every group you've joined. Existing messages are kept — only new rows are added."
+      >
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <ActionButton variant="neutral" disabled={backfillBusy} onClick={handleBackfillAll}>
+              {backfillBusy ? "Backfilling…" : "Backfill all joined groups"}
+            </ActionButton>
+            {backfillBusy && (
+              <span
+                className="text-[12px] text-light-muted dark:text-dark-muted"
+                role="status"
+                aria-live="polite"
+              >
+                {backfillProgress
+                  ? `Groups ${backfillProgress.groups} · started ${backfillProgress.started} · skipped ${backfillProgress.skipped} · failed ${backfillProgress.failed}`
+                  : "Starting…"}
+              </span>
+            )}
+          </div>
+
+          {backfillResult && (
+            <div
+              className="rounded-xl bg-light-secondary p-3 text-[13px] text-light-text dark:bg-dark-tertiary dark:text-dark-text"
+              role="status"
+            >
+              <p className="font-semibold">
+                {backfillResult.groups === 0
+                  ? "No joined groups were found."
+                  : `Processed ${backfillResult.groups} group${backfillResult.groups === 1 ? "" : "s"}.`}
+              </p>
+              <p className="mt-1 text-light-muted dark:text-dark-muted">
+                Started {backfillResult.started} · skipped {backfillResult.skipped} · failed{" "}
+                {backfillResult.failed}
+              </p>
+            </div>
+          )}
+          {backfillResult && backfillResult.failed > 0 && (
+            <StatusBanner tone="info">
+              {backfillResult.failed} group{backfillResult.failed === 1 ? "" : "s"} could not be
+              requested. You can run this again.
+            </StatusBanner>
+          )}
+          {backfillError && <StatusBanner tone="error">{backfillError}</StatusBanner>}
+        </div>
       </SectionCard>
 
       <SectionCard
