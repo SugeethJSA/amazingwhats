@@ -9,6 +9,8 @@ export {
 export {
     AppLogLine,
     BackfillAllResult,
+    BackfillChatProgress,
+    BackfillProgress,
     BlockedContact,
     BusinessCoverPhotoResult,
     BusinessLinkResult,

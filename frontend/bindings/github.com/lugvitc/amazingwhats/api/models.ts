@@ -92,6 +92,120 @@ export class BackfillAllResult {
     }
 }
 
+/**
+ * BackfillChatProgress is one real chat's live row in the dedicated progress
+ * window. Every field is derived from an actual joined group or an actual
+ * wa:history_backfill event; nothing here is invented or incremented locally.
+ */
+export class BackfillChatProgress {
+    "jid": string;
+    "name": string;
+    "type": string;
+    "status": string;
+    "stored": number;
+    "sessionID"?: string;
+    "error"?: string;
+    "stalled": boolean;
+
+    /** Creates a new BackfillChatProgress instance. */
+    constructor($$source: Partial<BackfillChatProgress> = {}) {
+        if (!("jid" in $$source)) {
+            this["jid"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("type" in $$source)) {
+            this["type"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+        if (!("stored" in $$source)) {
+            this["stored"] = 0;
+        }
+        if (!("stalled" in $$source)) {
+            this["stalled"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new BackfillChatProgress instance from a string or object.
+     */
+    static createFrom($$source: any = {}): BackfillChatProgress {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new BackfillChatProgress($$parsedSource as Partial<BackfillChatProgress>);
+    }
+}
+
+/**
+ * BackfillProgress is the payload of every wa:backfill_all_progress event.
+ * It carries the honest aggregate counts plus the real per-chat rows so a
+ * second window can render live progress without inventing any state.
+ */
+export class BackfillProgress {
+    "phase": string;
+    "groups": number;
+    "started": number;
+    "skipped": number;
+    "failed": number;
+    "done": boolean;
+    "requestsDone": boolean;
+    "totalStored": number;
+    "stalled": number;
+    "chats": BackfillChatProgress[];
+
+    /** Creates a new BackfillProgress instance. */
+    constructor($$source: Partial<BackfillProgress> = {}) {
+        if (!("phase" in $$source)) {
+            this["phase"] = "";
+        }
+        if (!("groups" in $$source)) {
+            this["groups"] = 0;
+        }
+        if (!("started" in $$source)) {
+            this["started"] = 0;
+        }
+        if (!("skipped" in $$source)) {
+            this["skipped"] = 0;
+        }
+        if (!("failed" in $$source)) {
+            this["failed"] = 0;
+        }
+        if (!("done" in $$source)) {
+            this["done"] = false;
+        }
+        if (!("requestsDone" in $$source)) {
+            this["requestsDone"] = false;
+        }
+        if (!("totalStored" in $$source)) {
+            this["totalStored"] = 0;
+        }
+        if (!("stalled" in $$source)) {
+            this["stalled"] = 0;
+        }
+        if (!("chats" in $$source)) {
+            this["chats"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new BackfillProgress instance from a string or object.
+     */
+    static createFrom($$source: any = {}): BackfillProgress {
+        const $$createField9_0 = $$createType2;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("chats" in $$parsedSource) {
+            $$parsedSource["chats"] = $$createField9_0($$parsedSource["chats"]);
+        }
+        return new BackfillProgress($$parsedSource as Partial<BackfillProgress>);
+    }
+}
+
 export class BlockedContact {
     "jid": string;
     "name": string;
@@ -201,7 +315,7 @@ export class BusinessProfileUpdateInput {
      * Creates a new BusinessProfileUpdateInput instance from a string or object.
      */
     static createFrom($$source: any = {}): BusinessProfileUpdateInput {
-        const $$createField3_0 = $$createType1;
+        const $$createField3_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("websites" in $$parsedSource) {
             $$parsedSource["websites"] = $$createField3_0($$parsedSource["websites"]);
@@ -444,8 +558,8 @@ export class CommunityDetails {
      * Creates a new CommunityDetails instance from a string or object.
      */
     static createFrom($$source: any = {}): CommunityDetails {
-        const $$createField6_0 = $$createType3;
-        const $$createField7_0 = $$createType4;
+        const $$createField6_0 = $$createType5;
+        const $$createField7_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("announcement" in $$parsedSource) {
             $$parsedSource["announcement"] = $$createField6_0($$parsedSource["announcement"]);
@@ -646,8 +760,8 @@ export class Group {
      * Creates a new Group instance from a string or object.
      */
     static createFrom($$source: any = {}): Group {
-        const $$createField7_0 = $$createType5;
-        const $$createField10_0 = $$createType7;
+        const $$createField7_0 = $$createType7;
+        const $$createField10_0 = $$createType9;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("group_owner" in $$parsedSource) {
             $$parsedSource["group_owner"] = $$createField7_0($$parsedSource["group_owner"]);
@@ -716,7 +830,7 @@ export class GroupParticipant {
      * Creates a new GroupParticipant instance from a string or object.
      */
     static createFrom($$source: any = {}): GroupParticipant {
-        const $$createField0_0 = $$createType5;
+        const $$createField0_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("contact" in $$parsedSource) {
             $$parsedSource["contact"] = $$createField0_0($$parsedSource["contact"]);
@@ -908,7 +1022,7 @@ export class MessageContent {
      */
     static createFrom($$source: any = {}): MessageContent {
         const $$createField6_0 = $$createType0;
-        const $$createField13_0 = $$createType9;
+        const $$createField13_0 = $$createType11;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("mentions" in $$parsedSource) {
             $$parsedSource["mentions"] = $$createField6_0($$parsedSource["mentions"]);
@@ -995,7 +1109,7 @@ export class NewsletterHistoryEntry {
      * Creates a new NewsletterHistoryEntry instance from a string or object.
      */
     static createFrom($$source: any = {}): NewsletterHistoryEntry {
-        const $$createField1_0 = $$createType10;
+        const $$createField1_0 = $$createType12;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("message" in $$parsedSource) {
             $$parsedSource["message"] = $$createField1_0($$parsedSource["message"]);
@@ -1081,8 +1195,8 @@ export class NewsletterMessageItem {
      * Creates a new NewsletterMessageItem instance from a string or object.
      */
     static createFrom($$source: any = {}): NewsletterMessageItem {
-        const $$createField5_0 = $$createType11;
-        const $$createField6_0 = $$createType12;
+        const $$createField5_0 = $$createType13;
+        const $$createField6_0 = $$createType14;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("reaction_counts" in $$parsedSource) {
             $$parsedSource["reaction_counts"] = $$createField5_0($$parsedSource["reaction_counts"]);
@@ -1221,8 +1335,8 @@ export class PollVotesResult {
      * Creates a new PollVotesResult instance from a string or object.
      */
     static createFrom($$source: any = {}): PollVotesResult {
-        const $$createField1_0 = $$createType14;
-        const $$createField3_0 = $$createType15;
+        const $$createField1_0 = $$createType16;
+        const $$createField3_0 = $$createType17;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("options" in $$parsedSource) {
             $$parsedSource["options"] = $$createField1_0($$parsedSource["options"]);
@@ -1624,7 +1738,7 @@ export class StickerPackResult {
      * Creates a new StickerPackResult instance from a string or object.
      */
     static createFrom($$source: any = {}): StickerPackResult {
-        const $$createField4_0 = $$createType17;
+        const $$createField4_0 = $$createType19;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("stickers" in $$parsedSource) {
             $$parsedSource["stickers"] = $$createField4_0($$parsedSource["stickers"]);
@@ -1696,7 +1810,7 @@ export class WireBuiltMessageDTO {
      * Creates a new WireBuiltMessageDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): WireBuiltMessageDTO {
-        const $$createField4_0 = $$createType19;
+        const $$createField4_0 = $$createType21;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("targetKey" in $$parsedSource) {
             $$parsedSource["targetKey"] = $$createField4_0($$parsedSource["targetKey"]);
@@ -1778,7 +1892,7 @@ export class WireBusinessCatalogPageResult {
      * Creates a new WireBusinessCatalogPageResult instance from a string or object.
      */
     static createFrom($$source: any = {}): WireBusinessCatalogPageResult {
-        const $$createField2_0 = $$createType21;
+        const $$createField2_0 = $$createType23;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("products" in $$parsedSource) {
             $$parsedSource["products"] = $$createField2_0($$parsedSource["products"]);
@@ -1864,7 +1978,7 @@ export class WireBusinessCollectionPageResult {
      * Creates a new WireBusinessCollectionPageResult instance from a string or object.
      */
     static createFrom($$source: any = {}): WireBusinessCollectionPageResult {
-        const $$createField1_0 = $$createType23;
+        const $$createField1_0 = $$createType25;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("collections" in $$parsedSource) {
             $$parsedSource["collections"] = $$createField1_0($$parsedSource["collections"]);
@@ -1906,7 +2020,7 @@ export class WireBusinessCollectionResult {
      * Creates a new WireBusinessCollectionResult instance from a string or object.
      */
     static createFrom($$source: any = {}): WireBusinessCollectionResult {
-        const $$createField8_0 = $$createType21;
+        const $$createField8_0 = $$createType23;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("products" in $$parsedSource) {
             $$parsedSource["products"] = $$createField8_0($$parsedSource["products"]);
@@ -1967,7 +2081,7 @@ export class WireBusinessComplianceInput {
      * Creates a new WireBusinessComplianceInput instance from a string or object.
      */
     static createFrom($$source: any = {}): WireBusinessComplianceInput {
-        const $$createField2_0 = $$createType25;
+        const $$createField2_0 = $$createType27;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("importerAddress" in $$parsedSource) {
             $$parsedSource["importerAddress"] = $$createField2_0($$parsedSource["importerAddress"]);
@@ -2043,7 +2157,7 @@ export class WireBusinessEligibilityResult {
      * Creates a new WireBusinessEligibilityResult instance from a string or object.
      */
     static createFrom($$source: any = {}): WireBusinessEligibilityResult {
-        const $$createField0_0 = $$createType27;
+        const $$createField0_0 = $$createType29;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("features" in $$parsedSource) {
             $$parsedSource["features"] = $$createField0_0($$parsedSource["features"]);
@@ -2214,10 +2328,10 @@ export class WireBusinessLinkedAccountsResult {
      * Creates a new WireBusinessLinkedAccountsResult instance from a string or object.
      */
     static createFrom($$source: any = {}): WireBusinessLinkedAccountsResult {
-        const $$createField0_0 = $$createType29;
-        const $$createField1_0 = $$createType31;
-        const $$createField2_0 = $$createType33;
-        const $$createField3_0 = $$createType35;
+        const $$createField0_0 = $$createType31;
+        const $$createField1_0 = $$createType33;
+        const $$createField2_0 = $$createType35;
+        const $$createField3_0 = $$createType37;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("facebookPage" in $$parsedSource) {
             $$parsedSource["facebookPage"] = $$createField0_0($$parsedSource["facebookPage"]);
@@ -2333,8 +2447,8 @@ export class WireBusinessMerchantComplianceResult {
      * Creates a new WireBusinessMerchantComplianceResult instance from a string or object.
      */
     static createFrom($$source: any = {}): WireBusinessMerchantComplianceResult {
-        const $$createField4_0 = $$createType36;
-        const $$createField5_0 = $$createType37;
+        const $$createField4_0 = $$createType38;
+        const $$createField5_0 = $$createType39;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("customerCare" in $$parsedSource) {
             $$parsedSource["customerCare"] = $$createField4_0($$parsedSource["customerCare"]);
@@ -2424,7 +2538,7 @@ export class WireBusinessProductInput {
     static createFrom($$source: any = {}): WireBusinessProductInput {
         const $$createField8_0 = $$createType0;
         const $$createField9_0 = $$createType0;
-        const $$createField11_0 = $$createType39;
+        const $$createField11_0 = $$createType41;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("imageUrls" in $$parsedSource) {
             $$parsedSource["imageUrls"] = $$createField8_0($$parsedSource["imageUrls"]);
@@ -2495,8 +2609,8 @@ export class WireBusinessProductResult {
      * Creates a new WireBusinessProductResult instance from a string or object.
      */
     static createFrom($$source: any = {}): WireBusinessProductResult {
-        const $$createField16_0 = $$createType41;
-        const $$createField17_0 = $$createType41;
+        const $$createField16_0 = $$createType43;
+        const $$createField17_0 = $$createType43;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("images" in $$parsedSource) {
             $$parsedSource["images"] = $$createField16_0($$parsedSource["images"]);
@@ -2805,7 +2919,7 @@ export class WireOrderDetailsResult {
      * Creates a new WireOrderDetailsResult instance from a string or object.
      */
     static createFrom($$source: any = {}): WireOrderDetailsResult {
-        const $$createField7_0 = $$createType43;
+        const $$createField7_0 = $$createType45;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("products" in $$parsedSource) {
             $$parsedSource["products"] = $$createField7_0($$parsedSource["products"]);
@@ -2877,7 +2991,7 @@ export class WirePushNotificationConfig {
      * Creates a new WirePushNotificationConfig instance from a string or object.
      */
     static createFrom($$source: any = {}): WirePushNotificationConfig {
-        const $$createField0_0 = $$createType44;
+        const $$createField0_0 = $$createType46;
         const $$createField1_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("attrs" in $$parsedSource) {
@@ -2950,47 +3064,49 @@ export class WireUsernameResolution {
 
 // Private type creation functions
 const $$createType0 = $Create.Array($Create.Any);
-const $$createType1 = $Create.Nullable($$createType0);
-const $$createType2 = CommunityGroup.createFrom;
-const $$createType3 = $Create.Nullable($$createType2);
-const $$createType4 = $Create.Array($$createType2);
-const $$createType5 = Contact.createFrom;
-const $$createType6 = GroupParticipant.createFrom;
-const $$createType7 = $Create.Array($$createType6);
-const $$createType8 = SendLinkPreview.createFrom;
-const $$createType9 = $Create.Nullable($$createType8);
-const $$createType10 = store$0.DecodedMessage.createFrom;
-const $$createType11 = $Create.Map($Create.Any, $Create.Any);
-const $$createType12 = $Create.Map($Create.Any, $Create.Any);
-const $$createType13 = PollOptionVotes.createFrom;
-const $$createType14 = $Create.Array($$createType13);
-const $$createType15 = $Create.Array($Create.Any);
-const $$createType16 = StickerPackItem.createFrom;
-const $$createType17 = $Create.Array($$createType16);
-const $$createType18 = WireMessageKeyDTO.createFrom;
-const $$createType19 = $Create.Nullable($$createType18);
-const $$createType20 = WireBusinessProductResult.createFrom;
-const $$createType21 = $Create.Array($$createType20);
-const $$createType22 = WireBusinessCollectionResult.createFrom;
+const $$createType1 = BackfillChatProgress.createFrom;
+const $$createType2 = $Create.Array($$createType1);
+const $$createType3 = $Create.Nullable($$createType0);
+const $$createType4 = CommunityGroup.createFrom;
+const $$createType5 = $Create.Nullable($$createType4);
+const $$createType6 = $Create.Array($$createType4);
+const $$createType7 = Contact.createFrom;
+const $$createType8 = GroupParticipant.createFrom;
+const $$createType9 = $Create.Array($$createType8);
+const $$createType10 = SendLinkPreview.createFrom;
+const $$createType11 = $Create.Nullable($$createType10);
+const $$createType12 = store$0.DecodedMessage.createFrom;
+const $$createType13 = $Create.Map($Create.Any, $Create.Any);
+const $$createType14 = $Create.Map($Create.Any, $Create.Any);
+const $$createType15 = PollOptionVotes.createFrom;
+const $$createType16 = $Create.Array($$createType15);
+const $$createType17 = $Create.Array($Create.Any);
+const $$createType18 = StickerPackItem.createFrom;
+const $$createType19 = $Create.Array($$createType18);
+const $$createType20 = WireMessageKeyDTO.createFrom;
+const $$createType21 = $Create.Nullable($$createType20);
+const $$createType22 = WireBusinessProductResult.createFrom;
 const $$createType23 = $Create.Array($$createType22);
-const $$createType24 = WireBusinessAddressInput.createFrom;
-const $$createType25 = $Create.Nullable($$createType24);
-const $$createType26 = WireBusinessFeatureEligibilityResult.createFrom;
-const $$createType27 = $Create.Array($$createType26);
-const $$createType28 = WireBusinessFacebookPageResult.createFrom;
-const $$createType29 = $Create.Nullable($$createType28);
-const $$createType30 = WireBusinessFacebookBusinessResult.createFrom;
+const $$createType24 = WireBusinessCollectionResult.createFrom;
+const $$createType25 = $Create.Array($$createType24);
+const $$createType26 = WireBusinessAddressInput.createFrom;
+const $$createType27 = $Create.Nullable($$createType26);
+const $$createType28 = WireBusinessFeatureEligibilityResult.createFrom;
+const $$createType29 = $Create.Array($$createType28);
+const $$createType30 = WireBusinessFacebookPageResult.createFrom;
 const $$createType31 = $Create.Nullable($$createType30);
-const $$createType32 = WireBusinessInstagramResult.createFrom;
+const $$createType32 = WireBusinessFacebookBusinessResult.createFrom;
 const $$createType33 = $Create.Nullable($$createType32);
-const $$createType34 = WireBusinessAdIdentityResult.createFrom;
+const $$createType34 = WireBusinessInstagramResult.createFrom;
 const $$createType35 = $Create.Nullable($$createType34);
-const $$createType36 = WireBusinessMerchantContactResult.createFrom;
-const $$createType37 = WireBusinessMerchantOfficerResult.createFrom;
-const $$createType38 = WireBusinessComplianceInput.createFrom;
-const $$createType39 = $Create.Nullable($$createType38);
-const $$createType40 = WireBusinessMediaItem.createFrom;
-const $$createType41 = $Create.Array($$createType40);
-const $$createType42 = WireOrderProductResult.createFrom;
+const $$createType36 = WireBusinessAdIdentityResult.createFrom;
+const $$createType37 = $Create.Nullable($$createType36);
+const $$createType38 = WireBusinessMerchantContactResult.createFrom;
+const $$createType39 = WireBusinessMerchantOfficerResult.createFrom;
+const $$createType40 = WireBusinessComplianceInput.createFrom;
+const $$createType41 = $Create.Nullable($$createType40);
+const $$createType42 = WireBusinessMediaItem.createFrom;
 const $$createType43 = $Create.Array($$createType42);
-const $$createType44 = $Create.Map($Create.Any, $Create.Any);
+const $$createType44 = WireOrderProductResult.createFrom;
+const $$createType45 = $Create.Array($$createType44);
+const $$createType46 = $Create.Map($Create.Any, $Create.Any);
