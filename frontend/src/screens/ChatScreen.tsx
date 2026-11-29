@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useCallback, useState, memo } from "react"
+import { useEffect, useLayoutEffect, useRef, useCallback, useMemo, useState, memo } from "react"
 import { createPortal } from "react-dom"
+import { Virtuoso } from "react-virtuoso"
 import clsx from "clsx"
 import {
   GetChatList,
@@ -25,7 +26,6 @@ import {
 } from "../../bindings/github.com/lugvitc/amazingwhats/api/api.js"
 import * as api from "../../bindings/github.com/lugvitc/amazingwhats/api/models.js"
 import { EventsOn } from "../lib/wailsRuntime"
-import { useShallow } from "zustand/react/shallow"
 import { ChatDetail } from "./ChatDetail"
 import { useChatStore, useChatById, useArchivedCount, useUIStore } from "../store"
 import { registerShortcut } from "../lib/shortcuts"
@@ -122,52 +122,76 @@ const FILTER_LABELS: Record<ChatListFilter, string> = {
 
 const MORE_FILTERS: readonly ChatListFilter[] = ["muted", "communities", "contacts"]
 
-/** Search + archived view + the active chip filter, in one shallow selector. */
-const useVisibleChatIds = (showArchived: boolean, filter: ChatListFilter, mutedJids: Set<string>) =>
-  useChatStore(
-    useShallow(state => {
-      const term = state.searchTerm.toLowerCase()
-      return state.chatIds.filter(id => {
-        const chat = state.chatsById.get(id)
-        if (!chat) return false
-        if (!!chat.archived !== showArchived) return false
-        if (term && !chat.name.toLowerCase().includes(term)) return false
-        switch (filter) {
-          case "unread":
-            return (chat.unreadCount ?? 0) > 0
-          case "pinned":
-            return !!chat.pinned
-          case "groups":
-            return chat.type === "group"
-          case "muted":
-            return mutedJids.has(chat.id)
-          case "communities":
-            return Boolean(chat.isCommunityGroup || chat.isCommunityParent)
-          case "contacts":
-            return chat.type === "contact" && !chat.isCommunityGroup
-          case "all":
-          default:
-            return true
-        }
-      })
-    }),
-  )
+/**
+ * Search + archived view + the active chip filter. Subscribe to the granular
+ * slices that actually feed the predicate and derive the visible ids in a
+ * memo: a plain store selector re-runs this filter on *every* store change
+ * (including selection and theme changes), which is pure waste once the list
+ * is virtualized. The memo keeps the array referentially stable when nothing
+ * relevant changed, so rows are not remounted on unrelated updates.
+ */
+const useVisibleChatIds = (showArchived: boolean, filter: ChatListFilter, mutedJids: Set<string>) => {
+  const chatIds = useChatStore(state => state.chatIds)
+  const chatsById = useChatStore(state => state.chatsById)
+  const searchTerm = useChatStore(state => state.searchTerm)
+  // Preserve the old useShallow behaviour: an incoming message changes the Map
+  // but rarely changes *which* ids are visible, so keep the previous array by
+  // identity and avoid re-rendering the whole list pane.
+  const lastIdsRef = useRef<string[]>([])
+
+  return useMemo(() => {
+    const term = searchTerm.toLowerCase()
+    const next = chatIds.filter(id => {
+      const chat = chatsById.get(id)
+      if (!chat) return false
+      if (!!chat.archived !== showArchived) return false
+      if (term && !chat.name.toLowerCase().includes(term)) return false
+      switch (filter) {
+        case "unread":
+          return (chat.unreadCount ?? 0) > 0
+        case "pinned":
+          return !!chat.pinned
+        case "groups":
+          return chat.type === "group"
+        case "muted":
+          return mutedJids.has(chat.id)
+        case "communities":
+          return Boolean(chat.isCommunityGroup || chat.isCommunityParent)
+        case "contacts":
+          return chat.type === "contact" && !chat.isCommunityGroup
+        case "all":
+        default:
+          return true
+      }
+    })
+    const prev = lastIdsRef.current
+    if (prev.length === next.length && prev.every((id, i) => id === next[i])) return prev
+    lastIdsRef.current = next
+    return next
+  }, [chatIds, chatsById, searchTerm, filter, showArchived, mutedJids])
+}
 
 /** Counts shown on the Unread / Groups chips for the current archive view. */
-const useChatFilterCounts = (showArchived: boolean) =>
-  useChatStore(
-    useShallow(state => {
-      let unread = 0
-      let groups = 0
-      for (const id of state.chatIds) {
-        const chat = state.chatsById.get(id)
-        if (!chat || !!chat.archived !== showArchived) continue
-        if ((chat.unreadCount ?? 0) > 0) unread++
-        if (chat.type === "group") groups++
-      }
-      return { unread, groups }
-    }),
-  )
+const useChatFilterCounts = (showArchived: boolean) => {
+  const chatIds = useChatStore(state => state.chatIds)
+  const chatsById = useChatStore(state => state.chatsById)
+  const lastCountsRef = useRef({ unread: 0, groups: 0 })
+
+  return useMemo(() => {
+    let unread = 0
+    let groups = 0
+    for (const id of chatIds) {
+      const chat = chatsById.get(id)
+      if (!chat || !!chat.archived !== showArchived) continue
+      if ((chat.unreadCount ?? 0) > 0) unread++
+      if (chat.type === "group") groups++
+    }
+    const prev = lastCountsRef.current
+    if (prev.unread === unread && prev.groups === groups) return prev
+    lastCountsRef.current = { unread, groups }
+    return lastCountsRef.current
+  }, [chatIds, chatsById, showArchived])
+}
 
 const StarIcon = () => (
   <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
@@ -193,7 +217,9 @@ const ChevronDownIcon = () => (
 
 const chipClassName = (active: boolean) =>
   clsx(
-    "shrink-0 rounded-full border px-3 py-1 text-xs transition-colors",
+    // px-size floor keeps the chip tappable even when the app's root font size
+    // is lowered to 80% (rem-based padding/line-height shrink by 20% there).
+    "min-h-[24px] shrink-0 rounded-full border px-3 py-1 text-xs transition-colors",
     active
       ? "border-transparent bg-green-muted font-medium text-green-ink"
       : "border-gray-300 text-gray-600 hover:bg-gray-100 dark:border-dark-border dark:text-dark-muted dark:hover:bg-white/5",
@@ -347,8 +373,9 @@ const CommunityStackedAvatar = memo(
     dark?: boolean
   }) => {
     const communityBg = getAvatarColor(communityJid || communityName, dark)
-    // Ring matches chat-list surface so the stack punches out cleanly.
-    const ring = dark ? "#161717" : "#ffffff"
+    // Ring matches the chat-list surface (bg-white / dark:bg-dark-bg) so the
+    // stack punches out cleanly in both themes. Tailwind's ring utilities emit
+    // a box-shadow, so no inline colour literal is needed here.
     const badge = "w-8 h-8"
 
     return (
@@ -368,18 +395,14 @@ const CommunityStackedAvatar = memo(
         </div>
         <div
           className={clsx(
-            "absolute right-0 bottom-0 overflow-hidden flex items-center justify-center rounded-full",
+            "absolute right-0 bottom-0 flex items-center justify-center overflow-hidden rounded-full ring-2 ring-white dark:ring-dark-bg",
             badge,
           )}
-          style={{ boxShadow: `0 0 0 2px ${ring}` }}
         >
           {groupAvatar ? (
             <img src={groupAvatar} alt={groupName} className="w-full h-full object-cover" />
           ) : (
-            <div
-              className="w-full h-full flex items-center justify-center"
-              style={{ backgroundColor: dark ? "#2a3942" : "#111b21" }}
-            >
+            <div className="flex h-full w-full items-center justify-center bg-light-text dark:bg-dropdown-dark-hover-bg">
               <PeopleIcon size={16} color={AVATAR_ICON_ON_DARK} />
             </div>
           )}
@@ -620,6 +643,37 @@ const ChatListItem = memo(
 )
 
 ChatListItem.displayName = "ChatListItem"
+
+/**
+ * Values Virtuoso passes to each visible row. Keeping these in `context`
+ * rather than closing over them keeps `itemContent` a stable module-level
+ * reference, so scrolling never rebuilds row callbacks.
+ */
+interface ChatListContext {
+  multiSelectMode: boolean
+  checkedIds: Set<string>
+  selectedChatId: string | null
+  openMenuChatId: string | null
+  onSelect: (chat: ChatItem) => void
+  onContextMenu: (e: React.MouseEvent, chat: ChatItem) => void
+  onMenuTrigger: (e: React.MouseEvent, chat: ChatItem) => void
+}
+
+const renderChatListRow = (_index: number, chatId: string, context?: ChatListContext) => {
+  if (!context) return null
+  return (
+    <ChatListItem
+      chatId={chatId}
+      isSelected={!context.multiSelectMode && context.selectedChatId === chatId}
+      multiSelectMode={context.multiSelectMode}
+      isChecked={context.multiSelectMode && context.checkedIds.has(chatId)}
+      onSelect={context.onSelect}
+      onContextMenu={context.onContextMenu}
+      onMenuTrigger={context.onMenuTrigger}
+      isMenuOpen={context.openMenuChatId === chatId}
+    />
+  )
+}
 
 interface EmptyStateProps {
   hasChats: boolean
@@ -1032,10 +1086,19 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
   const [moreFiltersOpen, setMoreFiltersOpen] = useState(false)
   const [isInviting, setIsInviting] = useState(false)
   const moreFiltersRef = useRef<HTMLDivElement | null>(null)
+  const moreFiltersRowRef = useRef<HTMLDivElement | null>(null)
   const moreFiltersTriggerRef = useRef<HTMLButtonElement | null>(null)
   // The menu is portaled to <body> so the scrollable chip row can't clip it.
   const moreFiltersMenuRef = useRef<HTMLDivElement | null>(null)
   const [moreFiltersPos, setMoreFiltersPos] = useState<{ top: number; left: number } | null>(null)
+  // Fixed-position dropdown geometry is captured once at open. Scrolling the
+  // chat list below never moves the trigger, so listeners don't need to force
+  // a layout read on every scroll event; repositioning is coalesced into one
+  // animation frame and skipped entirely when the computed position is equal.
+  const moreFiltersAnchorRef = useRef<{ left: number; top: number; bottom: number } | null>(null)
+  const moreFiltersMenuSizeRef = useRef<{ width: number; height: number } | null>(null)
+  const moreFiltersFrameRef = useRef<number | null>(null)
+  const moreFiltersRemeasureRef = useRef(false)
   // Three-dots menu in the list header. Position is computed from the trigger
   // so the popup stays next to the button and inside the WebView viewport.
   const [listMenu, setListMenu] = useState<{ x: number; y: number } | null>(null)
@@ -1320,32 +1383,82 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
   // the chevron using viewport coordinates, clamp to the viewport, and flip
   // above the trigger when there isn't enough room below.
   const positionMoreFiltersMenu = useCallback(() => {
-    const trigger = moreFiltersTriggerRef.current
-    if (!trigger) return
-    const rect = trigger.getBoundingClientRect()
-    const menu = moreFiltersMenuRef.current
-    const menuWidth = menu?.offsetWidth ?? 160
-    const menuHeight = menu?.offsetHeight ?? 220
+    const anchor = moreFiltersAnchorRef.current
+    if (!anchor) return
+    // Cached at open (and only refreshed on a real resize), so this hot path
+    // performs no getBoundingClientRect/offsetWidth reads.
+    const size = moreFiltersMenuSizeRef.current ?? { width: 160, height: 220 }
+    const menuWidth = size.width
+    const menuHeight = size.height
     const gap = 6
     const margin = 8
 
-    const left = Math.max(margin, Math.min(rect.left, window.innerWidth - menuWidth - margin))
-    const roomBelow = window.innerHeight - rect.bottom - gap - margin
-    const roomAbove = rect.top - gap - margin
+    const left = Math.max(margin, Math.min(anchor.left, window.innerWidth - menuWidth - margin))
+    const roomBelow = window.innerHeight - anchor.bottom - gap - margin
+    const roomAbove = anchor.top - gap - margin
     const openDown = roomBelow >= menuHeight || roomBelow >= roomAbove
-    const wantedTop = openDown ? rect.bottom + gap : rect.top - gap - menuHeight
+    const wantedTop = openDown ? anchor.bottom + gap : anchor.top - gap - menuHeight
     const top = Math.max(margin, Math.min(wantedTop, window.innerHeight - menuHeight - margin))
 
+    // Equality guard: identical coordinates leave state (and the DOM) untouched.
     setMoreFiltersPos(prev =>
       prev && prev.top === top && prev.left === left ? prev : { top, left },
     )
   }, [])
 
+  const scheduleMoreFiltersReposition = useCallback(
+    (remeasure = false) => {
+      if (remeasure) moreFiltersRemeasureRef.current = true
+      if (moreFiltersFrameRef.current !== null) return
+      moreFiltersFrameRef.current = requestAnimationFrame(() => {
+        moreFiltersFrameRef.current = null
+        if (moreFiltersRemeasureRef.current) {
+          moreFiltersRemeasureRef.current = false
+          const trigger = moreFiltersTriggerRef.current
+          if (trigger) {
+            const rect = trigger.getBoundingClientRect()
+            moreFiltersAnchorRef.current = { left: rect.left, top: rect.top, bottom: rect.bottom }
+          }
+          const menu = moreFiltersMenuRef.current
+          if (menu) {
+            moreFiltersMenuSizeRef.current = { width: menu.offsetWidth, height: menu.offsetHeight }
+          }
+        }
+        positionMoreFiltersMenu()
+      })
+    },
+    [positionMoreFiltersMenu],
+  )
+
   // Layout effect runs after the portaled node mounts but before paint, so the
   // menu is measured and positioned without a visible flash at the origin.
   useLayoutEffect(() => {
-    if (!moreFiltersOpen) return
+    if (!moreFiltersOpen) {
+      moreFiltersAnchorRef.current = null
+      moreFiltersMenuSizeRef.current = null
+      moreFiltersRemeasureRef.current = false
+      if (moreFiltersFrameRef.current !== null) {
+        cancelAnimationFrame(moreFiltersFrameRef.current)
+        moreFiltersFrameRef.current = null
+      }
+      return
+    }
+    const trigger = moreFiltersTriggerRef.current
+    if (trigger) {
+      const rect = trigger.getBoundingClientRect()
+      moreFiltersAnchorRef.current = { left: rect.left, top: rect.top, bottom: rect.bottom }
+    }
+    const menu = moreFiltersMenuRef.current
+    if (menu) {
+      moreFiltersMenuSizeRef.current = { width: menu.offsetWidth, height: menu.offsetHeight }
+    }
     positionMoreFiltersMenu()
+    return () => {
+      if (moreFiltersFrameRef.current !== null) {
+        cancelAnimationFrame(moreFiltersFrameRef.current)
+        moreFiltersFrameRef.current = null
+      }
+    }
   }, [moreFiltersOpen, positionMoreFiltersMenu])
 
   useEffect(() => {
@@ -1365,20 +1478,26 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
         moreFiltersTriggerRef.current?.focus()
       }
     }
-    // Capture phase also catches scrolling of the inner chip-row container,
-    // so the menu can never drift away from its trigger.
-    const onViewportChange = () => positionMoreFiltersMenu()
+    // Capture phase also catches scrolling of the inner chip-row container.
+    // Scrolling reuses the cached anchor; a real resize re-measures it once,
+    // inside the same animation frame. No layout read per scroll event.
+    const onScroll = (e: Event) => {
+      // Only a horizontal scroll of the chip row actually moves the trigger;
+      // vertical chat-list scroll keeps the cached anchor and does no reads.
+      scheduleMoreFiltersReposition(e.target === moreFiltersRowRef.current)
+    }
+    const onResize = () => scheduleMoreFiltersReposition(true)
     document.addEventListener("mousedown", onPointerDown)
     window.addEventListener("keydown", onKey)
-    window.addEventListener("scroll", onViewportChange, true)
-    window.addEventListener("resize", onViewportChange)
+    window.addEventListener("scroll", onScroll, true)
+    window.addEventListener("resize", onResize)
     return () => {
       document.removeEventListener("mousedown", onPointerDown)
       window.removeEventListener("keydown", onKey)
-      window.removeEventListener("scroll", onViewportChange, true)
-      window.removeEventListener("resize", onViewportChange)
+      window.removeEventListener("scroll", onScroll, true)
+      window.removeEventListener("resize", onResize)
     }
-  }, [moreFiltersOpen, positionMoreFiltersMenu])
+  }, [moreFiltersOpen, scheduleMoreFiltersReposition])
 
   useEffect(() => {
     if (!moreFiltersOpen) return
@@ -2104,6 +2223,29 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
     }
   }, [fetchChats, getChat, loadSelfAvatar, updateChatLastMessage, updateSingleChat])
 
+  // Virtualized rows read selection / menu state through this memoized context
+  // so the itemContent function itself never changes identity while scrolling.
+  const chatListContext = useMemo<ChatListContext>(
+    () => ({
+      multiSelectMode,
+      checkedIds,
+      selectedChatId,
+      openMenuChatId: chatMenu?.chat.id ?? null,
+      onSelect: handleChatRowClick,
+      onContextMenu: handleChatContextMenu,
+      onMenuTrigger: handleChatMenuTrigger,
+    }),
+    [
+      multiSelectMode,
+      checkedIds,
+      selectedChatId,
+      chatMenu,
+      handleChatRowClick,
+      handleChatContextMenu,
+      handleChatMenuTrigger,
+    ],
+  )
+
   // Below `md` two sized panes cannot coexist: a hidden ResizablePanel still
   // reserves its flex space. Swap one full-width pane on selection instead.
   const isWide = useMediaQuery("(min-width: 768px)")
@@ -2142,6 +2284,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
 
             {view === "chats" && (
               <div
+                ref={moreFiltersRowRef}
                 className="flex items-center gap-2 overflow-x-auto px-3 pb-2"
                 role="group"
                 aria-label="Filter chats"
@@ -2193,7 +2336,9 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
                     aria-expanded={moreFiltersOpen}
                     onClick={() => setMoreFiltersOpen(open => !open)}
                     className={clsx(
-                      "flex h-7 w-8 items-center justify-center rounded-full border transition-colors",
+                      // Pixel-sized so the 28x32 target survives an 80% root
+                      // font setting; the row stays compact and scrollable.
+                      "flex h-[28px] w-[32px] shrink-0 items-center justify-center rounded-full border transition-colors",
                       MORE_FILTERS.includes(chatFilter)
                         ? "border-transparent bg-green-muted text-green-ink"
                         : "border-gray-300 text-gray-600 hover:bg-gray-100 dark:border-dark-border dark:text-dark-muted dark:hover:bg-white/5",
@@ -2356,8 +2501,8 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
               </div>
             )}
 
-            <div className="flex-1 overflow-y-auto">
-              {view === "calls" ? (
+            {view === "calls" ? (
+              <div className="flex-1 overflow-y-auto">
                 <CallsScreen
                   onOpenChat={jid => {
                     // Open the related conversation in the right pane. Calls
@@ -2373,15 +2518,21 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
                     clearUnreadCount(jid)
                   }}
                 />
-              ) : view === "status" ? (
+              </div>
+            ) : view === "status" ? (
+              <div className="flex-1 overflow-y-auto">
                 <StatusList onOpen={setStoryGroup} />
-              ) : view === "communities" ? (
+              </div>
+            ) : view === "communities" ? (
+              <div className="flex-1 overflow-y-auto">
                 <CommunityList
                   searchTerm={searchTerm}
                   selectedJid={selectedCommunity?.jid ?? null}
                   onSelect={handleCommunitySelect}
                 />
-              ) : filteredChatIds.length === 0 ? (
+              </div>
+            ) : filteredChatIds.length === 0 ? (
+              <div className="flex-1 overflow-y-auto">
                 <EmptyState
                   hasChats={totalChats > 0}
                   isLoading={isFetchingRef.current}
@@ -2392,22 +2543,24 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
                       : `No chats match the ${FILTER_LABELS[chatFilter].toLowerCase()} filter.`
                   }
                 />
-              ) : (
-                filteredChatIds.map(chatId => (
-                  <ChatListItem
-                    key={chatId}
-                    chatId={chatId}
-                    isSelected={!multiSelectMode && selectedChatId === chatId}
-                    multiSelectMode={multiSelectMode}
-                    isChecked={multiSelectMode && checkedIds.has(chatId)}
-                    onSelect={handleChatRowClick}
-                    onContextMenu={handleChatContextMenu}
-                    onMenuTrigger={handleChatMenuTrigger}
-                    isMenuOpen={chatMenu?.chat.id === chatId}
-                  />
-                ))
-              )}
-            </div>
+              </div>
+            ) : (
+              // Bounded rendering: only rows in/near the viewport mount. The
+              // header, search bar, chips, archived banner and multi-select
+              // toolbar live outside this scroller, so they stay put while the
+              // chat list scrolls. Keeping the Virtuoso instance mounted across
+              // store updates preserves the user's scroll offset.
+              <div className="min-h-0 flex-1">
+                <Virtuoso
+                  className="h-full virtuoso-scroller"
+                  data={filteredChatIds}
+                  computeItemKey={(_index, chatId) => chatId}
+                  increaseViewportBy={300}
+                  context={chatListContext}
+                  itemContent={renderChatListRow}
+                />
+              </div>
+            )}
           </>
         )}
       </div>

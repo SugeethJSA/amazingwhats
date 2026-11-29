@@ -99,7 +99,7 @@ export function ForwardDialog({ sourceJID, messageID, onClose }: ForwardDialogPr
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-[80vh] w-96 flex-col rounded-2xl bg-white shadow-xl dark:bg-dark-secondary"
+        className="flex max-h-[80vh] w-96 max-w-[90vw] flex-col rounded-2xl bg-white shadow-xl dark:bg-dark-secondary"
       >
         <div className="border-b border-gray-200 p-4 dark:border-white/10">
           <h2 id={titleId} className="text-lg font-semibold text-gray-900 dark:text-gray-100">

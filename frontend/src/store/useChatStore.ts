@@ -4,6 +4,33 @@ import { useCallback } from "react"
 import type { ChatItem } from "./types"
 import { sortChatItems } from "../lib/chatSort"
 
+/**
+ * Same ordering as sortChatItems (pinned first, then newest activity first).
+ * Kept here so an incoming message can be repositioned in O(log n) instead of
+ * re-sorting the entire list. Keep the two in sync if the display order changes.
+ */
+function compareChatItems(a: ChatItem, b: ChatItem): number {
+  if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1
+  return (b.timestamp || 0) - (a.timestamp || 0)
+}
+
+/**
+ * Upper-bound insertion point: before the first item that sorts strictly after
+ * `item`, so equal-timestamp chats keep their prior relative order.
+ */
+function findInsertIndex(ids: string[], item: ChatItem, byId: Map<string, ChatItem>): number {
+  let lo = 0
+  let hi = ids.length
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1
+    const other = byId.get(ids[mid])
+    // A missing id should not block insertion; treat it as sorting before.
+    if (!other || compareChatItems(other, item) <= 0) lo = mid + 1
+    else hi = mid
+  }
+  return lo
+}
+
 interface ChatStore {
   // Use a Map for O(1) lookups and granular updates
   chatsById: Map<string, ChatItem>
@@ -98,19 +125,32 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       const existingChat = state.chatsById.get(chatId)
       if (!existingChat) return state
 
-      const newChatsById = new Map(state.chatsById)
-      newChatsById.set(chatId, {
+      const updated: ChatItem = {
         ...existingChat,
         subtitle: message,
         timestamp: timestamp || Date.now(),
         sender: sender !== undefined ? sender : existingChat.sender,
         isFromMe: isFromMe !== undefined ? isFromMe : existingChat.isFromMe,
-      })
+      }
 
-      // Re-sort: keeps pinned chats above even when another chat gets a
-      // new message.
-      const newChatIds = sortChatItems([...newChatsById.values()]).map(c => c.id)
+      const newChatsById = new Map(state.chatsById)
+      newChatsById.set(chatId, updated)
 
+      // Only `timestamp` can affect display order here (pin status is
+      // unchanged), so splice the one moved id into place. This is O(n) for
+      // the array copy but avoids the O(n log n) full sort on every message,
+      // and never adds or drops ids.
+      const oldIndex = state.chatIds.indexOf(chatId)
+      if (oldIndex === -1) {
+        // Defensive: keep the map and order list consistent if an id ever
+        // arrives before its order entry exists.
+        const newChatIds = state.chatIds.slice()
+        newChatIds.splice(findInsertIndex(newChatIds, updated, newChatsById), 0, chatId)
+        return { chatsById: newChatsById, chatIds: newChatIds }
+      }
+      const newChatIds = state.chatIds.slice()
+      newChatIds.splice(oldIndex, 1)
+      newChatIds.splice(findInsertIndex(newChatIds, updated, newChatsById), 0, chatId)
       return { chatsById: newChatsById, chatIds: newChatIds }
     }),
 
@@ -143,12 +183,11 @@ export const useChatStore = create<ChatStore>((set, get) => ({
 
   removeChat: chatId =>
     set(state => {
+      if (!state.chatsById.has(chatId)) return state
       const newChatsById = new Map(state.chatsById)
       newChatsById.delete(chatId)
-      const newChatIds = newChatsById.size
-        ? sortChatItems([...newChatsById.values()]).map(c => c.id)
-        : []
-      return { chatsById: newChatsById, chatIds: newChatIds }
+      // Deleting an id cannot change the relative order of the survivors.
+      return { chatsById: newChatsById, chatIds: state.chatIds.filter(id => id !== chatId) }
     }),
 }))
 
