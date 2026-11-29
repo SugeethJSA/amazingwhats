@@ -608,8 +608,12 @@ var registerNotifyHandlerOnce sync.Once
 
 // SetWindowFocused is called by the frontend on window focus/blur so the
 // backend only raises notifications while the window is in the background.
+// Keep a.windowFocused (used by the message/status gates) and the notify
+// package's process-wide focus flag in sync: the latter guards every other
+// notification caller, including calls, downloads and error alerts.
 func (a *Api) SetWindowFocused(focused bool) {
 	a.windowFocused.Store(focused)
+	notify.SetAppFocused(focused)
 }
 
 // SetStartedHidden records that the main window was created hidden (tray-only
@@ -702,7 +706,7 @@ func (a *Api) notifyIncoming(v *events.Message, parsedHTML string) {
 		opts.FallbackAvatar = notify.ChatFallbackAvatar(chatJID.String(), chatJID.Server == types.GroupServer)
 	}
 
-	if err := notify.Notify(opts); err != nil {
+	if err := notify.NotifyIfUnfocused(opts); err != nil {
 		// Log only the error, never the notification payload.
 		log.Println("notify failed:", err)
 	}
@@ -1111,6 +1115,9 @@ func (a *Api) ServiceStartup(ctx context.Context, _ application.ServiceOptions) 
 	// A hidden (tray-only) start means the window is NOT focused; reporting it
 	// as focused would suppress notifications until the user opened the app.
 	a.windowFocused.Store(!a.startedHidden)
+	// Mirror the initial focus state into notify so the central guard matches
+	// the existing per-caller gates from the very first notification onward.
+	notify.SetAppFocused(!a.startedHidden)
 	// Keep the request context before anything that may emit an event (the
 	// in-process system tray listens for wa:notifications_toggled).
 	a.ctx = ctx

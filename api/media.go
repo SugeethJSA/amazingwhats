@@ -619,7 +619,7 @@ func (a *Api) DownloadImageToFile(messageID string) error {
 	}
 
 	a.app.Event.Emit("download:complete", filePath)
-	_ = notify.Notify(notify.Options{Title: notify.AppName, Body: "Downloaded: " + filePath})
+	_ = notify.NotifyIfUnfocused(notify.Options{Title: notify.AppName, Body: "Downloaded: " + filePath})
 	playBeep()
 	return nil
 }
@@ -739,7 +739,7 @@ func (a *Api) DownloadMediaToFile(messageID string) error {
 	a.app.Event.Emit("download:done", map[string]any{"messageId": messageID, "path": filePath})
 	// Kept unchanged: App.tsx still listens for the bare path string.
 	a.app.Event.Emit("download:complete", filePath)
-	_ = notify.Notify(notify.Options{Title: notify.AppName, Body: "Downloaded: " + filePath})
+	_ = notify.NotifyIfUnfocused(notify.Options{Title: notify.AppName, Body: "Downloaded: " + filePath})
 	playBeep()
 	return nil
 }

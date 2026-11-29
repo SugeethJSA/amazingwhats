@@ -183,7 +183,7 @@ func (a *Api) notifyIncomingCallOnce(callID string) {
 	if len(opts.Avatar) == 0 {
 		opts.FallbackAvatar = notify.ChatFallbackAvatar(chatJID, isGroup)
 	}
-	if err := notify.Notify(opts); err != nil {
+	if err := notify.NotifyIfUnfocused(opts); err != nil {
 		// Log the error only; notification payloads carry private JIDs/names.
 		log.Println("call notification failed:", err)
 	}

@@ -32,11 +32,18 @@ func (a *Api) SetNotificationsEnabled(enabled bool) error {
 // SendTestNotification raises a diagnostic notification. It deliberately
 // bypasses the in-app notification switch so it can verify the OS channel even
 // when notifications are currently disabled.
+//
+// It also opts out of the focused-window guard: the button lives in the
+// focused Settings UI, so suppressing the toast here would make the one
+// notification the user explicitly requested never appear. This is the only
+// caller that sets IgnoreFocus; every background alert stays suppressed while
+// the window is active.
 func (a *Api) SendTestNotification() error {
-	return notify.Notify(notify.Options{
-		Title:   notify.AppName,
-		Body:    "This is a test notification from amazingwhats.",
-		Actions: false,
+	return notify.NotifyIfUnfocused(notify.Options{
+		Title:       notify.AppName,
+		Body:        "This is a test notification from amazingwhats.",
+		Actions:     false,
+		IgnoreFocus: true,
 	})
 }
 

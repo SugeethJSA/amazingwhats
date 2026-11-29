@@ -10,6 +10,10 @@
 // text string, empty where the platform cannot supply one. For call actions
 // the ringing call's ID is delivered in the messageID slot so the API layer
 // can route straight back to AcceptCall / RejectCall.
+//
+// Callers raise toasts through NotifyIfUnfocused, the single focus-aware entry
+// point: while the application window is focused it returns nil without ever
+// contacting a platform backend, so an active user is never interrupted.
 package notify
 
 import (
@@ -66,6 +70,13 @@ type Options struct {
 	// Silent suppresses the notification sound. Call notifications ring by
 	// default (a looping call tone on Windows) unless this is set.
 	Silent bool
+
+	// IgnoreFocus opts this one notification out of the focused-window guard.
+	// Leave false for ordinary alerts: NotifyIfUnfocused suppresses them while
+	// the app window is focused. It exists only for alerts the user explicitly
+	// requests from inside the focused UI (e.g. the Settings test toast), where
+	// suppression would make the requested action look broken.
+	IgnoreFocus bool
 }
 
 // ActionHandler is invoked when the user activates a notification action.
@@ -95,6 +106,63 @@ func dispatch(action, chatJID, messageID, text string) {
 	if h != nil {
 		h(action, chatJID, messageID, text)
 	}
+}
+
+// ---- Focus-aware delivery -------------------------------------------------
+//
+// The API service mirrors its window focus state here on every focus/blur
+// event, so one switch suppresses all notification kinds (messages, calls,
+// downloads, status reactions) instead of each call site guarding itself.
+
+var (
+	focusMu    sync.RWMutex
+	appFocused bool
+
+	// notifyBackend is the platform primitive. It is a variable only so offline
+	// unit tests can stub it; production always dispatches to the platform
+	// Notify implementation selected at build time.
+	backendMu     sync.RWMutex
+	notifyBackend = Notify
+)
+
+// SetAppFocused records whether the application window is currently focused.
+// While focused, NotifyIfUnfocused returns nil without raising any OS toast.
+// The zero value (false) is deliberate: a tray-only/hidden startup must keep
+// notifications enabled until the window actually receives focus.
+func SetAppFocused(focused bool) {
+	focusMu.Lock()
+	appFocused = focused
+	focusMu.Unlock()
+}
+
+// IsAppFocused reports the last value passed to SetAppFocused.
+func IsAppFocused() bool {
+	focusMu.RLock()
+	defer focusMu.RUnlock()
+	return appFocused
+}
+
+// shouldDeliver reports whether opts may raise a toast in the current focus
+// state. Suppression is the default; only an explicit IgnoreFocus opt-out
+// keeps a notification visible while the app is focused.
+func shouldDeliver(opts Options) bool {
+	return opts.IgnoreFocus || !IsAppFocused()
+}
+
+// NotifyIfUnfocused is the single entry point for desktop notifications. It
+// raises exactly one OS toast via the platform backend unless the app window
+// is focused, in which case it returns nil without contacting that backend.
+// Suppressed delivery is not an error: the user is already looking at the app
+// and will see the same information in-app. Backend errors still propagate
+// unchanged so callers can log a genuine delivery failure.
+func NotifyIfUnfocused(opts Options) error {
+	if !shouldDeliver(opts) {
+		return nil
+	}
+	backendMu.RLock()
+	fn := notifyBackend
+	backendMu.RUnlock()
+	return fn(opts)
 }
 
 // appIconPNG is the real 512x512 application icon. go:embed cannot reference a
