@@ -8,6 +8,7 @@ export {
 
 export {
     AppLogLine,
+    BackfillAllResult,
     BlockedContact,
     BusinessCoverPhotoResult,
     BusinessLinkResult,
@@ -25,6 +26,7 @@ export {
     LinkPreviewResult,
     MediaHubItem,
     MessageContent,
+    NewChatResult,
     NewsletterHistoryEntry,
     NewsletterInfo,
     NewsletterMessageItem,
