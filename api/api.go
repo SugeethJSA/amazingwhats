@@ -1886,7 +1886,7 @@ func (a *Api) processHistorySync(v *events.HistorySync) {
 	if len(conversations) == 0 {
 		return
 	}
-	pending, sessionID, correlated := a.historyBackfillFor(v)
+	pending, _, correlated := a.historyBackfillFor(v)
 	onDemand := isOnDemandHistorySync(v)
 	stored := 0
 	failed := 0
@@ -1931,11 +1931,10 @@ func (a *Api) processHistorySync(v *events.HistorySync) {
 	}
 	if onDemand {
 		if correlated {
-			exhausted := historyBackfillExhausted(v, pending.chatJID)
-			a.emitHistoryBackfill(pending.chatJID, sessionID, "chunk", stored, exhausted, false)
-			if exhausted {
-				a.finishHistoryBackfill(sessionID, true, false)
-			}
+			// Accumulate the real stored count, emit the chunk, and either
+			// finish the session or request the next page automatically.
+			a.handleHistoryBackfillChunk(pending, v.Notification.GetPeerDataRequestSessionID(), stored,
+				historyBackfillExhausted(v, pending.chatJID))
 		}
 		// Per-chat backfill never drives the global startup sync strip.
 	} else {
