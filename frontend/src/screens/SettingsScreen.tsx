@@ -146,6 +146,9 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
   const [searchTerm, setSearchTerm] = useState("")
   const [profile, setProfile] = useState<api.Contact | null>(null)
   const [nestedScreen, setNestedScreen] = useState<ReactNode | null>(null)
+  // Below `md` the fixed-width sidebar cannot coexist with the 64px rail, so
+  // it becomes an on-demand sheet instead of stealing the content pane.
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const selfAvatar = useSelfAvatarStore(s => s.selfAvatar)
   const setSelfAvatar = useSelfAvatarStore(s => s.setSelfAvatar)
   const settingsCategoryIntent = useUIStore(s => s.settingsCategoryIntent)
@@ -172,6 +175,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
     if (!settingsCategoryIntent) return
     if (settingsCategoryIntent === "account" || settingsCategoryIntent === "privacy") {
       setSelectedCategory(settingsCategoryIntent as SettingsCategory)
+      setMobileNavOpen(false)
     }
     setSettingsCategoryIntent(null)
   }, [settingsCategoryIntent, setSettingsCategoryIntent])
@@ -183,11 +187,23 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
       const category = (e as CustomEvent<string>).detail
       if (category === "account" || category === "privacy") {
         setSelectedCategory(category as SettingsCategory)
+        setMobileNavOpen(false)
       }
     }
     window.addEventListener("wa:open-settings-category", onOpenCategory)
     return () => window.removeEventListener("wa:open-settings-category", onOpenCategory)
   }, [])
+
+  // The narrow-window category sheet is modal: Escape dismisses it without
+  // changing the selected category.
+  useEffect(() => {
+    if (!mobileNavOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileNavOpen(false)
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [mobileNavOpen])
 
   const handleNavigate = (anchor: ReactNode) => {
     setNestedScreen(anchor)
@@ -196,7 +212,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
   const renderContent = () => {
     if (!selectedCategory) {
       return (
-        <div className="flex h-full flex-col items-center justify-center gap-4 px-8 text-center">
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
           <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-green/10 text-green shadow-[0_0_40px_rgba(33,192,99,0.15)]">
             <SettingsIcon className="w-10 h-10" />
           </div>
@@ -214,7 +230,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
 
     if (nestedScreen) {
       return (
-        <div className="w-full max-w-3xl overflow-y-auto px-6 py-6 lg:px-10">
+        <div className="min-h-0 w-full max-w-3xl flex-1 overflow-y-auto px-6 py-6 lg:px-10">
           <button
             onClick={() => setNestedScreen(null)}
             className="mb-5 inline-flex min-h-9 items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-light-muted transition-colors hover:bg-black/[0.04] hover:text-light-text dark:text-dark-muted dark:hover:bg-white/[0.06] dark:hover:text-dark-text"
@@ -230,7 +246,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
     const currentItem = settingsItems.find(i => i.id === selectedCategory)
 
     return (
-      <div className="w-full overflow-y-auto px-6 py-6 lg:px-10">
+      <div className="min-h-0 w-full flex-1 overflow-y-auto px-6 py-6 lg:px-10">
         <div className="mx-auto max-w-3xl animate-slide-in-right">
           <h2 className="mb-6 text-2xl font-semibold tracking-tight text-light-text dark:text-dark-text">
             {currentItem?.label}
@@ -251,6 +267,13 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
     item.label.toLowerCase().includes(searchTerm.toLowerCase()),
   )
 
+  const selectCategory = (category: SettingsCategory) => {
+    setSelectedCategory(category)
+    // On narrow windows the sheet must get out of the way so the chosen
+    // category is actually visible. Harmless on desktop (no sheet is open).
+    setMobileNavOpen(false)
+  }
+
   return (
     <div className="flex h-screen overflow-hidden bg-light-secondary dark:bg-dark-bg">
       <Sidebar
@@ -260,12 +283,68 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
         avatar={selfAvatar}
         items={filteredItems}
         selectedCategory={selectedCategory}
-        onSelectCategory={setSelectedCategory}
+        onSelectCategory={selectCategory}
         onBack={onBack}
+        className="hidden w-[380px] md:flex"
       />
-      <div className="flex min-w-0 flex-1 flex-col bg-light-secondary dark:bg-dark-secondary">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-light-secondary dark:bg-dark-secondary">
+        {/* Below `md` there is no sidebar. This bar keeps both navigation
+            entry points (Chats and categories) while the content takes the
+            full width left over after the app's 64px rail. */}
+        <div className="flex min-h-11 shrink-0 items-center gap-2 border-b border-black/[0.06] bg-white px-3 py-2 dark:border-white/[0.08] dark:bg-dark-bg md:hidden">
+          <button
+            onClick={onBack}
+            aria-label="Back to chats"
+            title="Back to chats"
+            className="rounded-xl p-2 text-light-muted transition-colors hover:bg-black/[0.05] hover:text-light-text dark:text-dark-muted dark:hover:bg-white/[0.07] dark:hover:text-dark-text"
+          >
+            <BackIcon />
+          </button>
+          <button
+            onClick={() => setMobileNavOpen(true)}
+            aria-label="Open settings categories"
+            className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 text-left transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+          >
+            <SettingsIcon className="h-5 w-5 shrink-0 text-light-muted dark:text-dark-muted" />
+            <span className="truncate text-sm font-semibold text-light-text dark:text-dark-text">
+              {settingsItems.find(i => i.id === selectedCategory)?.label ?? "Settings"}
+            </span>
+            <span className="ml-auto shrink-0 text-[12px] text-light-muted dark:text-dark-muted">
+              Categories
+            </span>
+          </button>
+        </div>
         {renderContent()}
       </div>
+
+      {mobileNavOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Settings categories"
+          className="fixed inset-0 z-50 flex md:hidden"
+        >
+          <div
+            className="absolute inset-0 bg-black/50"
+            onClick={() => setMobileNavOpen(false)}
+            aria-hidden="true"
+          />
+          <div className="relative flex h-full w-[min(380px,85vw)] max-w-full shadow-2xl">
+            <Sidebar
+              searchTerm={searchTerm}
+              onSearchChange={setSearchTerm}
+              profile={profile}
+              avatar={selfAvatar}
+              items={filteredItems}
+              selectedCategory={selectedCategory}
+              onSelectCategory={selectCategory}
+              onBack={onBack}
+              onClose={() => setMobileNavOpen(false)}
+              className="flex h-full w-full"
+            />
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -287,6 +366,8 @@ function Sidebar({
   selectedCategory,
   onSelectCategory,
   onBack,
+  onClose,
+  className,
 }: {
   searchTerm: string
   onSearchChange: (value: string) => void
@@ -296,9 +377,16 @@ function Sidebar({
   selectedCategory: SettingsCategory | null
   onSelectCategory: (category: SettingsCategory) => void
   onBack: () => void
+  onClose?: () => void
+  className?: string
 }) {
   return (
-    <div className="flex w-[380px] shrink-0 flex-col border-r border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-dark-bg">
+    <div
+      className={clsx(
+        "shrink-0 flex-col border-r border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-dark-bg",
+        className ?? "flex w-[380px]",
+      )}
+    >
       <div className="px-4 pb-3 pt-5">
         <div className="mb-4 flex items-center gap-2">
           <button
@@ -312,6 +400,24 @@ function Sidebar({
           <h1 className="text-lg font-semibold tracking-tight text-light-text dark:text-dark-text">
             Settings
           </h1>
+          {onClose && (
+            <button
+              onClick={onClose}
+              aria-label="Close categories"
+              title="Close categories"
+              className="ml-auto rounded-xl p-2 text-light-muted transition-colors hover:bg-black/[0.05] hover:text-light-text dark:text-dark-muted dark:hover:bg-white/[0.07] dark:hover:text-dark-text"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+              </svg>
+            </button>
+          )}
         </div>
         <div className="group flex items-center gap-2.5 rounded-xl bg-light-secondary px-3 py-2 transition-colors dark:bg-dark-tertiary">
           <SearchIcon className="h-4 w-4 shrink-0 text-light-muted dark:text-dark-muted" />
@@ -426,7 +532,7 @@ function SettingsMenuItem({
         className={clsx(
           "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors",
           item.danger
-            ? "bg-red-500/10 text-red-500"
+            ? "bg-danger-tint text-danger-ink dark:text-danger-soft"
             : isSelected
               ? "bg-green/15 text-green-deep dark:text-green-light"
               : "bg-black/[0.04] text-light-muted dark:bg-white/[0.06] dark:text-dark-muted",
@@ -439,7 +545,7 @@ function SettingsMenuItem({
           className={clsx(
             "truncate text-sm font-medium",
             item.danger
-              ? "text-red-500 dark:text-red-400"
+              ? "text-danger-ink dark:text-danger-soft"
               : isSelected
                 ? "text-green-deep dark:text-green-light"
                 : "text-light-text dark:text-dark-text",

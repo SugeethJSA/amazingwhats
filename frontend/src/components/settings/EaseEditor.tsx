@@ -74,13 +74,13 @@ const EaseEditor = ({ value, onSave }: EaseEditorProps) => {
     <div className="bg-black p-4 rounded-lg space-y-4">
       <svg viewBox="0 0 500 500" className="w-full h-64">
         <path ref={mainPathRef} d={value} stroke="transparent" fill="none" strokeWidth="20" />
-        <circle ref={jointRef} cx="500" cy="500" r="10" fill="#0ae448" />
+        <circle ref={jointRef} cx="500" cy="500" r="10" className="fill-(--color-green-vivid)" />
       </svg>
 
       <div className="text-white text-xs break-all">{easeString}</div>
 
       <button
-        className="px-3 py-2 bg-emerald-600 rounded"
+        className="px-3 py-2 bg-green-deep text-white rounded"
         disabled={isInvalid}
         onClick={() => onSave(easeString)}
       >

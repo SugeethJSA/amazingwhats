@@ -118,7 +118,7 @@ export function LoginScreen({
             <span className="dark">
               <Wordmark textClassName="text-[22px]" markClassName="h-8 w-8" />
             </span>
-            <div className="mt-1 text-xs" style={{ color: "#aebac1" }}>
+            <div className="mt-1 text-xs" style={{ color: "var(--color-neutral-cool)" }}>
               Direct multi-device client
             </div>
           </div>
@@ -127,29 +127,29 @@ export function LoginScreen({
             <>
               <h1
                 className="text-2xl font-semibold mb-2"
-                style={{ color: "#e9edef", letterSpacing: "-0.02em" }}
+                style={{ color: "var(--color-dropdown-dark-text)", letterSpacing: "-0.02em" }}
               >
                 Log in to WhatsApp
               </h1>
-              <p className="text-sm mb-8" style={{ color: "#aebac1" }}>
+              <p className="text-sm mb-8" style={{ color: "var(--color-neutral-cool)" }}>
                 Use your phone to scan the QR code and connect.
               </p>
-              <ol className="space-y-4" style={{ color: "#aebac1" }}>
+              <ol className="space-y-4" style={{ color: "var(--color-neutral-cool)" }}>
                 {[
                   "Open WhatsApp on your phone",
                   <span key="2">
                     Tap{" "}
-                    <b className="font-semibold" style={{ color: "#e9edef" }}>
+                    <b className="font-semibold" style={{ color: "var(--color-dropdown-dark-text)" }}>
                       Menu
                     </b>{" "}
                     or{" "}
-                    <b className="font-semibold" style={{ color: "#e9edef" }}>
+                    <b className="font-semibold" style={{ color: "var(--color-dropdown-dark-text)" }}>
                       Settings
                     </b>
                   </span>,
                   <span key="3">
                     Select{" "}
-                    <b className="font-semibold" style={{ color: "#e9edef" }}>
+                    <b className="font-semibold" style={{ color: "var(--color-dropdown-dark-text)" }}>
                       Linked Devices
                     </b>
                   </span>,
@@ -158,7 +158,7 @@ export function LoginScreen({
                   <li key={i} className="flex items-start gap-3">
                     <span
                       className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold mt-0.5"
-                      style={{ background: "rgba(255,255,255,0.08)", color: "#aebac1" }}
+                      style={{ background: "var(--color-dark-border)", color: "var(--color-neutral-cool)" }}
                     >
                       {i + 1}
                     </span>
@@ -171,7 +171,7 @@ export function LoginScreen({
                 type="button"
                 onClick={() => setPairingMode(true)}
                 className={`mt-10 self-start text-sm font-medium transition-colors hover:opacity-80 ${focusRing}`}
-                style={{ color: "#21c063" }}
+                style={{ color: "var(--color-green)" }}
               >
                 Link with phone number instead →
               </button>
@@ -180,11 +180,11 @@ export function LoginScreen({
             <>
               <h1
                 className="text-2xl font-semibold mb-2"
-                style={{ color: "#e9edef", letterSpacing: "-0.02em" }}
+                style={{ color: "var(--color-dropdown-dark-text)", letterSpacing: "-0.02em" }}
               >
                 Link with phone number
               </h1>
-              <p className="text-sm mb-8" style={{ color: "#aebac1" }}>
+              <p className="text-sm mb-8" style={{ color: "var(--color-neutral-cool)" }}>
                 Enter your phone number to receive a pairing code.
               </p>
               <div className="flex flex-col gap-4">
@@ -202,14 +202,14 @@ export function LoginScreen({
                   style={{
                     background: "rgba(255,255,255,0.05)",
                     border: "1px solid rgba(255,255,255,0.1)",
-                    color: "#e9edef",
+                    color: "var(--color-dropdown-dark-text)",
                   }}
                   placeholder="+1 234 567 8900"
                   value={phoneInput}
                   onChange={e => setPhoneInput(e.target.value)}
                   onKeyDown={e => e.key === "Enter" && handlePair()}
                 />
-                <p id="pair-phone-hint" className="text-xs -mt-2" style={{ color: "#aebac1" }}>
+                <p id="pair-phone-hint" className="text-xs -mt-2" style={{ color: "var(--color-neutral-cool)" }}>
                   Include your country code.
                 </p>
 
@@ -224,16 +224,16 @@ export function LoginScreen({
                       border: "1px solid rgba(33,192,99,0.2)",
                     }}
                   >
-                    <p className="text-xs mb-2" style={{ color: "#aebac1" }}>
+                    <p className="text-xs mb-2" style={{ color: "var(--color-neutral-cool)" }}>
                       Your pairing code
                     </p>
                     <p
                       className="text-4xl font-bold font-mono tracking-[0.3em]"
-                      style={{ color: codeExpired ? "#aebac1" : "#21c063", letterSpacing: "0.3em" }}
+                      style={{ color: codeExpired ? "var(--color-neutral-cool)" : "var(--color-green)", letterSpacing: "0.3em" }}
                     >
                       {pairingCode}
                     </p>
-                    <p className="mt-3 text-xs" style={{ color: "#aebac1" }}>
+                    <p className="mt-3 text-xs" style={{ color: "var(--color-neutral-cool)" }}>
                       Enter this in WhatsApp → Linked Devices → Link a device
                     </p>
                   </div>
@@ -255,7 +255,7 @@ export function LoginScreen({
                         type="button"
                         onClick={handlePair}
                         className={`text-sm font-semibold hover:opacity-80 ${focusRing}`}
-                        style={{ color: "#21c063" }}
+                        style={{ color: "var(--color-green)" }}
                       >
                         Try again
                       </button>
@@ -263,7 +263,7 @@ export function LoginScreen({
                         type="button"
                         onClick={leavePairingMode}
                         className={`text-sm hover:opacity-80 ${focusRing}`}
-                        style={{ color: "#aebac1" }}
+                        style={{ color: "var(--color-neutral-cool)" }}
                       >
                         Scan the QR code instead
                       </button>
@@ -278,7 +278,7 @@ export function LoginScreen({
                     disabled={pairingBusy || phoneInput.replace(/[^0-9]/g, "").length < 7}
                     aria-busy={pairingBusy}
                     className={`flex-1 rounded-xl py-3 text-sm font-semibold transition-all active:scale-95 disabled:opacity-40 disabled:active:scale-100 ${focusRing}`}
-                    style={{ background: "#21c063", color: "#0a1014" }}
+                    style={{ background: "var(--color-green)", color: "var(--color-action-ink)" }}
                   >
                     {pairingBusy ? "Generating…" : "Get pairing code"}
                   </button>
@@ -287,9 +287,9 @@ export function LoginScreen({
                     onClick={leavePairingMode}
                     className={`rounded-xl px-4 py-3 text-sm transition-all hover:opacity-80 ${focusRing}`}
                     style={{
-                      color: "#aebac1",
+                      color: "var(--color-neutral-cool)",
                       background: "rgba(255,255,255,0.05)",
-                      border: "1px solid rgba(255,255,255,0.08)",
+                      border: "1px solid var(--color-dark-border)",
                     }}
                   >
                     Back
@@ -307,7 +307,7 @@ export function LoginScreen({
             </>
           )}
 
-          <p className="mt-8 text-xs leading-relaxed" style={{ color: "#aebac1" }}>
+          <p className="mt-8 text-xs leading-relaxed" style={{ color: "var(--color-neutral-cool)" }}>
             Unofficial client — not affiliated with WhatsApp or Meta. Messages stay on this device;
             no telemetry.
           </p>
@@ -389,7 +389,7 @@ export function LoginScreen({
                 role="status"
                 aria-live="polite"
                 className="text-sm text-center"
-                style={{ color: "#aebac1" }}
+                style={{ color: "var(--color-neutral-cool)" }}
               >
                 {qrReady
                   ? "Scan this code with WhatsApp on your phone."
@@ -401,7 +401,7 @@ export function LoginScreen({
                   role="status"
                   aria-live="polite"
                   className="text-xs font-medium"
-                  style={{ color: "#21c063" }}
+                  style={{ color: "var(--color-green)" }}
                 >
                   {friendlyStatus(status)}
                 </p>
@@ -411,14 +411,14 @@ export function LoginScreen({
             <div className="text-center flex flex-col items-center gap-4">
               <div
                 className="w-20 h-20 rounded-full flex items-center justify-center"
-                style={{ background: "rgba(33,192,99,0.12)" }}
+                style={{ background: "var(--color-green-muted)" }}
               >
                 <svg
                   width="36"
                   height="36"
                   viewBox="0 0 24 24"
                   fill="none"
-                  stroke="#21c063"
+                  stroke="var(--color-green)"
                   strokeWidth="1.6"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -430,17 +430,17 @@ export function LoginScreen({
                 </svg>
               </div>
               <div>
-                <p className="font-semibold mb-1" style={{ color: "#e9edef" }}>
+                <p className="font-semibold mb-1" style={{ color: "var(--color-dropdown-dark-text)" }}>
                   Check your phone
                 </p>
-                <p className="text-sm" style={{ color: "#aebac1" }}>
+                <p className="text-sm" style={{ color: "var(--color-neutral-cool)" }}>
                   Enter the code in WhatsApp
                   <br />
                   under Linked Devices
                 </p>
               </div>
               <div className="w-full max-w-[240px] flex flex-col items-center gap-2">
-                <p className="text-xs" style={{ color: "#aebac1" }}>
+                <p className="text-xs" style={{ color: "var(--color-neutral-cool)" }}>
                   Keep this window open —{" "}
                   {codeExpired ? "code expired" : `code expires in ${timeLabel}`}
                 </p>
@@ -458,7 +458,7 @@ export function LoginScreen({
                       className="h-full rounded-full"
                       style={{
                         width: `${(secondsLeft / PAIR_WINDOW_SECONDS) * 100}%`,
-                        background: "#21c063",
+                        background: "var(--color-green)",
                         transition: "width 1s linear",
                       }}
                     />
@@ -468,7 +468,7 @@ export function LoginScreen({
                   role="status"
                   aria-live="polite"
                   className="text-xs"
-                  style={{ color: codeExpired ? "#ffd6d6" : "#aebac1" }}
+                  style={{ color: codeExpired ? "#ffd6d6" : "var(--color-neutral-cool)" }}
                 >
                   {codeExpired
                     ? "That code has expired. Generate a new one to continue."
@@ -481,7 +481,7 @@ export function LoginScreen({
                     type="button"
                     onClick={handlePair}
                     className={`text-sm font-semibold hover:opacity-80 ${focusRing}`}
-                    style={{ color: "#21c063" }}
+                    style={{ color: "var(--color-green)" }}
                   >
                     Generate a new code
                   </button>

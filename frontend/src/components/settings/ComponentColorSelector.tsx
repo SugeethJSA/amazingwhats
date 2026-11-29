@@ -70,9 +70,9 @@ const ComponentColorSelector = () => {
   }
 
   return (
-    <div className="flex flex-row gap-8 border p-6 rounded-xl w-full bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800">
+    <div className="flex w-full flex-col gap-6 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 lg:flex-row lg:gap-8 lg:p-6">
       {/* LEFT: Selection */}
-      <div className="flex flex-col justify-between w-1/3">
+      <div className="flex w-full flex-col justify-between lg:w-1/3">
         <div>
           <h3 className="text-[15px] font-semibold mb-4 text-light-text dark:text-dark-text">
             Customize Colors
@@ -104,7 +104,7 @@ const ComponentColorSelector = () => {
       </div>
 
       {/* MIDDLE: Editors */}
-      <div className="flex flex-col gap-4 w-1/3 border-x border-zinc-100 dark:border-zinc-800 px-8">
+      <div className="flex w-full flex-col gap-4 border-y border-zinc-100 px-2 py-6 dark:border-zinc-800 sm:px-4 lg:w-1/3 lg:border-x lg:border-y-0 lg:px-8 lg:py-0">
         {!selectedComponent ? (
           <div className="h-full flex items-center justify-center text-sm text-light-muted dark:text-dark-muted">
             Pick a component to start editing
@@ -165,7 +165,7 @@ const ComponentColorSelector = () => {
       </div>
 
       {/* RIGHT: Live Preview */}
-      <div className="w-1/3 flex flex-col items-center justify-center bg-zinc-50 dark:bg-zinc-950/50 rounded-lg p-4">
+      <div className="flex w-full flex-col items-center justify-center rounded-lg bg-zinc-50 p-4 dark:bg-zinc-950/50 lg:w-1/3">
         {!selectedComponent && (
           <span className="text-[11px] font-semibold mb-4 uppercase tracking-wide text-light-muted dark:text-dark-muted">
             Live Preview

@@ -180,9 +180,9 @@ const GSAPMasterVisualizer = () => {
   }, [duration, refreshPreviewEase])
 
   return (
-    <div className="flex gap-8 p-10 bg-dark-ink-deep h-fit text-neutral-warm font-mono select-none">
+    <div className="flex h-fit flex-col gap-6 bg-dark-ink-deep p-5 font-mono text-neutral-warm select-none sm:p-10 lg:flex-row lg:gap-8">
       {/* SIDEBAR */}
-      <div className="w-1/4 space-y-6">
+      <div className="w-full space-y-4 lg:w-1/4 lg:space-y-6">
         <DropDown
           title="Component"
           elements={Object.keys(COMPONENTS)}
@@ -233,8 +233,8 @@ const GSAPMasterVisualizer = () => {
       </div>
 
       {/* EDITOR GRID */}
-      <div className="flex-1 space-y-6">
-        <div className="relative aspect-square bg-black border border-border-warm p-12 overflow-visible shadow-2xl">
+      <div className="min-w-0 flex-1 space-y-6">
+        <div className="relative aspect-square bg-black border border-border-warm p-6 overflow-visible shadow-2xl sm:p-12">
           <div className="absolute inset-0 pointer-events-none text-lg uppercase tracking-widest text-neutral-olive">
             <div className="absolute left-0 top-1/2 -rotate-90 origin-bottom-left whitespace-nowrap px-4">
               value:{" "}
@@ -251,7 +251,7 @@ const GSAPMasterVisualizer = () => {
           </div>
 
           <svg className="w-full h-full overflow-visible relative z-10" viewBox="0 0 500 500">
-            <g className="opacity-10" stroke="#bbbaa6" strokeWidth="1">
+            <g className="opacity-10 stroke-(--color-neutral-warm)" strokeWidth="1">
               {[...Array(11)].map((_, i) => (
                 <Fragment key={i}>
                   <line x1={i * 50} x2={i * 50} y1="0" y2="500" />
@@ -271,17 +271,20 @@ const GSAPMasterVisualizer = () => {
               ref={revealPathRef}
               d={INITIAL_GRID_PATH}
               fill="none"
-              stroke={isInvalid ? "#f10c00" : "#0ae448"}
               strokeWidth="3"
-              className="pointer-events-none shadow-[0_0_15px_#0ae448]"
+              className={
+                isInvalid
+                  ? "pointer-events-none stroke-(--color-danger) shadow-[0_0_15px_var(--color-danger)]"
+                  : "pointer-events-none stroke-(--color-green-vivid) shadow-[0_0_15px_var(--color-green-vivid)]"
+              }
             />
             <circle
               ref={jointRef}
               cx="500"
               cy="500"
               r="12"
-              fill="#0ae448"
-              style={{ filter: "drop-shadow(0 0 15px #0ae448)" }}
+              className="fill-(--color-green-vivid)"
+              style={{ filter: "drop-shadow(0 0 15px var(--color-green-vivid))" }}
             />
           </svg>
 
@@ -292,7 +295,7 @@ const GSAPMasterVisualizer = () => {
       </div>
 
       {/* PREVIEW PANEL */}
-      <div className="w-1/4 flex items-center justify-center border-l border-border-warm/30">
+      <div className="flex w-full items-center justify-center border-t border-border-warm/30 py-6 lg:w-1/4 lg:border-l lg:border-t-0 lg:py-0">
         {!component && <div className="opacity-40 text-sm">Pick a component to preview</div>}
         {component === "ToggleButton" && (
           <ToggleButton isEnabled={true} onToggle={() => {}} ariaLabel="Preview toggle" />

@@ -399,7 +399,7 @@ const PrivacySettingsScreen = () => {
       )}
 
       {error && !loading && (
-        <div className="rounded-xl bg-red-500/10 px-3.5 py-2.5 text-[13px] font-medium text-red-600 dark:text-red-400">
+        <div className="rounded-xl bg-danger-tint px-3.5 py-2.5 text-[13px] font-medium text-danger-ink dark:text-danger-soft">
           {error}
         </div>
       )}
@@ -485,7 +485,7 @@ const PrivacySettingsScreen = () => {
               <div
                 className={`px-4 pb-2.5 text-[12px] font-medium ${
                   timerStatus.tone === "error"
-                    ? "text-red-600 dark:text-red-400"
+                    ? "text-danger-ink dark:text-danger-soft"
                     : "text-green-deep dark:text-green-light"
                 }`}
               >

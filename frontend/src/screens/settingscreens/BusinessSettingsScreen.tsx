@@ -192,7 +192,7 @@ function InfoWebsites({ websites }: { websites: string[] }) {
                 href={url}
                 target="_blank"
                 rel="noreferrer"
-                className="block break-all text-sm text-blue-500 hover:underline"
+                className="block break-all text-sm text-[var(--color-link-ink)] hover:underline"
               >
                 {url}
               </a>
