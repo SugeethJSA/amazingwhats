@@ -98,7 +98,7 @@ function dialog(): HTMLDivElement | null {
 
 function focusables(sheet: HTMLElement): HTMLElement[] {
   return Array.from(
-    sheet.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled])'),
+    sheet.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled])"),
   )
 }
 

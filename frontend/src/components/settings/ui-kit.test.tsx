@@ -52,9 +52,7 @@ function key(el: Element, k: string, init: KeyboardEventInit = {}) {
 }
 
 function mountMenu(value = "two", onChange = vi.fn()) {
-  render(
-    <SelectMenu value={value} options={options} onChange={onChange} ariaLabel="Order" />,
-  )
+  render(<SelectMenu value={value} options={options} onChange={onChange} ariaLabel="Order" />)
   const trigger = container.querySelector('button[aria-label="Order"]') as HTMLButtonElement
   return { trigger, onChange }
 }

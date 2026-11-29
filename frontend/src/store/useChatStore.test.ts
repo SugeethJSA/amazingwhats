@@ -34,13 +34,7 @@ describe("useChatStore.updateChatLastMessage", () => {
   beforeEach(() => reset([]))
 
   it("re-inserts by recency with pinned-first, matching sortChatItems", () => {
-    reset([
-      chat("p1", 100, true),
-      chat("p2", 50, true),
-      chat("a", 90),
-      chat("b", 10),
-      chat("c", 5),
-    ])
+    reset([chat("p1", 100, true), chat("p2", 50, true), chat("a", 90), chat("b", 10), chat("c", 5)])
     expect(useChatStore.getState().chatIds).toEqual(["p1", "p2", "a", "b", "c"])
 
     useChatStore.getState().updateChatLastMessage("b", "new", 200)

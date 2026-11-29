@@ -149,11 +149,17 @@ export function LogFeed() {
         Show raw text
       </label>
 
-      <p role="status" aria-live="polite" className="text-[11px] text-light-muted dark:text-dark-muted">
+      <p
+        role="status"
+        aria-live="polite"
+        className="text-[11px] text-light-muted dark:text-dark-muted"
+      >
         {loading
           ? "Loading app log…"
           : `Showing ${lines.length} of up to ${limit} most recent lines, oldest first${
-              alertCount > 0 ? ` · ${alertCount} warning/error line${alertCount === 1 ? "" : "s"}` : ""
+              alertCount > 0
+                ? ` · ${alertCount} warning/error line${alertCount === 1 ? "" : "s"}`
+                : ""
             }.`}
       </p>
       <p className="mt-0.5 text-[11px] text-light-muted dark:text-dark-muted">
@@ -165,7 +171,8 @@ export function LogFeed() {
           role="alert"
           className="mt-2 rounded-lg border border-[var(--color-danger)] bg-[var(--color-danger-tint)] p-2 text-xs text-[var(--color-danger-ink)] dark:text-[var(--color-danger-soft)]"
         >
-          Could not read the app log: {error}. Start the app with tools/app-with-logs.ps1 to enable logging.
+          Could not read the app log: {error}. Start the app with tools/app-with-logs.ps1 to enable
+          logging.
         </p>
       )}
 

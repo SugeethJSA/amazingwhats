@@ -99,9 +99,7 @@ function key(k: string, init: KeyboardEventInit = {}) {
 
 function pointer(type: string, clientX: number) {
   act(() => {
-    slider.dispatchEvent(
-      new MouseEvent(type, { bubbles: true, cancelable: true, clientX }),
-    )
+    slider.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX }))
   })
 }
 

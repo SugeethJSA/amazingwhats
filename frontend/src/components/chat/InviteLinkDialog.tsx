@@ -137,7 +137,11 @@ export function InviteLinkDialog({ onClose }: InviteLinkDialogProps) {
           aria-describedby={error ? errorId : undefined}
         />
         {error && (
-          <p id={errorId} role="alert" className="mb-3 text-sm text-danger-ink dark:text-danger-soft">
+          <p
+            id={errorId}
+            role="alert"
+            className="mb-3 text-sm text-danger-ink dark:text-danger-soft"
+          >
             {error}
           </p>
         )}

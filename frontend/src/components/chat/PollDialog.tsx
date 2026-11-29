@@ -175,7 +175,11 @@ export function PollDialog({ chatId, onClose }: { chatId: string; onClose: () =>
         </label>
 
         {error && (
-          <p id={errorId} role="alert" className="mt-2 text-xs text-danger-ink dark:text-danger-soft">
+          <p
+            id={errorId}
+            role="alert"
+            className="mt-2 text-xs text-danger-ink dark:text-danger-soft"
+          >
             {error}
           </p>
         )}
