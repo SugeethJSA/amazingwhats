@@ -554,17 +554,28 @@ func updateCanonicalJID(ctx context.Context, js store.LIDStore, jid *types.JID) 
 	return
 }
 
-func (ms *MessageStore) MigrateLIDToPN(ctx context.Context, sd store.LIDStore) error {
-	log.Println("Starting LID to PN migration for messages...")
-
-	return ms.runSync(func(tx *sql.Tx) error {
-		log.Println("Fetching all messages for migration...")
-		defer log.Println("Migration task completed.")
+// MigrateLIDToPN rewrites stored LID JIDs to their PN equivalents and returns
+// the number of message rows actually changed. The call site uses the count so
+// a steady-state reconnect stays quiet instead of claiming work was done.
+func (ms *MessageStore) MigrateLIDToPN(ctx context.Context, sd store.LIDStore) (int, error) {
+	changed := 0
+	err := ms.runSync(func(tx *sql.Tx) error {
 		rows, err := tx.Query(query.SelectAllMessagesJIDs)
 		if err != nil {
 			return err
 		}
 		defer func() { _ = rows.Close() }()
+
+		// SelectAllMessagesJIDs only returns LID-domain candidates now. On a
+		// steady-state reconnect the scan is empty, so keep the lifecycle logs
+		// quiet unless there is actual work to do. The migration itself stays
+		// idempotent: running it again with no LID rows changes nothing.
+		sawCandidates := false
+		defer func() {
+			if sawCandidates {
+				log.Println("Migration task completed.")
+			}
+		}()
 
 		stmtUpdate, err := tx.Prepare(query.UpdateMessageJIDs)
 		if err != nil {
@@ -582,6 +593,11 @@ func (ms *MessageStore) MigrateLIDToPN(ctx context.Context, sd store.LIDStore) e
 		for rows.Next() {
 			if err := rows.Scan(&msgID, &chat, &sender); err != nil {
 				continue
+			}
+			if !sawCandidates {
+				sawCandidates = true
+				log.Println("Starting LID to PN migration for messages...")
+				log.Println("Fetching LID-domain messages for migration...")
 			}
 
 			chatJid, _ := types.ParseJID(chat)
@@ -616,6 +632,7 @@ func (ms *MessageStore) MigrateLIDToPN(ctx context.Context, sd store.LIDStore) e
 				log.Println("Failed to update message during LID to PN migration:", err)
 				continue
 			}
+			changed++
 		}
 
 		// Migrate JID columns in all secondary tables (reactions, pins,
@@ -641,6 +658,7 @@ func (ms *MessageStore) MigrateLIDToPN(ctx context.Context, sd store.LIDStore) e
 
 		return nil
 	})
+	return changed, err
 }
 
 // migrateJIDColumn canonicalizes every distinct JID in a table column from LID

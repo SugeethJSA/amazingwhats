@@ -74,9 +74,20 @@ const (
 	`
 
 	// Migration queries for messages.db
+	//
+	// updateCanonicalJID only canonicalizes JIDs whose ActualAgent() is
+	// types.LIDDomain, i.e. JIDs on types.HiddenUserServer ("lid"). Restrict the
+	// per-connect migration scan to those rows: plain (user@lid) and AD
+	// (user.agent:device@lid) forms both end in "@lid". Rows on other servers
+	// (including "hosted.lid", which resolves to HostedLIDDomain) and rows
+	// where neither JID is a LID can never be changed by the migration, so
+	// skipping them preserves the exact semantics while avoiding a full-table
+	// scan on every reconnect.
 	SelectAllMessagesJIDs = `
 	SELECT message_id, chat_jid, sender_jid
-	FROM messages;
+	FROM messages
+	WHERE chat_jid LIKE '%@lid'
+	   OR sender_jid LIKE '%@lid';
 	`
 
 	UpdateMessageJIDs = `

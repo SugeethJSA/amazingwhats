@@ -193,6 +193,22 @@ func (a *Api) repairGroupNames() {
 	}
 }
 
+// purgeEmptyContactStubsSQL removes only genuinely dead contact rows: no name
+// data *and* no redacted phone. HyperMeow re-inserts name-less rows that do
+// carry a redacted_phone (putRedactedPhoneQuery) on every group fetch, so the
+// old DELETE — which checked only the name columns — deleted those rows on
+// every connect and they were immediately re-inserted (churn plus silent loss
+// of the redacted number). The UI already hides empty stubs
+// (FetchContacts: FirstName/FullName/PushName/BusinessName all empty), so the
+// guard keeps the one-time cleanup of truly empty rows without ever touching
+// a row that holds a redacted phone or a name.
+const purgeEmptyContactStubsSQL = `DELETE FROM whatsmeow_contacts
+ WHERE (first_name IS NULL OR first_name = '')
+   AND (full_name IS NULL OR full_name = '')
+   AND (push_name IS NULL OR push_name = '')
+   AND (business_name IS NULL OR business_name = '')
+   AND (redacted_phone IS NULL OR redacted_phone = '')`
+
 // resyncAppState fully syncs the regular_low app state collection (archive,
 // pin and mute mutations). When the local hash chain is corrupted
 // ("mismatching LTHash"), incremental sync fails forever and mutations from
@@ -249,12 +265,7 @@ func (a *Api) resyncAppState() {
 	slog.Info("Resync complete", "source", "appstate")
 	a.app.Event.Emit("wa:chat_list_refresh")
 	if a.sessionDB != nil {
-		res, err := a.sessionDB.ExecContext(a.ctx,
-			`DELETE FROM whatsmeow_contacts
-			 WHERE (first_name IS NULL OR first_name = '')
-			   AND (full_name IS NULL OR full_name = '')
-			   AND (push_name IS NULL OR push_name = '')
-			   AND (business_name IS NULL OR business_name = '')`)
+		res, err := a.sessionDB.ExecContext(a.ctx, purgeEmptyContactStubsSQL)
 		if err != nil {
 			slog.Error(fmt.Sprintf("Failed to purge empty stubs: %v", err), "source", "contacts")
 		} else if n, _ := res.RowsAffected(); n > 0 {
@@ -1525,12 +1536,12 @@ func (a *Api) mainEventHandler(evt any) {
 			slog.Warn(fmt.Sprintf("Failed to send available: %v", err), "source", "presence")
 		}
 		// Run migration for messages.db
-		err := a.messageStore.MigrateLIDToPN(a.ctx, a.waClient.Store.LIDs)
+		migrated, err := a.messageStore.MigrateLIDToPN(a.ctx, a.waClient.Store.LIDs)
 		if err != nil {
 			slog.Error(fmt.Sprintf("LID migration failed: %v", err), "source", "migration")
 			a.emitError(fmt.Sprintf("LID migration failed: %v", err))
-		} else {
-			slog.Info("LID migration completed", "source", "migration")
+		} else if migrated > 0 {
+			slog.Info("LID migration completed", "source", "migration", "rows", migrated)
 			a.app.Event.Emit("wa:chat_list_refresh")
 		}
 		// Start connection health monitoring
