@@ -328,7 +328,7 @@ export function GenerateMessageID(): $CancellablePromise<string> {
 
 /**
  * GetAppLogLines returns the last `limit` lines of the app's own log file,
- * oldest first (newest last). limit is clamped to [1, maxAppLogLineLimit];
+ * newest first (oldest last). limit is clamped to [1, maxAppLogLineLimit];
  * a non-positive value uses the default of 200.
  * 
  * A missing or unreadable file returns an empty slice and the real error so
