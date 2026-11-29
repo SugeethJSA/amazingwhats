@@ -840,7 +840,9 @@ export function MessageItem({
               aria-label="Download document"
               className={`p-2 border border-gray-300 dark:border-gray-600 rounded-full ${FOCUS_RING}`}
             >
-              <span aria-hidden="true"><DownloadIcon /></span>
+              <span aria-hidden="true">
+                <DownloadIcon />
+              </span>
             </button>
           </div>
           {renderCaption(doc.caption)}
@@ -1094,7 +1096,9 @@ export function MessageItem({
           )}
           {message.forwarded && (
             <div className="text-[10px] flex gap-1 italic items-center opacity-75 mb-1">
-              <span aria-hidden="true"><ForwardedIcon /></span>
+              <span aria-hidden="true">
+                <ForwardedIcon />
+              </span>
               Forwarded
             </div>
           )}

@@ -141,7 +141,9 @@ export function ChatHeader({
             aria-label="Back to chats"
             className="mr-2 p-1.5 rounded-full transition-colors text-gray-600 dark:text-dark-muted hover:bg-black/5 dark:hover:bg-white/10 md:hidden"
           >
-            <span aria-hidden="true"><GoBackIcon /></span>
+            <span aria-hidden="true">
+              <GoBackIcon />
+            </span>
           </button>
         )}
 
@@ -243,7 +245,9 @@ export function ChatHeader({
           aria-label="Search messages"
           title="Search messages"
         >
-          <span aria-hidden="true"><SearchIcon /></span>
+          <span aria-hidden="true">
+            <SearchIcon />
+          </span>
         </button>
 
         {/* Info button */}
@@ -253,7 +257,9 @@ export function ChatHeader({
           aria-label="Chat info"
           title="Chat info"
         >
-          <span aria-hidden="true"><InfoIcon /></span>
+          <span aria-hidden="true">
+            <InfoIcon />
+          </span>
         </button>
 
         {/* Kebab: every entry calls an action already implemented elsewhere. */}
@@ -268,7 +274,9 @@ export function ChatHeader({
             aria-controls={menuId}
             className={ACTION_BUTTON}
           >
-            <span aria-hidden="true"><MenuIcon /></span>
+            <span aria-hidden="true">
+              <MenuIcon />
+            </span>
           </button>
 
           {menuOpen && (

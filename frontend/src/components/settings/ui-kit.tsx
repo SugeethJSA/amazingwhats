@@ -311,8 +311,8 @@ export function SelectMenu<T extends string>({
                 break
               case "ArrowUp":
                 e.preventDefault()
-                setActiveIndex(i =>
-                  (Math.min(i, options.length - 1) - 1 + options.length) % options.length,
+                setActiveIndex(
+                  i => (Math.min(i, options.length - 1) - 1 + options.length) % options.length,
                 )
                 break
               case "Home":

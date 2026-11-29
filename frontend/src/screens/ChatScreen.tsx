@@ -130,7 +130,11 @@ const MORE_FILTERS: readonly ChatListFilter[] = ["muted", "communities", "contac
  * is virtualized. The memo keeps the array referentially stable when nothing
  * relevant changed, so rows are not remounted on unrelated updates.
  */
-const useVisibleChatIds = (showArchived: boolean, filter: ChatListFilter, mutedJids: Set<string>) => {
+const useVisibleChatIds = (
+  showArchived: boolean,
+  filter: ChatListFilter,
+  mutedJids: Set<string>,
+) => {
   const chatIds = useChatStore(state => state.chatIds)
   const chatsById = useChatStore(state => state.chatsById)
   const searchTerm = useChatStore(state => state.searchTerm)

@@ -51,10 +51,7 @@ function CodeEditorCard({
         <h3 id={labelId} className="text-[15px] font-semibold text-light-text dark:text-dark-text">
           {title}
         </h3>
-        <p
-          id={descriptionId}
-          className="mt-0.5 text-[13px] text-light-muted dark:text-dark-muted"
-        >
+        <p id={descriptionId} className="mt-0.5 text-[13px] text-light-muted dark:text-dark-muted">
           {description}
         </p>
       </div>

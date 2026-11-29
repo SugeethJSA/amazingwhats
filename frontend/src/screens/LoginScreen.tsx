@@ -139,17 +139,26 @@ export function LoginScreen({
                   "Open WhatsApp on your phone",
                   <span key="2">
                     Tap{" "}
-                    <b className="font-semibold" style={{ color: "var(--color-dropdown-dark-text)" }}>
+                    <b
+                      className="font-semibold"
+                      style={{ color: "var(--color-dropdown-dark-text)" }}
+                    >
                       Menu
                     </b>{" "}
                     or{" "}
-                    <b className="font-semibold" style={{ color: "var(--color-dropdown-dark-text)" }}>
+                    <b
+                      className="font-semibold"
+                      style={{ color: "var(--color-dropdown-dark-text)" }}
+                    >
                       Settings
                     </b>
                   </span>,
                   <span key="3">
                     Select{" "}
-                    <b className="font-semibold" style={{ color: "var(--color-dropdown-dark-text)" }}>
+                    <b
+                      className="font-semibold"
+                      style={{ color: "var(--color-dropdown-dark-text)" }}
+                    >
                       Linked Devices
                     </b>
                   </span>,
@@ -158,7 +167,10 @@ export function LoginScreen({
                   <li key={i} className="flex items-start gap-3">
                     <span
                       className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold mt-0.5"
-                      style={{ background: "var(--color-dark-border)", color: "var(--color-neutral-cool)" }}
+                      style={{
+                        background: "var(--color-dark-border)",
+                        color: "var(--color-neutral-cool)",
+                      }}
                     >
                       {i + 1}
                     </span>
@@ -209,7 +221,11 @@ export function LoginScreen({
                   onChange={e => setPhoneInput(e.target.value)}
                   onKeyDown={e => e.key === "Enter" && handlePair()}
                 />
-                <p id="pair-phone-hint" className="text-xs -mt-2" style={{ color: "var(--color-neutral-cool)" }}>
+                <p
+                  id="pair-phone-hint"
+                  className="text-xs -mt-2"
+                  style={{ color: "var(--color-neutral-cool)" }}
+                >
                   Include your country code.
                 </p>
 
@@ -229,7 +245,10 @@ export function LoginScreen({
                     </p>
                     <p
                       className="text-4xl font-bold font-mono tracking-[0.3em]"
-                      style={{ color: codeExpired ? "var(--color-neutral-cool)" : "var(--color-green)", letterSpacing: "0.3em" }}
+                      style={{
+                        color: codeExpired ? "var(--color-neutral-cool)" : "var(--color-green)",
+                        letterSpacing: "0.3em",
+                      }}
                     >
                       {pairingCode}
                     </p>
@@ -307,7 +326,10 @@ export function LoginScreen({
             </>
           )}
 
-          <p className="mt-8 text-xs leading-relaxed" style={{ color: "var(--color-neutral-cool)" }}>
+          <p
+            className="mt-8 text-xs leading-relaxed"
+            style={{ color: "var(--color-neutral-cool)" }}
+          >
             Unofficial client — not affiliated with WhatsApp or Meta. Messages stay on this device;
             no telemetry.
           </p>
@@ -430,7 +452,10 @@ export function LoginScreen({
                 </svg>
               </div>
               <div>
-                <p className="font-semibold mb-1" style={{ color: "var(--color-dropdown-dark-text)" }}>
+                <p
+                  className="font-semibold mb-1"
+                  style={{ color: "var(--color-dropdown-dark-text)" }}
+                >
                   Check your phone
                 </p>
                 <p className="text-sm" style={{ color: "var(--color-neutral-cool)" }}>
