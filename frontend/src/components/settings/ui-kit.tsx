@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import type { ReactNode, ButtonHTMLAttributes, InputHTMLAttributes } from "react"
 import clsx from "clsx"
 import ToggleButton from "./ToggleButton"
@@ -187,7 +187,7 @@ export function SwitchRow({
   )
 }
 
-/** Menu button that opens a floating list of options. */
+/** Button-triggered listbox with full keyboard navigation (ARIA listbox pattern). */
 export function SelectMenu<T extends string>({
   value,
   options,
@@ -204,8 +204,35 @@ export function SelectMenu<T extends string>({
   ariaLabel?: string
 }) {
   const [open, setOpen] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(0)
   const ref = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const listId = useId()
+
+  const menuLabel = ariaLabel ?? "Select an option"
+  const current = options.find(o => o.value === value)
+  // Guard against options changing while the menu is open.
+  const active = options.length === 0 ? 0 : Math.min(activeIndex, options.length - 1)
+  const optionId = (index: number) => `${listId}-option-${index}`
+
+  const openAt = (index: number) => {
+    if (disabled || options.length === 0) return
+    setActiveIndex(Math.max(0, Math.min(index, options.length - 1)))
+    setOpen(true)
+  }
+
+  const select = (next: T) => {
+    onChange(next)
+    setOpen(false)
+    triggerRef.current?.focus()
+  }
+
+  // The listbox itself takes focus; aria-activedescendant marks the current
+  // option, so options never enter the tab order (only the trigger does).
+  useEffect(() => {
+    if (open) listRef.current?.focus()
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -225,9 +252,6 @@ export function SelectMenu<T extends string>({
     }
   }, [open])
 
-  const current = options.find(o => o.value === value)
-  const menuLabel = ariaLabel ?? "Select an option"
-
   return (
     <div ref={ref} className={clsx("relative shrink-0", className)}>
       <button
@@ -236,7 +260,28 @@ export function SelectMenu<T extends string>({
         aria-label={menuLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
-        onClick={() => setOpen(o => !o)}
+        aria-controls={open ? listId : undefined}
+        onClick={() => {
+          if (open) {
+            setOpen(false)
+          } else {
+            const selected = options.findIndex(o => o.value === value)
+            openAt(selected >= 0 ? selected : 0)
+          }
+        }}
+        onKeyDown={e => {
+          if (disabled || open || options.length === 0) return
+          const selected = options.findIndex(o => o.value === value)
+          // Enter/Space are left to the native button click; arrows open the
+          // listbox directly onto a specific option.
+          if (e.key === "ArrowDown") {
+            e.preventDefault()
+            openAt(selected >= 0 ? selected : 0)
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault()
+            openAt(options.length - 1)
+          }
+        }}
         disabled={disabled}
         className={clsx(
           "flex min-h-8 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors",
@@ -251,28 +296,65 @@ export function SelectMenu<T extends string>({
 
       {open && (
         <div
+          ref={listRef}
+          id={listId}
           role="listbox"
           aria-label={menuLabel}
+          aria-activedescendant={options.length ? optionId(active) : undefined}
+          tabIndex={-1}
+          onKeyDown={e => {
+            if (options.length === 0) return
+            switch (e.key) {
+              case "ArrowDown":
+                e.preventDefault()
+                setActiveIndex(i => (Math.min(i, options.length - 1) + 1) % options.length)
+                break
+              case "ArrowUp":
+                e.preventDefault()
+                setActiveIndex(i =>
+                  (Math.min(i, options.length - 1) - 1 + options.length) % options.length,
+                )
+                break
+              case "Home":
+                e.preventDefault()
+                setActiveIndex(0)
+                break
+              case "End":
+                e.preventDefault()
+                setActiveIndex(options.length - 1)
+                break
+              case "Enter":
+              case " ":
+                e.preventDefault()
+                select(options[active].value)
+                break
+              case "Tab":
+                // Don't trap focus. Move back to the tabbable trigger first so
+                // the default Tab continues from there, not from the listbox
+                // that is about to unmount.
+                triggerRef.current?.focus()
+                setOpen(false)
+                break
+            }
+          }}
           className={clsx(
             "absolute z-50 mt-1.5 min-w-40 overflow-hidden rounded-xl border border-black/[0.06] dark:border-white/[0.1]",
             "bg-white dark:bg-dark-elevated shadow-xl shadow-black/10",
-            "animate-[menuFadeIn_0.16s_ease] origin-top",
+            "settings-menu-pop origin-top",
           )}
         >
-          {options.map(o => (
-            <button
+          {options.map((o, i) => (
+            <div
               key={o.value}
-              type="button"
+              id={optionId(i)}
               role="option"
               aria-selected={o.value === value}
-              onClick={() => {
-                onChange(o.value)
-                setOpen(false)
-                triggerRef.current?.focus()
-              }}
+              onClick={() => select(o.value)}
+              onMouseEnter={() => setActiveIndex(i)}
               className={clsx(
-                "flex min-h-9 w-full items-center justify-between gap-3 px-3.5 py-2 text-left text-[13px] transition-colors",
+                "flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2 text-left text-[13px] transition-colors",
                 "hover:bg-black/[0.04] dark:hover:bg-white/[0.06]",
+                i === active && "bg-black/[0.04] dark:bg-white/[0.06]",
                 o.value === value
                   ? "text-light-text dark:text-dark-text"
                   : "text-light-muted dark:text-dark-muted",
@@ -280,7 +362,7 @@ export function SelectMenu<T extends string>({
             >
               <span>{o.label}</span>
               {o.value === value && <CheckIcon />}
-            </button>
+            </div>
           ))}
         </div>
       )}

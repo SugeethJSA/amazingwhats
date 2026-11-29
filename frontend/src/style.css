@@ -45,7 +45,11 @@ label[for] {
   --color-light-tertiary: #e9edef;
   --color-light-primary: #00a884;
   --color-light-text: #111b21;
-  --color-light-muted: #667781;
+  /* Darkened from #667781 so secondary text clears AA on every light surface
+     it is used on: 4.77:1 on light-secondary (#f0f2f5), 4.54:1 on
+     light-tertiary (#e9edef), 5.36:1 on white. Dark counterpart in .dark
+     below is unchanged and already clears AA on all dark surfaces. */
+  --color-light-muted: #5e6d77;
 
   /* Chat bubbles */
   --color-sent-bubble-bg: #d9fdd3;
@@ -435,6 +439,13 @@ body {
   animation: slideInLeft 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Settings select-menu entrance. Named (rather than an inline Tailwind
+   arbitrary animation) so reduced-motion can disable just this decorative
+   entrance while the menu still opens in its final, visible state. */
+.settings-menu-pop {
+  animation: menuFadeIn 0.16s ease;
+}
+
 .skeleton {
   background: linear-gradient(
     90deg,
@@ -495,6 +506,7 @@ body {
   .animate-slide-up,
   .animate-slide-in-right,
   .animate-slide-in-left,
+  .settings-menu-pop,
   .toast-base,
   .typing-dot,
   .animate-ping,
@@ -560,12 +572,12 @@ body {
   opacity: 0.07;
 }
 
-/* ─── Virtuoso Scroll Optimization ──────────────────────────────────────── */
+/* ─── Virtuoso Scroll ────────────────────────────────────────────────────── */
+/* No permanent GPU layer here: translateZ(0), will-change: transform and
+   perspective promote the whole message list for its entire lifetime, which
+   costs memory and can blur subpixel text. Virtuoso already scopes rendering;
+   only the targeted text-rendering hint remains. */
 .virtuoso-scroller {
-  transform: translateZ(0);
-  will-change: transform;
-  backface-visibility: hidden;
-  perspective: 1000;
   -webkit-font-smoothing: subpixel-antialiased;
 }
 

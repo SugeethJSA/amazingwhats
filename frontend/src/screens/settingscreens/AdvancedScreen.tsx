@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useId } from "react"
 import {
   GetCustomCSS,
   SetCustomCSS,
@@ -39,17 +39,32 @@ function CodeEditorCard({
   saved: boolean
   dirty: boolean
 }) {
+  // The visible heading/description are the editor's label and hint. Wire them
+  // up explicitly instead of relying on the placeholder for an accessible name.
+  // useId keeps the ids unique for both the CSS and JS editor instances.
+  const baseId = useId()
+  const labelId = `${baseId}-label`
+  const descriptionId = `${baseId}-description`
   return (
     <SettingsCard>
       <div className="border-b border-black/[0.04] px-5 py-4 dark:border-white/[0.06]">
-        <h3 className="text-[15px] font-semibold text-light-text dark:text-dark-text">{title}</h3>
-        <p className="mt-0.5 text-[13px] text-light-muted dark:text-dark-muted">{description}</p>
+        <h3 id={labelId} className="text-[15px] font-semibold text-light-text dark:text-dark-text">
+          {title}
+        </h3>
+        <p
+          id={descriptionId}
+          className="mt-0.5 text-[13px] text-light-muted dark:text-dark-muted"
+        >
+          {description}
+        </p>
       </div>
       <div className="space-y-3 p-5">
         <textarea
           value={value}
           onChange={e => onChange(e.target.value)}
           placeholder={placeholder}
+          aria-labelledby={labelId}
+          aria-describedby={descriptionId}
           spellCheck={false}
           className="h-40 w-full resize-y rounded-xl border border-black/[0.08] bg-light-secondary p-3 font-mono text-[13px] leading-relaxed text-light-text transition-all placeholder:text-light-muted focus:border-[var(--color-focus-ring)] dark:border-white/[0.1] dark:bg-dark-tertiary dark:text-dark-text dark:placeholder:text-dark-muted"
         />
@@ -362,6 +377,7 @@ const AdvancedScreen = () => {
       >
         <div className="flex flex-col gap-2 sm:flex-row">
           <TextField
+            aria-label="Proxy URL"
             value={proxyURL}
             onChange={e => setProxyURL(e.target.value)}
             placeholder="socks5://127.0.0.1:1080"
@@ -419,6 +435,7 @@ const AdvancedScreen = () => {
       >
         <div className="flex flex-col gap-2 sm:flex-row">
           <TextField
+            aria-label="Sticker pack ID"
             value={stickerPackID}
             onChange={e => setStickerPackID(e.target.value)}
             placeholder="Sticker pack ID"
