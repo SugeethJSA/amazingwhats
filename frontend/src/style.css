@@ -30,14 +30,15 @@ label[for] {
   --color-green-glow: rgba(33, 192, 99, 0.35);
   --color-green-muted: rgba(33, 192, 99, 0.12);
 
-  /* Dark surfaces */
-  --color-dark-bg: #000000;
-  --color-dark-secondary: #121212;
-  --color-dark-tertiary: #1a1a1a;
-  --color-dark-elevated: #242424;
-  --color-dark-border: rgba(255, 255, 255, 0.08);
+  /* Dark surfaces — layered charcoal instead of pitch black. Values mirror
+     theme.config.ts defaults where a token exists in both. */
+  --color-dark-bg: #111517;
+  --color-dark-secondary: #1b2023;
+  --color-dark-tertiary: #23292c;
+  --color-dark-elevated: #2b3236;
+  --color-dark-border: rgba(255, 255, 255, 0.14);
   --color-dark-text: #f0f2f5;
-  --color-dark-muted: #8696a0;
+  --color-dark-muted: #a8b4bb;
 
   /* Light surfaces */
   --color-light-bg: #ffffff;
@@ -47,15 +48,15 @@ label[for] {
   --color-light-text: #111b21;
   /* Darkened from #667781 so secondary text clears AA on every light surface
      it is used on: 4.77:1 on light-secondary (#f0f2f5), 4.54:1 on
-     light-tertiary (#e9edef), 5.36:1 on white. Dark counterpart in .dark
-     below is unchanged and already clears AA on all dark surfaces. */
+     light-tertiary (#e9edef), 5.36:1 on white. Dark counterpart was lifted to
+     #a8b4bb alongside the charcoal surfaces and clears AA on all of them. */
   --color-light-muted: #5e6d77;
 
   /* Chat bubbles */
   --color-sent-bubble-bg: #d9fdd3;
-  --color-sent-bubble-dark-bg: #0b3d2b;
+  --color-sent-bubble-dark-bg: #12432f;
   --color-received-bubble-bg: #ffffff;
-  --color-received-bubble-dark-bg: #121212;
+  --color-received-bubble-dark-bg: #1d2326;
   --color-sent-bubble-text: #111b21;
   --color-sent-bubble-dark-text: #f0f2f5;
   --color-received-bubble-text: #111b21;
@@ -78,21 +79,21 @@ label[for] {
   --color-dropdown-text: #111b21;
   --color-dropdown-dark-text: #e9edef;
   --color-dropdown-bg: #ffffff;
-  --color-dropdown-dark-bg: #233138;
+  --color-dropdown-dark-bg: #2b3941;
   --color-dropdown-hover-bg: #f5f6f6;
-  --color-dropdown-dark-hover-bg: #2a3942;
+  --color-dropdown-dark-hover-bg: #314049;
   --color-dropdown-element-text: #111b21;
   --color-dropdown-element-dark-text: #e9edef;
   --color-dropdown-element-bg: #ffffff;
-  --color-dropdown-element-dark-bg: #233138;
+  --color-dropdown-element-dark-bg: #2b3941;
   --color-dropdown-element-hover-bg: #f5f6f6;
-  --color-dropdown-element-dark-hover-bg: #2a3942;
+  --color-dropdown-element-dark-hover-bg: #314049;
   --color-dropdown-border: rgba(220, 220, 220, 0.35);
-  --color-dropdown-dark-border: rgba(220, 220, 220, 0.12);
+  --color-dropdown-dark-border: rgba(220, 220, 220, 0.18);
 
   /* Keyboard Shortcuts */
   --color-shortcut-bg: #f0f2f5;
-  --color-shortcut-dark-bg: #2a3942;
+  --color-shortcut-dark-bg: #314049;
   --color-shortcut-border: #8696a0;
   --color-shortcut-text: #111b21;
   --color-shortcut-dark-text: #e9edef;
@@ -134,16 +135,16 @@ label[for] {
   --color-teal: #008069;
   --color-teal-deep: #005c4b;
   /* Dark surfaces / neutrals */
-  --color-dark-subtle: #9aa8b0;
-  --color-dark-surface-alt: #202121;
-  --color-dark-surface-mid: #2a2c2c;
-  --color-dark-surface-soft: #222222;
+  --color-dark-subtle: #b0bcc3;
+  --color-dark-surface-alt: #262b2e;
+  --color-dark-surface-mid: #31373a;
+  --color-dark-surface-soft: #292e31;
 
   /* Dedicated call window surfaces (WhatsApp-style dark call UI). */
-  --color-call-bg: #0b141a;
-  --color-call-surface: #1f2c34;
-  --color-dark-ink-deep: #0e100f;
-  --color-dark-panel: #202c33;
+  --color-call-bg: #151b1f;
+  --color-call-surface: #29363d;
+  --color-dark-ink-deep: #171c1f;
+  --color-dark-panel: #29363d;
   --color-muted-subtle: #5a6670;
   --color-border-warm: #42433d;
   --color-neutral-warm: #bbbaa6;
@@ -163,7 +164,7 @@ label[for] {
   --color-danger: #ef4444;
   --color-danger-ink: #ffb4ab;
   --color-danger-tint: rgba(239, 68, 68, 0.16);
-  --color-chat-wallpaper: #000000;
+  --color-chat-wallpaper: #151b1e;
   --color-focus-ring: #3ddc84;
   --color-tick-muted: #8696a0;
   --color-tick-read: #53bdeb;
@@ -203,7 +204,7 @@ body {
 }
 
 .dark body {
-  background-color: #000000;
+  background-color: var(--color-dark-bg);
   color: #f0f2f5;
 }
 
