@@ -203,16 +203,35 @@ const useChatFilterCounts = (showArchived: boolean) => {
 
 /**
  * Local mirror of the backend NewChatResult binding. The real rows come only
- * from SearchNewChats (local contacts + joined groups); the generated model
+ * from SearchNewChats (cached local contacts + joined groups, plus a
+ * server-confirmed phone-number lookup for new people); the generated model
  * is mirrored here so the component stays honest even before bindings are
  * regenerated.
+ *
+ * `source` is the honest origin of a row:
+ *   - "contact": already in your contacts (local store snapshot)
+ *   - "number": WhatsApp account confirmed by a phone-number lookup
+ *   - "group": a joined group
  */
+type NewChatResultSource = "contact" | "number" | "group"
+
 interface NewChatResultRowData {
   jid: string
   name: string
   type: "contact" | "group"
   avatar_url: string
   phno: string
+  source: NewChatResultSource
+}
+
+/** Derive a safe label source from a backend row (defensive until bindings regenerate). */
+function newChatResultSource(row: {
+  source?: string
+  type?: string
+}): NewChatResultSource {
+  if (row.source === "number") return "number"
+  if (row.source === "group" || row.type === "group") return "group"
+  return "contact"
 }
 
 const NEW_CHAT_SEARCH_DEBOUNCE_MS = 250
@@ -258,6 +277,7 @@ function useNewChatSearch(query: string, enabled: boolean) {
                   type: r.type === "group" ? ("group" as const) : ("contact" as const),
                   avatar_url: String(r.avatar_url ?? ""),
                   phno: String(r.phno ?? ""),
+                  source: newChatResultSource(r),
                 }))
               : [],
           )
@@ -446,10 +466,10 @@ const MemoizedChatAvatar = memo(
 MemoizedChatAvatar.displayName = "MemoizedChatAvatar"
 
 /**
- * One real "start a chat" search hit. No fake last-message subtitle: the only
- * secondary text is real metadata (phone for a contact, type for a group).
- * The avatar fallback already distinguishes groups from contacts, so the icon
- * is honest without inventing content.
+ * One real "start a chat" search hit. The secondary label states the honest
+ * origin: a saved contact, a WhatsApp account confirmed by number lookup, or
+ * a joined group. No fake last-message subtitle and no invented identity:
+ * every row still opens a real ChatItem through the existing selection path.
  */
 const NewChatResultRow = memo(
   ({
@@ -462,12 +482,23 @@ const NewChatResultRow = memo(
     onSelect: (row: NewChatResultRowData) => void
   }) => {
     const name = row.name || row.jid.split("@")[0] || row.jid
-    const detail = row.type === "contact" ? row.phno || "Contact" : "Group"
+    const originLabel =
+      row.source === "number"
+        ? "WhatsApp account found by number"
+        : row.source === "group"
+          ? "Group"
+          : "In your contacts"
+    // A saved contact's real phone is useful context, but never replaces the
+    // honest origin label. Number results already show their number as `name`.
+    const detail =
+      row.source === "contact" && row.phno
+        ? `${originLabel} · ${row.phno}`
+        : originLabel
     return (
       <button
         type="button"
         onClick={() => onSelect(row)}
-        aria-label={`Start chat with ${name}, ${row.type}`}
+        aria-label={`Start chat with ${name}, ${originLabel}`}
         className="flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-gray-100/80 focus-visible:bg-gray-100 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
       >
         <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full">
