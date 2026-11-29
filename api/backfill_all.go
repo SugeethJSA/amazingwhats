@@ -14,13 +14,16 @@ import (
 // BackfillAllResult is the honest outcome of one BackfillAllGroups run.
 //
 // Groups is the number of real group JIDs we actually attempted (after
-// filtering and de-duplication). Started + Skipped + Failed always equals
-// Groups: no outcome is counted twice and success is never fabricated.
+// filtering and de-duplication). Started + Skipped + Failed + TimedOut always
+// equals Groups: no outcome is counted twice and success is never fabricated.
+// Skipped is reserved for genuinely ineligible chats (none are expected); a
+// chat that could not get a request slot before the hard deadline is TimedOut.
 type BackfillAllResult struct {
 	Groups   int      `json:"groups"`
 	Started  int      `json:"started"`
 	Skipped  int      `json:"skipped"`
 	Failed   int      `json:"failed"`
+	TimedOut int      `json:"timedOut"`
 	Sessions []string `json:"sessions,omitempty"`
 }
 
@@ -47,6 +50,7 @@ type BackfillProgress struct {
 	Started      int                    `json:"started"`
 	Skipped      int                    `json:"skipped"`
 	Failed       int                    `json:"failed"`
+	TimedOut     int                    `json:"timedOut"`
 	Done         bool                   `json:"done"`
 	RequestsDone bool                   `json:"requestsDone"`
 	TotalStored  int                    `json:"totalStored"`
@@ -73,12 +77,18 @@ const (
 	// Bounded by the existing per-chat concurrency cap. We never spawn one
 	// goroutine per group: at most maxConcurrentBackfills workers exist.
 	backfillAllWorkers = maxConcurrentBackfills
-	// A little above historyBackfillMinInterval (2s) so a retry lands after
-	// the global rate-limit window has actually opened.
+	// A little above historyBackfillMinInterval (2s) so a requeued chat lands
+	// after the global rate-limit window has actually opened. The wait is
+	// bounded and the chat goes to the BACK of the work deque — it is never
+	// retried in place and never silently dropped.
 	backfillAllRetryWait = 2100 * time.Millisecond
-	// Retries after the initial attempt. 4 retries => at most 5 attempts per
-	// chat, so a busy/rate-limited chat can never spin forever.
-	backfillAllMaxRetries = 4
+	// Hard ceiling on request issuing. Every chat that has not obtained a real
+	// request slot by then is reported as timedOut (honest terminal state) so a
+	// busy phone can never make this loop forever.
+	backfillAllRunDeadline = 10 * time.Minute
+	// The honest detail attached to a deadline-exhausted chat. It never claims
+	// the chat was skipped or that any messages were stored.
+	backfillAllTimeoutDetail = "The 10-minute deadline was reached before this chat could be started. Try another backfill run."
 )
 
 var (
@@ -88,9 +98,10 @@ var (
 	backfillAllStallAfter = 30 * time.Second
 	// How often the stall watcher re-checks live sessions.
 	backfillAllStallTick = 5 * time.Second
-	// Hard upper bound for a run's background tracking. Matches the existing
-	// per-session timeout plus slack, so a never-ending listener cannot leak.
-	backfillAllWatchdog = 3 * time.Minute
+	// Final safety net for the background listener: the request deadline plus
+	// the longest per-session timeout and a little slack. By then every session
+	// has either settled or hit its own timeout, so the watcher can be torn down.
+	backfillAllFinalSafety = backfillAllRunDeadline + historyBackfillTimeout + 30*time.Second
 
 	// Injectable so offline tests never sleep or wait on real clocks.
 	backfillAllNow   = time.Now
@@ -148,14 +159,23 @@ var (
 		})
 	}
 
+	// Window visibility is a seam so offline tests can assert exactly when the
+	// shared window is shown/hidden (including that a rejected run does not
+	// touch it) without constructing a real WebviewWindow.
+	backfillAllSetWindowVisible = func(a *Api, show bool) {
+		a.showBackfillWindow(show)
+	}
+
 	// The stall watcher is a seam: production starts a real ticker; offline
 	// tests replace it with a no-op and drive checkStalls explicitly.
 	backfillAllStartWatchers = func(r *backfillAllRun) {
 		ticker := time.NewTicker(backfillAllStallTick)
-		deadline := time.NewTimer(backfillAllWatchdog)
+		requestDeadline := time.NewTimer(backfillAllRunDeadline)
+		finalSafety := time.NewTimer(backfillAllFinalSafety)
 		go func() {
 			defer ticker.Stop()
-			defer deadline.Stop()
+			defer requestDeadline.Stop()
+			defer finalSafety.Stop()
 			for {
 				select {
 				case <-ticker.C:
@@ -163,7 +183,13 @@ var (
 						emitBackfillProgress(r.api, r, r.currentPhase())
 					}
 					r.maybeFinish()
-				case <-deadline.C:
+				case <-requestDeadline.C:
+					// Stop issuing new requests. Workers/schedulers drain the
+					// remaining deque items as honest timedOut outcomes.
+					r.expireQueue()
+				case <-finalSafety.C:
+					// Sessions have had their own timeout window too: tear down
+					// the listener even if a terminal event never arrived.
 					r.forceFinish()
 					return
 				case <-r.stop:
@@ -279,6 +305,7 @@ const (
 	outcomeStarted backfillAllOutcome = iota
 	outcomeSkipped
 	outcomeFailed
+	outcomeTimedOut
 )
 
 // backfillAllRun owns one run's honest state. Every mutation is under mu so
@@ -299,7 +326,14 @@ type backfillAllRun struct {
 	started  int
 	skipped  int
 	failed   int
+	timedOut int
 	sessions []string
+
+	// expired is closed once the hard request deadline is reached. Workers and
+	// requeue schedulers check it before touching the deque so no chat is ever
+	// requeued forever.
+	expired    chan struct{}
+	expireOnce sync.Once
 
 	phase        string
 	requestsDone bool
@@ -309,11 +343,12 @@ type backfillAllRun struct {
 func newBackfillAllRun(a *Api, chats []*backfillChatState) *backfillAllRun {
 	r := &backfillAllRun{
 		api: a, chats: chats,
-		byJID:  make(map[string]*backfillChatState, len(chats)),
-		bySess: make(map[string]*backfillChatState),
-		active: make(map[string]struct{}),
-		stop:   make(chan struct{}),
-		phase:  "started",
+		byJID:   make(map[string]*backfillChatState, len(chats)),
+		bySess:  make(map[string]*backfillChatState),
+		active:  make(map[string]struct{}),
+		stop:    make(chan struct{}),
+		expired: make(chan struct{}),
+		phase:   "started",
 	}
 	for _, c := range chats {
 		r.byJID[c.jid] = c
@@ -326,7 +361,7 @@ func (r *backfillAllRun) result() BackfillAllResult {
 	defer r.mu.Unlock()
 	return BackfillAllResult{
 		Groups: r.groups, Started: r.started, Skipped: r.skipped, Failed: r.failed,
-		Sessions: append([]string(nil), r.sessions...),
+		TimedOut: r.timedOut, Sessions: append([]string(nil), r.sessions...),
 	}
 }
 
@@ -348,12 +383,16 @@ func (r *backfillAllRun) record(outcome backfillAllOutcome, jid, sessionID, errM
 		r.skipped++
 	case outcomeFailed:
 		r.failed++
+	case outcomeTimedOut:
+		r.timedOut++
 	}
 	if c := r.byJID[jid]; c != nil {
 		switch outcome {
 		case outcomeStarted:
 			c.status = "active"
 			c.sessionID = sessionID
+			c.err = ""
+			c.stalled = false
 			if sessionID != "" {
 				r.bySess[sessionID] = c
 			}
@@ -367,10 +406,50 @@ func (r *backfillAllRun) record(outcome backfillAllOutcome, jid, sessionID, errM
 			if errMsg != "" {
 				c.err = errMsg
 			}
+		case outcomeTimedOut:
+			// An honest terminal state for a chat that never got a real
+			// request slot before the deadline. It is NOT "skipped": the chat
+			// was eligible, the phone was just too busy.
+			c.status = "timed out"
+			c.stalled = false
+			if errMsg != "" {
+				c.err = errMsg
+			}
 		}
 	}
 	r.mu.Unlock()
 	emitBackfillProgress(r.api, r, "progress")
+}
+
+// markWaiting records a transient "cannot start right now" refusal. It changes
+// only that chat's live row (to "waiting", with the real reason); it counts no
+// outcome yet because the chat is going back into the deque.
+func (r *backfillAllRun) markWaiting(jid, errMsg string) {
+	r.mu.Lock()
+	if c := r.byJID[jid]; c != nil {
+		c.status = "waiting"
+		c.err = errMsg
+	}
+	r.mu.Unlock()
+	emitBackfillProgress(r.api, r, "progress")
+}
+
+// isExpired reports whether the hard request deadline has been reached.
+func (r *backfillAllRun) isExpired() bool {
+	select {
+	case <-r.expired:
+		return true
+	default:
+		return false
+	}
+}
+
+// expireQueue closes the request-issuing gate. It does NOT assign outcomes:
+// every remaining deque item is drained by its worker/scheduler, which records
+// an honest timedOut result exactly once. That keeps each chat counted once.
+func (r *backfillAllRun) expireQueue() {
+	r.expireOnce.Do(func() { close(r.expired) })
+	emitBackfillProgress(r.api, r, r.currentPhase())
 }
 
 // applyHistory folds one real wa:history_backfill event into the run. It
@@ -442,7 +521,7 @@ func (r *backfillAllRun) progress(phase string) BackfillProgress {
 	defer r.mu.Unlock()
 	p := BackfillProgress{
 		Phase: phase, Groups: r.groups, Started: r.started,
-		Skipped: r.skipped, Failed: r.failed,
+		Skipped: r.skipped, Failed: r.failed, TimedOut: r.timedOut,
 		Done: phase == "done", RequestsDone: r.requestsDone,
 		Chats: make([]BackfillChatProgress, 0, len(r.chats)),
 	}
@@ -500,7 +579,7 @@ func (r *backfillAllRun) forceFinish() {
 	// Never hide the shared window on behalf of an older run: a newer run may
 	// be using it right now.
 	if current && r.api != nil {
-		r.api.showBackfillWindow(false)
+		backfillAllSetWindowVisible(r.api, false)
 	}
 	backfillRunMu.Lock()
 	if activeBackfillRun == r {
@@ -520,6 +599,11 @@ func emitBackfillProgress(a *Api, r *backfillAllRun, phase string) {
 	backfillRunMu.Lock()
 	lastBackfillProgress = p
 	backfillRunMu.Unlock()
+	// A late watcher tick during shutdown must not emit into a torn-down event
+	// system. The snapshot above is still recorded so a fresh window is honest.
+	if a != nil && a.isShuttingDown() {
+		return
+	}
 	backfillAllEmitter(a, p)
 }
 
@@ -539,9 +623,10 @@ func (a *Api) GetBackfillProgress() BackfillProgress {
 // isBackfillAllRetryable classifies the explicit "cannot start right now"
 // errors returned by registerHistoryBackfill (via RequestHistorySync). These
 // are transient: another chat is in progress, the per-chat dedupe is busy, or
-// the global rate-limit window is still open. They are retried with a real
-// wait, and only counted as skipped once the bounded attempts are exhausted.
-// history_sync.go is deliberately left untouched: these are its published
+// the global rate-limit window is still open. They are NEVER terminal: the chat
+// goes back into the deque after a bounded wait until it starts, fails for a
+// real reason, or the hard deadline expires. history_sync.go is left untouched:
+// these are its published
 // error strings, matched by substring so a caller-added suffix cannot change
 // the classification.
 func isBackfillAllRetryable(err error) bool {
@@ -562,9 +647,11 @@ func isBackfillAllRetryable(err error) bool {
 // Requests are issued by a small bounded worker pool (maxConcurrentBackfills),
 // never one goroutine per group. The per-chat path still enforces dedupe, the
 // concurrency cap and the global rate limit. A chat refused for one of those
-// transient reasons is retried after a real ~2.1s wait, up to a bounded cap;
-// only when those attempts are exhausted is it honestly counted as skipped.
-// Nothing is ever counted as started unless RequestHistorySync succeeded.
+// transient reasons is put back at the TAIL of the work deque after a bounded
+// ~2.1s wait — it is never retried in place and never silently dropped. Only a
+// real protocol error is terminal failed; a chat still dequeued when the hard
+// deadline expires is honestly reported as timedOut. Nothing is ever counted
+// as started unless RequestHistorySync succeeded.
 //
 // A dedicated progress window is shown for the whole operation (including the
 // background chunks that arrive after this call returns) and hidden when all
@@ -575,15 +662,21 @@ func (a *Api) BackfillAllGroups() (BackfillAllResult, error) {
 	// One logical operation at a time: this call returns when request issuing
 	// finishes, but its sessions keep streaming. A second run would overwrite
 	// the shared progress state and hide the shared window mid-flight.
-	backfillRunMu.RLock()
-	busy := activeBackfillRun != nil
-	backfillRunMu.RUnlock()
-	if busy {
+	// Claim the single-run slot atomically: a second concurrent caller must be
+	// rejected before it can enumerate groups or touch the shared window.
+	backfillRunMu.Lock()
+	if activeBackfillRun != nil {
+		backfillRunMu.Unlock()
 		return result, errors.New("a backfill for all groups is already in progress")
 	}
+	activeBackfillRun = &backfillAllRun{}
+	backfillRunMu.Unlock()
 
 	groups, err := backfillAllListJoinedGroups(a)
 	if err != nil {
+		backfillRunMu.Lock()
+		activeBackfillRun = nil
+		backfillRunMu.Unlock()
 		// Enumeration failed: there is no honest count to report.
 		return result, err
 	}
@@ -603,7 +696,8 @@ func (a *Api) BackfillAllGroups() (BackfillAllResult, error) {
 	backfillRunMu.Unlock()
 
 	// Show first so the window is on screen before the first event is emitted.
-	a.showBackfillWindow(true)
+	// Only a run that passed the single-run guard reaches this line.
+	backfillAllSetWindowVisible(a, true)
 
 	// Observe the EXISTING per-chat event stream. Correlation is done entirely
 	// from those events; no history_sync.go change is needed.
@@ -629,6 +723,17 @@ func (a *Api) BackfillAllGroups() (BackfillAllResult, error) {
 		return run.result(), nil
 	}
 
+	// One deque of JIDs, drained by a bounded number of workers. outstanding
+	// counts every chat that has NOT reached a terminal outcome yet (queued, in
+	// flight, or sleeping before its requeue). It is only ever decremented, so
+	// Wait can safely run concurrently with the workers.
+	work := make(chan string, len(jids))
+	var outstanding sync.WaitGroup
+	outstanding.Add(len(jids))
+	for _, jid := range jids {
+		work <- jid
+	}
+
 	workers := backfillAllWorkers
 	if workers < 1 {
 		workers = 1
@@ -637,48 +742,50 @@ func (a *Api) BackfillAllGroups() (BackfillAllResult, error) {
 		workers = len(jids)
 	}
 
-	jobs := make(chan string)
 	var wg sync.WaitGroup
 	wg.Add(workers)
 	for range workers {
 		go func() {
 			defer wg.Done()
-			for jid := range jobs {
-				// A transient refusal is retried with a bounded attempt cap.
-				// pending stays non-nil only while every attempt was retryable,
-				// so a chat is counted exactly once at the end.
-				var pending error
-			retryLoop:
-				for attempt := 0; attempt <= backfillAllMaxRetries; attempt++ {
-					err := backfillAllRequest(a, jid, backfillAllPageSize)
-					switch {
-					case err == nil:
-						run.record(outcomeStarted, jid, backfillAllSessionForChat(a, jid), "")
-						pending = nil
-						break retryLoop
-					case isBackfillAllRetryable(err):
-						pending = err
-						if attempt < backfillAllMaxRetries {
-							backfillAllSleep(backfillAllRetryWait)
-						}
-					default:
-						// A real error will not improve by waiting.
-						run.record(outcomeFailed, jid, "", err.Error())
-						pending = nil
-						break retryLoop
-					}
+			for jid := range work {
+				if run.isExpired() {
+					run.record(outcomeTimedOut, jid, "", backfillAllTimeoutDetail)
+					outstanding.Done()
+					continue
 				}
-				if pending != nil {
-					// Every attempt was rate-limited/deduped: honestly skipped.
-					run.record(outcomeSkipped, jid, "", pending.Error())
+				err := backfillAllRequest(a, jid, backfillAllPageSize)
+				switch {
+				case err == nil:
+					run.record(outcomeStarted, jid, backfillAllSessionForChat(a, jid), "")
+					outstanding.Done()
+				case isBackfillAllRetryable(err):
+					run.markWaiting(jid, err.Error())
+					// Bounded wait, then back to the TAIL of the deque. The
+					// chat stays outstanding: it has no outcome yet.
+					go func(jid string) {
+						backfillAllSleep(backfillAllRetryWait)
+						if run.isExpired() {
+							run.record(outcomeTimedOut, jid, "", backfillAllTimeoutDetail)
+							outstanding.Done()
+							return
+						}
+						work <- jid
+					}(jid)
+				default:
+					// A real protocol error will not improve by waiting.
+					run.record(outcomeFailed, jid, "", err.Error())
+					outstanding.Done()
 				}
 			}
 		}()
 	}
-	for _, jid := range jids {
-		jobs <- jid
-	}
-	close(jobs)
+
+	// Close the deque only after every chat has settled — a scheduler may still
+	// be sleeping, and sending on a closed channel would panic.
+	allSettled := make(chan struct{})
+	go func() { outstanding.Wait(); close(allSettled) }()
+	<-allSettled
+	close(work)
 	wg.Wait()
 
 	final := run.result()
@@ -712,13 +819,27 @@ func getBackfillWindow() *application.WebviewWindow {
 }
 
 // showBackfillWindow reveals or hides the dedicated window. Webview operations
-// must run on Wails' main thread. Nil-safe (unit tests inject no window).
+// must run on Wails' main thread. Lifecycle-safe: it is a no-op after shutdown
+// or when no window is injected, it re-checks the handle inside the queued
+// callback (a destroyed/replaced window must not be touched), and it never
+// lets a late callback panic bring down the app.
 func (a *Api) showBackfillWindow(show bool) {
+	if a == nil || a.isShuttingDown() {
+		return
+	}
 	w := getBackfillWindow()
 	if w == nil {
 		return
 	}
+	// A watcher can outlive app.Run(); dispatching on a torn-down application
+	// would panic before the callback even runs.
+	defer func() { _ = recover() }()
 	application.InvokeAsync(func() {
+		// The handle may have been cleared while this callback waited on the
+		// main thread. Touching that window would be use-after-destroy.
+		if getBackfillWindow() != w {
+			return
+		}
 		if show {
 			w.UnMinimise()
 			w.Show()
@@ -729,16 +850,22 @@ func (a *Api) showBackfillWindow(show bool) {
 	})
 }
 
-// ShowBackfillWindow reveals or hides the dedicated progress window without
-// destroying it. The Settings action shows it when starting a backfill; the
-// window itself offers a Close control to hide it early.
+// ShowBackfillWindow is the frontend-facing visibility control. Showing is
+// owned exclusively by BackfillAllGroups (the single-run guard lives there),
+// so a redundant/rejected ShowBackfillWindow(true) — for example a second
+// Settings click while a run is active — never reveals or re-shows the shared
+// window. Only an explicit false (hide) is honoured here; the window's own
+// Close button uses CloseBackfillWindow below.
 func (a *Api) ShowBackfillWindow(show bool) {
-	a.showBackfillWindow(show)
+	if show {
+		return
+	}
+	backfillAllSetWindowVisible(a, false)
 }
 
 // CloseBackfillWindow is the window's Close button. Hiding (rather than
 // destroying) keeps the single window reusable for later runs; it is
 // idempotent and safe to call repeatedly.
 func (a *Api) CloseBackfillWindow() {
-	a.showBackfillWindow(false)
+	backfillAllSetWindowVisible(a, false)
 }

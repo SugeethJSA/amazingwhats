@@ -81,6 +81,9 @@ func run(assets fs.FS) cli.ActionFunc {
 		// capture the variable and guard against an early notification.
 		var window *application.WebviewWindow
 		var systray *tray.Tray
+		// Set on the main window's genuine quit path so secondary windows stop
+		// cancelling their close hooks during app shutdown.
+		var quitting bool
 
 		// Read the saved setting before creating the window so a background
 		// start never flashes a visible window. --hidden is used by the OS
@@ -95,7 +98,17 @@ func run(assets fs.FS) cli.ActionFunc {
 			Name:        misc.AppName,
 			Description: "An unofficial WhatsApp client.",
 			OnShutdown: func() {
-				systray.Destroy()
+				// Shutdown can fire before the tray is built (e.g. a failed
+				// startup or an early quit). Calling Destroy on a nil tray
+				// dereferences it and crashes the whole process on exit.
+				if systray != nil {
+					systray.Destroy()
+				}
+				// Clear the shared backfill-window handle first: any late
+				// watcher callback already queued on the main thread re-checks
+				// this handle and becomes a no-op instead of touching a window
+				// that is about to be destroyed.
+				apiPkg.SetBackfillWindow(nil)
 			},
 			Assets: application.AssetOptions{
 				Handler: assetHandler(assets),
@@ -164,6 +177,7 @@ func run(assets fs.FS) cli.ActionFunc {
 			}
 			// Suppressed auto-quit is not a quit: terminate explicitly after the
 			// native close has been allowed to proceed.
+			quitting = true
 			application.InvokeAsync(func() { app.Quit() })
 		})
 
@@ -205,7 +219,14 @@ func run(assets fs.FS) cli.ActionFunc {
 		// The native close button hides instead of destroying this secondary
 		// window, so a later run can show the same window again. The frontend
 		// Close button uses the same hide path via CloseBackfillWindow.
+		// During app shutdown we must NOT cancel the close: doing so would keep
+		// the window alive and hang Quit. Clear the shared handle here too, so
+		// any queued show/hide callback becomes a harmless no-op.
 		backfillWindow.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
+			if quitting {
+				apiPkg.SetBackfillWindow(nil)
+				return
+			}
 			event.Cancel()
 			backfillWindow.Hide()
 		})
