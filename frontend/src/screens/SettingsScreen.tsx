@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react"
+import { useEffect, useState, useCallback, useRef } from "react"
 import type { ReactNode } from "react"
 import clsx from "clsx"
 import {
@@ -149,6 +149,8 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
   // Below `md` the fixed-width sidebar cannot coexist with the 64px rail, so
   // it becomes an on-demand sheet instead of stealing the content pane.
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const mobileNavRef = useRef<HTMLDivElement | null>(null)
+  const mobileNavTriggerRef = useRef<HTMLButtonElement | null>(null)
   const selfAvatar = useSelfAvatarStore(s => s.selfAvatar)
   const setSelfAvatar = useSelfAvatarStore(s => s.setSelfAvatar)
   const settingsCategoryIntent = useUIStore(s => s.settingsCategoryIntent)
@@ -194,15 +196,45 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
     return () => window.removeEventListener("wa:open-settings-category", onOpenCategory)
   }, [])
 
-  // The narrow-window category sheet is modal: Escape dismisses it without
-  // changing the selected category.
+  // The narrow-window category sheet is modal: move focus inside, keep Tab
+  // inside, and Escape dismisses it without changing the selected category.
   useEffect(() => {
     if (!mobileNavOpen) return
+    const dialog = mobileNavRef.current
+    const target = dialog?.querySelector<HTMLElement>("input, button") ?? dialog
+    target?.focus()
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMobileNavOpen(false)
+      if (e.key === "Escape") {
+        e.preventDefault()
+        e.stopPropagation()
+        setMobileNavOpen(false)
+        return
+      }
+      if (e.key !== "Tab" || !dialog) return
+      const focusable = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+        ),
+      )
+      if (focusable.length === 0) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      } else if (!dialog.contains(document.activeElement)) {
+        e.preventDefault()
+        first.focus()
+      }
     }
-    window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
+    document.addEventListener("keydown", onKeyDown, true)
+    return () => {
+      document.removeEventListener("keydown", onKeyDown, true)
+      mobileNavTriggerRef.current?.focus()
+    }
   }, [mobileNavOpen])
 
   const handleNavigate = (anchor: ReactNode) => {
@@ -301,6 +333,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
             <BackIcon />
           </button>
           <button
+            ref={mobileNavTriggerRef}
             onClick={() => setMobileNavOpen(true)}
             aria-label="Open settings categories"
             className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 text-left transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
@@ -319,6 +352,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
 
       {mobileNavOpen && (
         <div
+          ref={mobileNavRef}
           role="dialog"
           aria-modal="true"
           aria-label="Settings categories"
