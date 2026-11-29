@@ -30,15 +30,15 @@ const (
 // exactly one "done".
 type historyBackfill struct {
 	chatJID     string
-	anchorID    types.MessageID   // anchor used by the current (latest) request
-	sessionID   string            // stable logical ID used in emitted events
-	requestID   string            // current page's request/message ID (map key)
-	count       int               // messages asked for per page
-	pages       int               // requests issued so far, including the first
-	stored      int               // real accumulated count of stored rows
-	chainedFrom map[string]bool   // request IDs that already triggered a next page
-	timer       *time.Timer       // one overall timeout for the whole session
-	done        chan struct{}     // closed when the session finishes
+	anchorID    types.MessageID // anchor used by the current (latest) request
+	sessionID   string          // stable logical ID used in emitted events
+	requestID   string          // current page's request/message ID (map key)
+	count       int             // messages asked for per page
+	pages       int             // requests issued so far, including the first
+	stored      int             // real accumulated count of stored rows
+	chainedFrom map[string]bool // request IDs that already triggered a next page
+	timer       *time.Timer     // one overall timeout for the whole session
+	done        chan struct{}   // closed when the session finishes
 	doneOnce    sync.Once
 }
 

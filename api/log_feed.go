@@ -21,7 +21,7 @@ const (
 	// appLogFileName and appLogFileEnvVar match tools/app-run.ps1 exactly:
 	// $log = Join-Path $env:TEMP 'amazingwhats-app.log'
 	// $env:AMAZINGWHATS_LOG_FILE = $log
-	appLogFileName  = "amazingwhats-app.log"
+	appLogFileName   = "amazingwhats-app.log"
 	appLogFileEnvVar = "AMAZINGWHATS_LOG_FILE"
 
 	// maxAppLogReadBytes bounds a single read so a runaway log can never make
