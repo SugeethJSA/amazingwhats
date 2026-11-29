@@ -121,6 +121,10 @@ export function VoiceNotePlayer({ src, message }: { src: string; message: Messag
   const audioRef = useRef<HTMLAudioElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const draggingRef = useRef(false)
+  // Canvas draw loop reads the latest progress from a ref so playback ticks
+  // redraw without re-running measurement / observer setup (D-AUDIT-VOICE-001).
+  const drawRef = useRef<(() => void) | null>(null)
+  const progressRef = useRef({ currentTime: 0, duration: 0 })
 
   const [playing, setPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
@@ -258,6 +262,9 @@ export function VoiceNotePlayer({ src, message }: { src: string; message: Messag
 
   const waveform = backendWaveform ?? derived ?? FALLBACK_WAVE
 
+  // Keep the draw loop's progress current without re-subscribing on every tick.
+  progressRef.current = { currentTime, duration }
+
   // Keep the real audio element's rate in sync with the UI toggle.
   useEffect(() => {
     const audio = audioRef.current
@@ -292,27 +299,44 @@ export function VoiceNotePlayer({ src, message }: { src: string; message: Messag
     [duration],
   )
 
-  // Redraw whenever the waveform, progress or element size changes.
+  // Canvas setup: measure + cache size and colours once, then only re-measure
+  // when the element actually resizes. Playback ticks just redraw via drawRef
+  // (D-AUDIT-VOICE-001).
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const draw = () => {
+    const ctx = canvas.getContext("2d")
+    if (!ctx) return
+    const dims = { width: 0, height: 0, dpr: 0, accent: "", muted: "" }
+
+    const refreshColors = () => {
+      const styles = window.getComputedStyle(canvas)
+      dims.accent = styles.getPropertyValue("--color-green").trim() || "#21c063"
+      dims.muted = styles.color || "#888888"
+    }
+
+    const measure = () => {
       const width = canvas.clientWidth
       const height = canvas.clientHeight
-      if (!width || !height) return
       const dpr = window.devicePixelRatio || 1
+      if (!width || !height) return
+      if (width === dims.width && height === dims.height && dpr === dims.dpr) return
+      dims.width = width
+      dims.height = height
+      dims.dpr = dpr
       canvas.width = Math.round(width * dpr)
       canvas.height = Math.round(height * dpr)
-      const ctx = canvas.getContext("2d")
-      if (!ctx) return
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      refreshColors()
+    }
+
+    const draw = () => {
+      if (!dims.width || !dims.height) return
+      const { width, height, accent, muted } = dims
+      const { currentTime: now, duration: total } = progressRef.current
       ctx.clearRect(0, 0, width, height)
 
-      const styles = window.getComputedStyle(canvas)
-      const accent = styles.getPropertyValue("--color-green").trim() || "#21c063"
-      const muted = styles.color || "#888888"
-      const playedBars =
-        duration > 0 ? Math.min(BAR_COUNT, (currentTime / duration) * BAR_COUNT) : 0
+      const playedBars = total > 0 ? Math.min(BAR_COUNT, (now / total) * BAR_COUNT) : 0
       const gap = 2
       const barWidth = Math.max(1, (width - gap * (BAR_COUNT - 1)) / BAR_COUNT)
       const mid = height / 2
@@ -338,10 +362,44 @@ export function VoiceNotePlayer({ src, message }: { src: string; message: Messag
       }
       ctx.globalAlpha = 1
     }
-    draw()
-    window.addEventListener("resize", draw)
-    return () => window.removeEventListener("resize", draw)
-  }, [waveform, currentTime, duration])
+
+    drawRef.current = draw
+    const refresh = () => {
+      measure()
+      draw()
+    }
+    refresh()
+
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(refresh) : null
+    resizeObserver?.observe(canvas)
+    // Theme toggle changes the computed tokens without changing the element
+    // box, so refresh colours when the root class/theme attribute changes.
+    const themeObserver =
+      typeof MutationObserver !== "undefined"
+        ? new MutationObserver(() => {
+            refreshColors()
+            draw()
+          })
+        : null
+    themeObserver?.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "data-theme", "style"],
+    })
+    window.addEventListener("resize", refresh)
+
+    return () => {
+      resizeObserver?.disconnect()
+      themeObserver?.disconnect()
+      window.removeEventListener("resize", refresh)
+      if (drawRef.current === draw) drawRef.current = null
+    }
+  }, [waveform])
+
+  // Redraw on progress changes without touching canvas size or computed styles.
+  useEffect(() => {
+    drawRef.current?.()
+  }, [currentTime, duration])
 
   const handlePointer = (event: PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect()
@@ -429,7 +487,7 @@ export function VoiceNotePlayer({ src, message }: { src: string; message: Messag
 
       {/* Quoted-message preview, when the voice note is a reply. */}
       {quotedPreview && (
-        <div className="mb-2 truncate rounded border-l-2 border-[var(--color-green)] bg-black/5 px-2 py-1 text-[11px] text-light-muted dark:bg-black/20 dark:text-dark-muted">
+        <div className="mb-2 truncate rounded border border-black/10 bg-black/5 px-2 py-1 text-[11px] text-light-muted dark:border-white/10 dark:bg-white/5 dark:text-dark-muted">
           {quotedPreview}
         </div>
       )}
@@ -490,8 +548,11 @@ export function VoiceNotePlayer({ src, message }: { src: string; message: Messag
             onPointerCancel={() => {
               draggingRef.current = false
             }}
+            onLostPointerCapture={() => {
+              draggingRef.current = false
+            }}
             onKeyDown={handleSliderKeyDown}
-            className={`block h-7 w-full cursor-pointer rounded ${FOCUS_RING}`}
+            className={`block h-7 w-full cursor-pointer touch-none rounded ${FOCUS_RING}`}
           />
           <div className="mt-0.5 flex justify-between text-[10px] tabular-nums text-light-muted dark:text-dark-muted">
             <span>{formatTime(currentTime)}</span>
@@ -504,7 +565,7 @@ export function VoiceNotePlayer({ src, message }: { src: string; message: Messag
           onClick={() => setSpeedIndex(index => (index + 1) % SPEEDS.length)}
           aria-label={`Playback speed ${speed}×. Activate to change speed`}
           title={`Playback speed ${speed}×`}
-          className={`shrink-0 rounded-full border border-black/10 px-1.5 py-0.5 text-[11px] font-semibold text-light-text hover:bg-black/5 dark:border-white/15 dark:text-dark-text dark:hover:bg-white/10 ${FOCUS_RING}`}
+          className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full border border-black/10 px-2 text-xs font-semibold text-light-text hover:bg-black/5 dark:border-white/15 dark:text-dark-text dark:hover:bg-white/10 ${FOCUS_RING}`}
         >
           {speed}×
         </button>

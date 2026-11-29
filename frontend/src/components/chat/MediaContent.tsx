@@ -211,7 +211,6 @@ export function MediaContent({
     () => imagePathCache.get(message.Info.ID) ?? null,
   )
   const [loading, setLoading] = useState(false)
-  const [showDownloadButton, setShowDownloadButton] = useState(false)
   const [thumbnailSrc, setThumbnailSrc] = useState<string | null>(
     () => videoThumbCache.get(message.Info.ID) ?? null,
   )
@@ -457,11 +456,7 @@ export function MediaContent({
   if (mediaSrc) {
     if (type === "image" || type === "sticker") {
       return (
-        <div
-          className="relative inline-block"
-          onMouseEnter={() => type === "image" && setShowDownloadButton(true)}
-          onMouseLeave={() => type === "image" && setShowDownloadButton(false)}
-        >
+        <div className="group relative inline-block">
           <button
             type="button"
             aria-label={mediaOpenLabel}
@@ -485,16 +480,18 @@ export function MediaContent({
               alt=""
             />
           </button>
-          {type === "image" && showDownloadButton && onDownload && (
+          {type === "image" && onDownload && (
             <button
+              type="button"
               onClick={e => {
                 e.stopPropagation()
                 onDownload()
               }}
-              className="absolute top-2 right-2 p-2 bg-black/70 hover:bg-black/90 rounded-full text-white transition-colors"
+              className="absolute top-2 right-2 p-2 bg-black/70 hover:bg-black/90 rounded-full text-white transition-opacity opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
+              aria-label="Download image"
               title="Download image"
             >
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
                 <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
               </svg>
             </button>
@@ -565,41 +562,49 @@ export function MediaContent({
     }
   }
 
-  // Lightweight image thumbnail: shown while the full image is still on disk,
-  // clicking it loads the full-resolution data URL.
+  // Lightweight image thumbnail: shown while the full image is still on disk.
+  // The whole preview is a real button (Enter/Space loads the full image) and
+  // the download control stays in the tab order — revealed on hover, on focus
+  // within the preview, or on direct focus (D-AUDIT-VOICE-001).
   if (type === "image" && imageThumbnailSrc) {
     return (
       <div
         ref={placeholderRef}
-        className="relative w-64 h-64 bg-gray-200 dark:bg-gray-800 rounded-lg flex items-center justify-center overflow-hidden"
+        className="group relative w-64 h-64 bg-gray-200 dark:bg-gray-800 rounded-lg flex items-center justify-center overflow-hidden"
         style={reservedBox ?? IMAGE_FALLBACK_BOX}
-        onMouseEnter={() => setShowDownloadButton(true)}
-        onMouseLeave={() => setShowDownloadButton(false)}
       >
-        <img
-          src={imageThumbnailSrc}
-          className="w-full h-full object-cover rounded-lg cursor-pointer"
-          decoding="async"
-          alt="media"
+        <button
+          type="button"
+          aria-label={mediaOpenLabel}
+          className="block w-full h-full p-0 border-0 bg-transparent cursor-pointer rounded-lg"
           onClick={() => void handleDownload()}
-        />
+        >
+          <img
+            src={imageThumbnailSrc}
+            className="w-full h-full object-cover rounded-lg"
+            decoding="async"
+            alt=""
+          />
+        </button>
         {loading && (
           <div className="absolute inset-0 bg-black/40 flex items-center justify-center rounded-lg">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white" />
           </div>
         )}
-        {showDownloadButton && onDownload && !loading && (
+        {onDownload && !loading && (
           <button
+            type="button"
             onClick={e => {
               e.stopPropagation()
               void handleDownload().then(url => {
                 if (url) onDownload()
               })
             }}
-            className="absolute top-2 right-2 p-2 bg-black/70 hover:bg-black/90 rounded-full text-white transition-colors"
+            aria-label="Download image"
             title="Download image"
+            className="absolute top-2 right-2 p-2 bg-black/70 hover:bg-black/90 rounded-full text-white transition-opacity opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
           >
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
               <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
             </svg>
           </button>
@@ -627,20 +632,22 @@ export function MediaContent({
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white" />
         ) : isRawGif ? (
           <button
+            type="button"
             onClick={e => {
               e.stopPropagation()
               void handleDownload()
             }}
             className="bg-black/50 p-2 rounded-full text-white hover:bg-black/70"
+            aria-label="Download GIF"
             title="Download GIF"
           >
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
               <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
             </svg>
           </button>
         ) : (
           <div className="bg-black/55 rounded-full p-3">
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="white">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="white" aria-hidden="true">
               <path d="M8 5v14l11-7z" />
             </svg>
           </div>
@@ -659,10 +666,12 @@ export function MediaContent({
           <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-green-500" />
         ) : (
           <button
+            type="button"
             onClick={() => void handleDownload()}
+            aria-label="Download audio"
             className="bg-black/50 p-2 rounded-full text-white hover:bg-black/70"
           >
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
               <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
             </svg>
           </button>
@@ -686,10 +695,12 @@ export function MediaContent({
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500" />
       ) : (
         <button
+          type="button"
           onClick={() => void handleDownload()}
+          aria-label="Download file"
           className="bg-black/50 p-3 rounded-full text-white hover:bg-black/70"
         >
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
             <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
           </svg>
         </button>
