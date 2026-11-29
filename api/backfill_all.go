@@ -93,7 +93,7 @@ var (
 	backfillAllWatchdog = 3 * time.Minute
 
 	// Injectable so offline tests never sleep or wait on real clocks.
-	backfillAllNow  = time.Now
+	backfillAllNow   = time.Now
 	backfillAllSleep = time.Sleep
 )
 
@@ -295,10 +295,10 @@ type backfillAllRun struct {
 	stopOne sync.Once
 	unsub   func()
 
-	groups  int
-	started int
-	skipped int
-	failed  int
+	groups   int
+	started  int
+	skipped  int
+	failed   int
 	sessions []string
 
 	phase        string
@@ -309,11 +309,11 @@ type backfillAllRun struct {
 func newBackfillAllRun(a *Api, chats []*backfillChatState) *backfillAllRun {
 	r := &backfillAllRun{
 		api: a, chats: chats,
-		byJID: make(map[string]*backfillChatState, len(chats)),
+		byJID:  make(map[string]*backfillChatState, len(chats)),
 		bySess: make(map[string]*backfillChatState),
 		active: make(map[string]struct{}),
-		stop: make(chan struct{}),
-		phase: "started",
+		stop:   make(chan struct{}),
+		phase:  "started",
 	}
 	for _, c := range chats {
 		r.byJID[c.jid] = c
