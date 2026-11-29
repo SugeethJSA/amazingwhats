@@ -6,6 +6,7 @@ import ConfirmDialog from "@/components/common/ConfirmDialog"
 import { AnnouncementAvatar, type AnnouncementIdentity } from "./AnnouncementAvatar"
 import { runShortcut } from "../../lib/shortcuts"
 import { useChatStore, useChatMuted, useMessageStore, useUIStore } from "../../store"
+import { useAppSettingsStore } from "../../store/useAppSettingsStore"
 import { ClearChat } from "../../../bindings/github.com/lugvitc/amazingwhats/api/api.js"
 
 interface ChatHeaderProps {
@@ -54,6 +55,7 @@ export function ChatHeader({
   // header belongs to. The store is the same source the existing header/call
   // and chat-action handlers use.
   const chatId = useChatStore(state => state.selectedChatId) ?? ""
+  const dark = useAppSettingsStore(state => state.theme) === "dark"
   const isMuted = useChatMuted(chatId)
   const addNotification = useUIStore(state => state.addNotification)
 
@@ -139,7 +141,7 @@ export function ChatHeader({
             aria-label="Back to chats"
             className="mr-2 p-1.5 rounded-full transition-colors text-gray-600 dark:text-dark-muted hover:bg-black/5 dark:hover:bg-white/10 md:hidden"
           >
-            <GoBackIcon />
+            <span aria-hidden="true"><GoBackIcon /></span>
           </button>
         )}
 
@@ -157,7 +159,10 @@ export function ChatHeader({
             ) : (
               <div
                 className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center font-semibold text-white"
-                style={{ background: "linear-gradient(135deg, #2a3942, #1f2c34)" }}
+                style={{
+                  background:
+                    "linear-gradient(135deg, var(--color-hover-icons), var(--color-call-surface))",
+                }}
               >
                 {chatAvatar ? (
                   <img src={chatAvatar} alt={chatName} className="w-full h-full object-cover" />
@@ -169,7 +174,9 @@ export function ChatHeader({
             {isTyping && (
               <span
                 className="presence-dot absolute bottom-0 right-0"
-                style={{ borderColor: "var(--header-bg, #f0f2f5)" }}
+                style={{
+                  borderColor: dark ? "var(--color-dark-bg)" : "var(--color-light-secondary)",
+                }}
               />
             )}
           </div>
@@ -236,7 +243,7 @@ export function ChatHeader({
           aria-label="Search messages"
           title="Search messages"
         >
-          <SearchIcon />
+          <span aria-hidden="true"><SearchIcon /></span>
         </button>
 
         {/* Info button */}
@@ -246,7 +253,7 @@ export function ChatHeader({
           aria-label="Chat info"
           title="Chat info"
         >
-          <InfoIcon />
+          <span aria-hidden="true"><InfoIcon /></span>
         </button>
 
         {/* Kebab: every entry calls an action already implemented elsewhere. */}
@@ -261,7 +268,7 @@ export function ChatHeader({
             aria-controls={menuId}
             className={ACTION_BUTTON}
           >
-            <MenuIcon />
+            <span aria-hidden="true"><MenuIcon /></span>
           </button>
 
           {menuOpen && (

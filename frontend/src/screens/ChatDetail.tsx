@@ -1713,6 +1713,7 @@ export function ChatDetail({ chatId, chatName, chatAvatar, onBack }: ChatDetailP
               viewBox="0 0 24 24"
               width="24"
               height="24"
+              aria-hidden="true"
               className="fill-current text-gray-600 dark:text-dark-muted"
             >
               <path d="M12 16.17L4.83 9L3.41 10.41L12 19L20.59 10.41L19.17 9L12 16.17Z" />
@@ -1792,7 +1793,7 @@ export function ChatDetail({ chatId, chatName, chatAvatar, onBack }: ChatDetailP
                     type="button"
                     onClick={() => dismissFailedSend(f.tempId)}
                     aria-label={`Dismiss unsent message: ${f.preview}`}
-                    className="shrink-0 rounded p-1 hover:bg-danger/10"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-danger/10"
                   >
                     <svg
                       viewBox="0 0 16 16"

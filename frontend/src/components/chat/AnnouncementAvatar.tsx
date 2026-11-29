@@ -118,7 +118,7 @@ export function AnnouncementAvatar({
   const container = size === "lg" ? 144 : 40
   const badge = size === "lg" ? 88 : 26
   const group = size === "lg" ? 100 : 28
-  const ring = dark ? "#161717" : "#ffffff"
+  const ring = dark ? "var(--color-dark-tertiary)" : "var(--color-light-bg)"
 
   const communityColor = getAvatarColor(identity.parentJid || identity.communityName, dark)
   const groupColor = getAvatarColor(identity.announcementJid, dark)

@@ -679,7 +679,7 @@ export function MessageItem({
               />
               <button
                 onClick={handleEditSubmit}
-                className="text-xs text-blue-600 dark:text-green font-medium"
+                className="text-xs text-blue-600 dark:text-green-ink font-medium"
               >
                 Save
               </button>
@@ -738,13 +738,13 @@ export function MessageItem({
                 </div>
               )}
               {votedPollKeys.has(message.Info.ID) || htmlContent.includes("poll-mine") ? (
-                <div className="mt-2 w-full rounded-lg border border-green-500/30 bg-green-500/5 px-3 py-1.5 text-sm text-green-600 dark:text-green-400 text-center">
+                <div className="mt-2 w-full rounded-lg border border-green-500/30 bg-green-500/5 px-3 py-1.5 text-sm text-green-ink dark:text-green-400 text-center">
                   Voted ✓
                 </div>
               ) : (
                 <button
                   onClick={() => setPollVoteOpen(true)}
-                  className="mt-2 w-full rounded-lg border border-green bg-green/10 px-3 py-1.5 text-sm font-medium text-green hover:bg-green/20 transition-colors"
+                  className="mt-2 w-full rounded-lg border border-green bg-green/10 px-3 py-1.5 text-sm font-medium text-green-ink hover:bg-green/20 transition-colors"
                 >
                   Vote
                 </button>
@@ -840,7 +840,7 @@ export function MessageItem({
               aria-label="Download document"
               className={`p-2 border border-gray-300 dark:border-gray-600 rounded-full ${FOCUS_RING}`}
             >
-              <DownloadIcon />
+              <span aria-hidden="true"><DownloadIcon /></span>
             </button>
           </div>
           {renderCaption(doc.caption)}
@@ -1094,7 +1094,7 @@ export function MessageItem({
           )}
           {message.forwarded && (
             <div className="text-[10px] flex gap-1 italic items-center opacity-75 mb-1">
-              <ForwardedIcon />
+              <span aria-hidden="true"><ForwardedIcon /></span>
               Forwarded
             </div>
           )}

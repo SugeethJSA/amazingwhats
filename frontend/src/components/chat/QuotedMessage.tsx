@@ -67,7 +67,7 @@ export function QuotedMessage({
     }
   }
 
-  const accentColor = isSelf || !senderColor ? "#21c063" : senderColor
+  const accentColor = isSelf || !senderColor ? "var(--color-green)" : senderColor
 
   return (
     <div
