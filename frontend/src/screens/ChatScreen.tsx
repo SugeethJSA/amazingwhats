@@ -225,10 +225,7 @@ interface NewChatResultRowData {
 }
 
 /** Derive a safe label source from a backend row (defensive until bindings regenerate). */
-function newChatResultSource(row: {
-  source?: string
-  type?: string
-}): NewChatResultSource {
+function newChatResultSource(row: { source?: string; type?: string }): NewChatResultSource {
   if (row.source === "number") return "number"
   if (row.source === "group" || row.type === "group") return "group"
   return "contact"
@@ -491,9 +488,7 @@ const NewChatResultRow = memo(
     // A saved contact's real phone is useful context, but never replaces the
     // honest origin label. Number results already show their number as `name`.
     const detail =
-      row.source === "contact" && row.phno
-        ? `${originLabel} · ${row.phno}`
-        : originLabel
+      row.source === "contact" && row.phno ? `${originLabel} · ${row.phno}` : originLabel
     return (
       <button
         type="button"

@@ -120,7 +120,12 @@ function statusLabel(chat: BackfillChat): string {
 // red terminal failure, neutral settled. No local focus ring — the global
 // :focus-visible baseline is the only focus cue.
 function statusPillClass(chat: BackfillChat): string {
-  if (chat.stalled || chat.status === "waiting" || chat.status === "queued" || chat.status === "timed out") {
+  if (
+    chat.stalled ||
+    chat.status === "waiting" ||
+    chat.status === "queued" ||
+    chat.status === "timed out"
+  ) {
     return "bg-warning/15 text-action-ink dark:text-dark-text"
   }
   switch (chat.status) {
@@ -153,7 +158,14 @@ function matchesFilter(chat: BackfillChat, filter: FilterKey): boolean {
 
 function RefreshIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4 shrink-0">
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      className="h-4 w-4 shrink-0"
+    >
       <path d="M20 11a8 8 0 1 0-2.3 5.7" strokeLinecap="round" />
       <path d="M20 5v6h-6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -162,7 +174,14 @@ function RefreshIcon() {
 
 function CloseIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4 shrink-0">
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      className="h-4 w-4 shrink-0"
+    >
       <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
     </svg>
   )
@@ -221,7 +240,9 @@ export function BackfillWindow() {
       setError(null)
     } catch {
       // Never render a raw binding error: it can contain chat JIDs.
-      setError("Could not load backfill progress from the app. Make sure the app is still running, then press Refresh.")
+      setError(
+        "Could not load backfill progress from the app. Make sure the app is still running, then press Refresh.",
+      )
     } finally {
       setRefreshing(false)
       setLoading(false)
@@ -255,7 +276,9 @@ export function BackfillWindow() {
             ...chat,
             stored: nextStored,
             status: isDone
-              ? e.failed ? ("failed" as ChatStatus) : ("done" as ChatStatus)
+              ? e.failed
+                ? ("failed" as ChatStatus)
+                : ("done" as ChatStatus)
               : ("active" as ChatStatus),
             stalled: false,
             error: undefined,
@@ -341,12 +364,16 @@ export function BackfillWindow() {
 
         {/* One compact, honest status line — never a grid of hero cards. */}
         <p className="mt-3 text-[12px] tabular-nums text-light-muted dark:text-dark-muted">
-          {snapshot.groups} groups · {counts.backfilling} backfilling · {counts.waiting} waiting · {" "}
+          {snapshot.groups} groups · {counts.backfilling} backfilling · {counts.waiting} waiting ·{" "}
           {counts.failed} failed · {counts.stored} messages stored · {counts.stalled} stalled
         </p>
       </header>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-black/[0.06] px-5 py-2.5 dark:border-white/[0.08]" role="group" aria-label="Filter chats by status">
+      <div
+        className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-black/[0.06] px-5 py-2.5 dark:border-white/[0.08]"
+        role="group"
+        aria-label="Filter chats by status"
+      >
         {FILTERS.map(f => {
           const active = filter === f.key
           return (
@@ -362,16 +389,17 @@ export function BackfillWindow() {
               }`}
             >
               {f.label}
-              <span className={active ? "opacity-80" : "opacity-70"}>
-                {counts[f.key]}
-              </span>
+              <span className={active ? "opacity-80" : "opacity-70"}>{counts[f.key]}</span>
             </button>
           )
         })}
       </div>
 
       {error && (
-        <div role="alert" className="shrink-0 border-b border-danger/20 bg-danger-tint px-5 py-2.5 text-[13px] text-danger-ink dark:text-danger-ink">
+        <div
+          role="alert"
+          className="shrink-0 border-b border-danger/20 bg-danger-tint px-5 py-2.5 text-[13px] text-danger-ink dark:text-danger-ink"
+        >
           {error}
         </div>
       )}
@@ -389,19 +417,41 @@ export function BackfillWindow() {
           </div>
         ) : rows.length === 0 ? (
           <div className="mx-auto mt-16 max-w-md text-center">
-            <p className="text-[15px] font-semibold">Nothing in “{FILTERS.find(f => f.key === filter)?.label}”</p>
+            <p className="text-[15px] font-semibold">
+              Nothing in “{FILTERS.find(f => f.key === filter)?.label}”
+            </p>
             <p className="mt-1 text-[13px] text-light-muted dark:text-dark-muted">
               No chats are in this state right now. Choose All to see every row.
             </p>
           </div>
         ) : (
-          <table className="w-full border-collapse text-left text-[13px]" aria-label="Per-chat backfill progress">
+          <table
+            className="w-full border-collapse text-left text-[13px]"
+            aria-label="Per-chat backfill progress"
+          >
             <thead className="sticky top-0 z-10 bg-light-bg dark:bg-dark-bg">
               <tr className="border-b border-black/[0.08] dark:border-white/[0.1]">
-                <th scope="col" className="py-2 pr-3 font-medium text-light-muted dark:text-dark-muted">Chat</th>
-                <th scope="col" className="py-2 pr-3 font-medium text-light-muted dark:text-dark-muted">Status</th>
-                <th scope="col" className="py-2 pr-3 text-right font-medium text-light-muted dark:text-dark-muted">Messages</th>
-                <th scope="col" className="py-2 font-medium text-light-muted dark:text-dark-muted">Detail</th>
+                <th
+                  scope="col"
+                  className="py-2 pr-3 font-medium text-light-muted dark:text-dark-muted"
+                >
+                  Chat
+                </th>
+                <th
+                  scope="col"
+                  className="py-2 pr-3 font-medium text-light-muted dark:text-dark-muted"
+                >
+                  Status
+                </th>
+                <th
+                  scope="col"
+                  className="py-2 pr-3 text-right font-medium text-light-muted dark:text-dark-muted"
+                >
+                  Messages
+                </th>
+                <th scope="col" className="py-2 font-medium text-light-muted dark:text-dark-muted">
+                  Detail
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -445,14 +495,23 @@ type FragmentRowProps = {
   onToggle: () => void
 }
 
-function FragmentRow({ chat, isExpanded, detailId, isBackfilling, summary, onToggle }: FragmentRowProps) {
+function FragmentRow({
+  chat,
+  isExpanded,
+  detailId,
+  isBackfilling,
+  summary,
+  onToggle,
+}: FragmentRowProps) {
   return (
     <>
       <tr className="border-b border-black/[0.04] align-middle dark:border-white/[0.06]">
         <td className="py-2 pr-3">
           <div className="flex min-w-0 items-baseline gap-2">
             <span className="max-w-[22rem] truncate font-medium">{chat.name || chat.jid}</span>
-            <span className="max-w-[20rem] truncate text-[11px] text-light-muted dark:text-dark-muted">{chat.jid}</span>
+            <span className="max-w-[20rem] truncate text-[11px] text-light-muted dark:text-dark-muted">
+              {chat.jid}
+            </span>
           </div>
           {/* A 2px state line marks a genuinely in-flight row. It carries no
               numeric percentage: stored counts come only from real events. */}
@@ -486,12 +545,14 @@ function FragmentRow({ chat, isExpanded, detailId, isBackfilling, summary, onTog
         <tr className="border-b border-black/[0.04] dark:border-white/[0.06]">
           <td colSpan={4} id={detailId} className="bg-black/[0.02] px-3 py-2 dark:bg-white/[0.03]">
             {chat.error && (
-              <p className="text-[12px] leading-relaxed text-danger-ink dark:text-danger-ink">{chat.error}</p>
+              <p className="text-[12px] leading-relaxed text-danger-ink dark:text-danger-ink">
+                {chat.error}
+              </p>
             )}
             {chat.stalled && (
               <p className="text-[12px] leading-relaxed text-action-ink dark:text-dark-text">
-                This chat has not reported new messages for a while. The session is still active; it is
-                left untouched.
+                This chat has not reported new messages for a while. The session is still active; it
+                is left untouched.
               </p>
             )}
             {chat.sessionID && (
@@ -513,14 +574,26 @@ function FragmentRow({ chat, isExpanded, detailId, isBackfilling, summary, onTog
 
 function SkeletonRows() {
   return (
-    <table className="w-full border-collapse text-left text-[13px]" aria-label="Loading backfill progress" aria-busy="true">
+    <table
+      className="w-full border-collapse text-left text-[13px]"
+      aria-label="Loading backfill progress"
+      aria-busy="true"
+    >
       <tbody>
         {Array.from({ length: 6 }, (_, i) => (
           <tr key={i} className="border-b border-black/[0.04] dark:border-white/[0.06]">
-            <td className="py-3 pr-3"><div className="skeleton h-3 w-40 rounded" /></td>
-            <td className="py-3 pr-3"><div className="skeleton h-3 w-20 rounded-full" /></td>
-            <td className="py-3 pr-3"><div className="skeleton ml-auto h-3 w-8 rounded" /></td>
-            <td className="py-3"><div className="skeleton h-3 w-32 rounded" /></td>
+            <td className="py-3 pr-3">
+              <div className="skeleton h-3 w-40 rounded" />
+            </td>
+            <td className="py-3 pr-3">
+              <div className="skeleton h-3 w-20 rounded-full" />
+            </td>
+            <td className="py-3 pr-3">
+              <div className="skeleton ml-auto h-3 w-8 rounded" />
+            </td>
+            <td className="py-3">
+              <div className="skeleton h-3 w-32 rounded" />
+            </td>
           </tr>
         ))}
       </tbody>

@@ -992,7 +992,11 @@ export function ChatInfo({
                       )}
                     </button>
                   ) : announcement ? (
-                    <AnnouncementAvatar identity={announcement} groupAvatar={chatAvatar} size="lg" />
+                    <AnnouncementAvatar
+                      identity={announcement}
+                      groupAvatar={chatAvatar}
+                      size="lg"
+                    />
                   ) : (
                     <UserAvatar />
                   )}

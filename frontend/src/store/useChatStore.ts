@@ -23,7 +23,12 @@ const EXTERNAL_JID_RE = /^[A-Za-z0-9._@-]+@[A-Za-z0-9.-]+$/
 
 function externalChatName(name: string, jid: string): string {
   const clean =
-    typeof name === "string" ? name.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 120) : ""
+    typeof name === "string"
+      ? name
+          .replace(/[\u0000-\u001f\u007f]/g, "")
+          .trim()
+          .slice(0, 120)
+      : ""
   return clean || jid.split("@")[0] || jid
 }
 
