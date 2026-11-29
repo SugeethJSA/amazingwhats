@@ -256,9 +256,9 @@ export function LogFeed({ onBack }: { onBack: () => void }) {
             role="alert"
             className="mt-2 rounded-lg border border-[var(--color-danger)] bg-[var(--color-danger-tint)] p-2 text-xs text-[var(--color-danger-ink)] dark:text-[var(--color-danger-soft)]"
           >
-            Could not read the app log: {error}. Enable &quot;Enable app log file&quot; in
-            Settings &gt; General &gt; Startup and session and restart the app, or start the app
-            with tools/app-with-logs.ps1.
+            Could not read the app log: {error}. Enable &quot;Enable app log file&quot; in Settings
+            &gt; General &gt; Startup and session and restart the app, or start the app with
+            tools/app-with-logs.ps1.
           </p>
         )}
 
