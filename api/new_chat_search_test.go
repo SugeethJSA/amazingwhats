@@ -100,7 +100,7 @@ func TestSearchNewChatsMergesFiltersAndDedupes(t *testing.T) {
 				Phno:      "+91 90000 00001",
 				AvatarURL: "data:image/png;base64,REAL",
 			},
-			{JID: "919000000002@s.whatsapp.net", FullName: "Grace Hopper"}, // no "ada" match
+			{JID: "919000000002@s.whatsapp.net", FullName: "Grace Hopper"},  // no "ada" match
 			{JID: "919000000001@s.whatsapp.net", FullName: "Ada Duplicate"}, // duplicate JID
 		},
 		groups: []*types.GroupInfo{
