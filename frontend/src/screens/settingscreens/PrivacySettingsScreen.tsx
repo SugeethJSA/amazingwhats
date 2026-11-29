@@ -418,6 +418,7 @@ const PrivacySettingsScreen = () => {
                       options={s.options}
                       onChange={v => handleChange(s.key, v)}
                       disabled={busy === s.key}
+                      ariaLabel={s.label}
                     />
                   }
                 />
