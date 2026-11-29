@@ -30,13 +30,7 @@ import {
 import * as api from "../../bindings/github.com/lugvitc/amazingwhats/api/models.js"
 import { EventsOn } from "../lib/wailsRuntime"
 import { ChatDetail } from "./ChatDetail"
-import {
-  useChatStore,
-  useChatById,
-  useArchivedCount,
-  useUIStore,
-  useMessageStore,
-} from "../store"
+import { useChatStore, useChatById, useArchivedCount, useUIStore, useMessageStore } from "../store"
 import { registerShortcut } from "../lib/shortcuts"
 import { useSelfAvatarStore } from "../store/useSelfAvatarStore"
 import { useChatMuted, useMuteStore } from "../store/useMuteStore"
@@ -598,13 +592,11 @@ function runChatListPreviewJob<T>(job: () => Promise<T>): Promise<T> {
       } catch (error) {
         jobPromise = Promise.reject(error)
       }
-      jobPromise
-        .then(resolve, reject)
-        .finally(() => {
-          chatListPreviewActive--
-          const next = chatListPreviewQueue.shift()
-          if (next) next()
-        })
+      jobPromise.then(resolve, reject).finally(() => {
+        chatListPreviewActive--
+        const next = chatListPreviewQueue.shift()
+        if (next) next()
+      })
     }
     if (chatListPreviewActive < 2) start()
     else chatListPreviewQueue.push(start)
@@ -692,7 +684,8 @@ function useChatListLinkPreview(
     const messages = s.messages[chatId]
     return messages && messages.length ? messages[messages.length - 1] : undefined
   })
-  const hasReliableLatest = !!lastMessage && matchesRowTimestamp(lastMessage.Info.Timestamp, timestamp)
+  const hasReliableLatest =
+    !!lastMessage && matchesRowTimestamp(lastMessage.Info.Timestamp, timestamp)
   const storedPreview = hasReliableLatest ? lastMessage?.link_preview : null
   const storeLabel = storedPreview ? linkPreviewLabel(storedPreview.url, storedPreview.title) : null
 
@@ -881,7 +874,10 @@ const ChatListItemContent = memo(
                 {chatListPreview ? (
                   // React text rendering escapes the backend title; no HTML is
                   // injected for preview data.
-                  <span className="inline-block max-w-full truncate align-baseline" title={chatListPreview}>
+                  <span
+                    className="inline-block max-w-full truncate align-baseline"
+                    title={chatListPreview}
+                  >
                     {chatListPreview}
                   </span>
                 ) : (
@@ -1459,8 +1455,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
   // flows keep their existing behaviour and no control becomes dead.
   const chatsById = useChatStore(state => state.chatsById)
   const dark = useAppSettingsStore(s => s.theme === "dark")
-  const newChatSearchEnabled =
-    view === "chats" && !showArchived && !showSearch && !multiSelectMode
+  const newChatSearchEnabled = view === "chats" && !showArchived && !showSearch && !multiSelectMode
   const { results: newChatResults, searching: newChatSearching } = useNewChatSearch(
     searchTerm,
     newChatSearchEnabled,
@@ -3181,8 +3176,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
         <div className="h-full w-full min-w-0">
           {selectedChatId ||
           selectedCommunity ||
-          (view === "health" &&
-            (selectedAlertId !== null || healthDetailMode === "logs"))
+          (view === "health" && (selectedAlertId !== null || healthDetailMode === "logs"))
             ? detailPane
             : listPane}
         </div>

@@ -256,8 +256,8 @@ export function LogFeed({ onBack }: { onBack: () => void }) {
             role="alert"
             className="mt-2 rounded-lg border border-[var(--color-danger)] bg-[var(--color-danger-tint)] p-2 text-xs text-[var(--color-danger-ink)] dark:text-[var(--color-danger-soft)]"
           >
-            Could not read the app log: {error}. Start the app with tools/app-with-logs.ps1 to enable
-            logging.
+            Could not read the app log: {error}. Start the app with tools/app-with-logs.ps1 to
+            enable logging.
           </p>
         )}
 
@@ -280,7 +280,10 @@ export function LogFeed({ onBack }: { onBack: () => void }) {
                 const detailId = `app-log-card-detail-${index}`
                 const text = showRaw ? line.raw : line.message || line.raw
                 return (
-                  <div key={`${index}-${line.raw}`} className={`rounded-xl border p-3 ${TONE_ROW[tone]}`}>
+                  <div
+                    key={`${index}-${line.raw}`}
+                    className={`rounded-xl border p-3 ${TONE_ROW[tone]}`}
+                  >
                     <button
                       type="button"
                       id={toggleId}
@@ -300,7 +303,10 @@ export function LogFeed({ onBack }: { onBack: () => void }) {
                           {line.level || "(not recorded)"}
                           <span className="sr-only">{isAlert ? " (alert)" : " (info)"}</span>
                         </span>
-                        <span className="ml-auto text-[11px] text-light-muted dark:text-dark-muted" aria-hidden="true">
+                        <span
+                          className="ml-auto text-[11px] text-light-muted dark:text-dark-muted"
+                          aria-hidden="true"
+                        >
                           {expanded ? "▾" : "▸"}
                         </span>
                       </span>
@@ -324,13 +330,22 @@ export function LogFeed({ onBack }: { onBack: () => void }) {
                 </caption>
                 <thead>
                   <tr className="border-b border-light-border dark:border-dark-border">
-                    <th scope="col" className="w-32 px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-light-muted dark:text-dark-muted">
+                    <th
+                      scope="col"
+                      className="w-32 px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-light-muted dark:text-dark-muted"
+                    >
                       Time
                     </th>
-                    <th scope="col" className="w-24 px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-light-muted dark:text-dark-muted">
+                    <th
+                      scope="col"
+                      className="w-24 px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-light-muted dark:text-dark-muted"
+                    >
                       Level
                     </th>
-                    <th scope="col" className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-light-muted dark:text-dark-muted">
+                    <th
+                      scope="col"
+                      className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-light-muted dark:text-dark-muted"
+                    >
                       Message
                     </th>
                   </tr>
@@ -361,7 +376,10 @@ export function LogFeed({ onBack }: { onBack: () => void }) {
                               }}
                               className="flex items-center gap-1 text-left"
                             >
-                              <span className="text-[11px] text-light-muted dark:text-dark-muted" aria-hidden="true">
+                              <span
+                                className="text-[11px] text-light-muted dark:text-dark-muted"
+                                aria-hidden="true"
+                              >
                                 {expanded ? "▾" : "▸"}
                               </span>
                               <span className="font-mono text-[10px] text-light-muted dark:text-dark-muted">

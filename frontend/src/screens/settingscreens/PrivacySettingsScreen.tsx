@@ -451,7 +451,7 @@ const PrivacySettingsScreen = () => {
   const defenseOn = defenseValue === "on_standard"
   const defenseToggleDisabled = defenseBusy || loading
   const defenseHint = defenseKnown
-    ? "These two protections share ONE WhatsApp account setting called \"Defense\". Changing either switch changes the same setting for both — they are not independent."
+    ? 'These two protections share ONE WhatsApp account setting called "Defense". Changing either switch changes the same setting for both — they are not independent.'
     : loading
       ? "Reading the current Defense setting from your account…"
       : "No explicit Defense value was reported; showing as off. Switching on writes on_standard to your account."
@@ -472,8 +472,7 @@ const PrivacySettingsScreen = () => {
       const confirmed = await GetPrivacySettings()
       setValues(prev => ({ ...prev, defense: confirmed.defense }))
       const confirmedOn = confirmed.defense === "on_standard"
-      const confirmedKnown =
-        confirmed.defense === "on_standard" || confirmed.defense === "off"
+      const confirmedKnown = confirmed.defense === "on_standard" || confirmed.defense === "off"
       setDefenseStatus(
         confirmedKnown
           ? {

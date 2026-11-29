@@ -394,7 +394,10 @@ export function HealthPanel() {
                 Read-only · opens in the details pane
               </span>
             </span>
-            <span className="shrink-0 text-[11px] text-light-muted dark:text-dark-muted" aria-hidden="true">
+            <span
+              className="shrink-0 text-[11px] text-light-muted dark:text-dark-muted"
+              aria-hidden="true"
+            >
               →
             </span>
           </button>

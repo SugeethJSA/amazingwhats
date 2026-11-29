@@ -235,11 +235,7 @@ export const useUIStore = create<UIStore>(set => ({
       // Clearing it only exits alert mode — never a log view opened from the
       // list (which may still have a stale alert id worth restoring on Back).
       healthDetailMode:
-        id !== null
-          ? "alert"
-          : state.healthDetailMode === "alert"
-            ? null
-            : state.healthDetailMode,
+        id !== null ? "alert" : state.healthDetailMode === "alert" ? null : state.healthDetailMode,
       selectedLogId: id !== null ? null : state.selectedLogId,
     })),
   setHealthDetailMode: healthDetailMode =>
