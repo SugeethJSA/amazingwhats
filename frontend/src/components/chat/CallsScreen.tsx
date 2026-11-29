@@ -9,6 +9,7 @@ import { EventsOn } from "../../lib/wailsRuntime"
 import { formatDateSeparator } from "../../lib/utils"
 import { useUIStore } from "../../store/useUIStore"
 import { useContactStore } from "../../store/useContactStore"
+import { useChatStore } from "../../store/useChatStore"
 
 /**
  * Mirror of the generated `store.CallLogEntry` shape. The binding module is
@@ -27,6 +28,8 @@ interface CallLogEntry {
   duration_secs: number
   /** "history" | "appstate" | "local" */
   source: string
+  /** Real contact display name resolved by the backend; "" when unknown. */
+  name?: string
 }
 
 const FOCUS_RING =
@@ -175,7 +178,11 @@ function CallRow({
   const isGroup = !!groupJid
   const localPart =
     safeText(entry.group_jid).split("@")[0] || safeText(entry.peer_jid).split("@")[0]
-  const fallbackName = localPart || "Unknown"
+  // The backend canonicalized the JID (LID -> PN) and resolved the real
+  // contact name. Prefer that; then ask the contact store with the same
+  // canonical JID; the last resort is the JID's own local part.
+  const backendName = safeText(entry.name)
+  const fallbackName = backendName || localPart || "Unknown"
 
   const [name, setName] = useState(fallbackName)
   const [avatar, setAvatar] = useState<string | null>(null)
@@ -191,14 +198,19 @@ function CallRow({
         live = false
       }
 
-    void useContactStore
-      .getState()
-      .getContactName(jid)
-      .then(resolved => {
-        if (live && resolved) setName(safeText(resolved) || fallbackName)
-      })
-      .catch(() => {})
+    if (!backendName) {
+      void useContactStore
+        .getState()
+        .getContactName(jid)
+        .then(resolved => {
+          const real = safeText(resolved)
+          if (live && real) setName(real)
+        })
+        .catch(() => {})
+    }
 
+    // The cached avatar is keyed by the canonical JID, so this is the real
+    // contact/group avatar rather than a generated placeholder.
     void GetCachedAvatar(jid, false)
       .then(url => {
         if (live) setAvatar(url || null)
@@ -210,7 +222,7 @@ function CallRow({
     return () => {
       live = false
     }
-  }, [jid, fallbackName])
+  }, [jid, fallbackName, backendName])
 
   const handleCallBack = () => {
     if (!jid) return
@@ -226,7 +238,25 @@ function CallRow({
 
   const handleOpenChat = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation()
-    if (jid) onOpenChat(jid)
+    if (!jid) return
+    onOpenChat(jid)
+    // Unify the call entry with its conversation: seed a durable chat row
+    // (keyed by the canonical JID) using the name actually shown here. If the
+    // chat already exists the store only selects it, so no duplicate row is
+    // created. No messages/history are fabricated; ChatDetail loads the real
+    // ones after selection.
+    void (async () => {
+      let resolvedName = name
+      if (!backendName) {
+        try {
+          const contactName = safeText(await useContactStore.getState().getContactName(jid))
+          if (contactName) resolvedName = contactName
+        } catch {
+          // Keep the name already displayed.
+        }
+      }
+      useChatStore.getState().openChatFromExternal(jid, resolvedName, avatar ?? undefined)
+    })()
   }
 
   const rawResult = safeText(entry.result)
@@ -374,7 +404,10 @@ export function CallsScreen({ onOpenChat }: { onOpenChat: (jid: string) => void 
       const peer = safeText(entry.peer_jid).toLowerCase()
       const group = safeText(entry.group_jid).toLowerCase()
       const result = safeText(entry.result).toLowerCase()
-      return peer.includes(term) || group.includes(term) || result.includes(term)
+      const name = safeText(entry.name).toLowerCase()
+      return (
+        peer.includes(term) || group.includes(term) || result.includes(term) || name.includes(term)
+      )
     })
   }, [entries, query])
 

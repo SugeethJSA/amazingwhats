@@ -15,6 +15,19 @@ function compareChatItems(a: ChatItem, b: ChatItem): number {
 }
 
 /**
+ * Callers outside the chat list (call rows, notifications, group joins) are
+ * untrusted. Keep ids JID-shaped and display names bounded; an absent real name
+ * falls back to the JID's local part, never to invented text.
+ */
+const EXTERNAL_JID_RE = /^[A-Za-z0-9._@-]+@[A-Za-z0-9.-]+$/
+
+function externalChatName(name: string, jid: string): string {
+  const clean =
+    typeof name === "string" ? name.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 120) : ""
+  return clean || jid.split("@")[0] || jid
+}
+
+/**
  * Upper-bound insertion point: before the first item that sorts strictly after
  * `item`, so equal-timestamp chats keep their prior relative order.
  */
@@ -44,6 +57,7 @@ interface ChatStore {
   // Actions
   setChats: (chats: ChatItem[]) => void
   selectChat: (chat: ChatItem | null) => void
+  openChatFromExternal: (jid: string, name: string, avatar?: string) => void
   setSearchTerm: (term: string) => void
   updateChatLastMessage: (
     chatId: string,
@@ -97,6 +111,56 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       selectedChatName: chat?.name || "",
       selectedChatAvatar: chat?.avatar,
       selectedChatSender: chat?.sender,
+    }),
+
+  // Open a conversation referenced from outside the chat list (e.g. a call
+  // row). selectChat alone only changes the selection, so the call and its
+  // chat stayed as two separate entries. This upserts a real ChatItem keyed by
+  // JID into chatsById/chatIds, then selects it. An existing chat is filled in
+  // only where data was missing, never duplicated or replaced with a weaker
+  // name/avatar. No messages or history are invented here: ChatDetail loads
+  // the real ones when the chat is selected.
+  openChatFromExternal: (jid, name, avatar) =>
+    set(state => {
+      const id = typeof jid === "string" ? jid.trim() : ""
+      if (!id || id.length > 256 || !EXTERNAL_JID_RE.test(id)) return state
+
+      const existing = state.chatsById.get(id)
+      const chat: ChatItem = existing
+        ? {
+            ...existing,
+            name: existing.name || externalChatName(name, id),
+            avatar: existing.avatar || avatar,
+          }
+        : {
+            id,
+            name: externalChatName(name, id),
+            subtitle: "",
+            type: id.endsWith("@g.us") ? "group" : "contact",
+            avatar,
+            timestamp: 0,
+          }
+
+      const newChatsById = new Map(state.chatsById)
+      newChatsById.set(id, chat)
+
+      // Only pinned/timestamp affect order. Both are unchanged for an existing
+      // chat, so its position stays valid; a new chat is spliced in using the
+      // same comparator sortChatItems uses.
+      let newChatIds = state.chatIds
+      if (!existing) {
+        newChatIds = state.chatIds.slice()
+        newChatIds.splice(findInsertIndex(newChatIds, chat, newChatsById), 0, id)
+      }
+
+      return {
+        chatsById: newChatsById,
+        chatIds: newChatIds,
+        selectedChatId: id,
+        selectedChatName: chat.name,
+        selectedChatAvatar: chat.avatar,
+        selectedChatSender: chat.sender,
+      }
     }),
 
   setSearchTerm: term => set({ searchTerm: term }),
