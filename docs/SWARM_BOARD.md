@@ -33,3 +33,5 @@ Gate results are appended by the mother after each worker report.
 **[14 | 2026-11-29] DONE_VERIFIED -> mother - swarm (residual audits #69-#75: motion, video, labels, tests, continuous backfill, health log feed; gate_AUDIT2R GREEN).**
 
 **[15 | 2026-11-29] DONE_VERIFIED -> mother - swarm (privacy defense/link previews, all-groups backfill, new-chat search, log table in right pane: gate_PRIVACY GREEN).**
+
+**[16 | 2026-11-29] DONE_VERIFIED -> mother - swarm (D-NOACTIVENOTIF-001, D-BACKFILLWINDOW-001: gate_BACKFILLWINR GREEN).**

@@ -51,6 +51,8 @@ Source of truth for the current WhatsApp-Windows parity swarm. A row is only `FI
 | D-LINKPREVIEWLIST-001 | Chat-list preview rows show real link preview metadata (title/site) for messages whose last content is a link. | `frontend/src/screens/ChatScreen.tsx`, `frontend/src/store/types.ts` (read-only if possible) | FIXED (gate_PRIVACY GREEN) |
 | D-BACKFILLALL-001 | One-shot Settings action enumerates joined groups from WhatsApp servers and runs per-chat phone backfills in parallel, without destroying the DB, with honest progress. | new `api/backfill_all.go`, new `api/backfill_all_test.go`, `frontend/src/screens/settingscreens/AdvancedScreen.tsx` | FIXED (gate_PRIVACY GREEN) |
 | D-SEARCHNEWCHAT-001 | Chat-list search shows real contacts/groups not yet in the chat list; clicking one starts a chat in the conversation pane. | `frontend/src/screens/ChatScreen.tsx`, `api/search.go` (or new `api/new_chat_search.go`), new tests | FIXED (gate_PRIVACY GREEN) |
+| D-NOACTIVENOTIF-001 | Suppress all OS notifications (messages, calls, status reactions, downloads, errors) while the app window is focused/active. | `internal/notify/notify.go`, `api/api.go`, `api/calls.go`, `api/status.go`, `api/media.go`, `api/notifications.go` | FIXED (gate_BACKFILLWINR GREEN) |
+| D-BACKFILLWINDOW-001 | Dedicated live progress window for all-groups backfill: per-chat rows with real stored-message counts, live updates, and stall alerts per group. | `api/backfill_all.go`, `api/backfill_all_test.go`, `cmd/run.go`, new `frontend/src/components/BackfillWindow.tsx`, `frontend/src/main.tsx` (routing only), `frontend/src/screens/settingscreens/AdvancedScreen.tsx` | FIXED (gate_BACKFILLWINR GREEN) |
 
 ## HyperMeow source verification (pinned `v0.0.0-20261121205317-6e3f26d9b53f`)
 
