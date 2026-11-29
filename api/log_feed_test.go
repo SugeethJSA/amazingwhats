@@ -116,9 +116,50 @@ func TestReadAppLogLinesTailAndOrder(t *testing.T) {
 		t.Fatalf("got %d lines, want 10", len(lines))
 	}
 	for i := range 10 {
-		expected := fmt.Sprintf("line-%03d", 240+i)
+		expected := fmt.Sprintf("line-%03d", 249-i)
 		if lines[i].Raw != expected || lines[i].Message != expected {
 			t.Errorf("line %d = (%q, %q), want %q", i, lines[i].Raw, lines[i].Message, expected)
+		}
+	}
+}
+
+// Ordering must be strict newest-first even when some lines carry no parseable
+// timestamp: file order is the only trustworthy chronology for an append-only
+// log. This also proves no selected line is lost or duplicated by the reversal.
+func TestReadAppLogLinesNewestFirstWithMixedParseableLines(t *testing.T) {
+	fileLines := []string{
+		`2026/11/27 22:54:52 first parsed`,
+		`a plain line with no time`,
+		`time=2026-11-27T22:54:53Z level=INFO msg="third parsed"`,
+		`[WARN] fourth line without a timestamp`,
+		`2026/11/27 22:54:55 fifth parsed`,
+	}
+	var b strings.Builder
+	for _, line := range fileLines {
+		b.WriteString(line)
+		b.WriteByte('\n')
+	}
+	path := writeTestAppLog(t, b.String())
+
+	lines, err := readAppLogLines(path, len(fileLines))
+	if err != nil {
+		t.Fatalf("readAppLogLines: %v", err)
+	}
+	if len(lines) != len(fileLines) {
+		t.Fatalf("got %d lines, want %d: %#v", len(lines), len(fileLines), lines)
+	}
+
+	seen := make(map[string]int, len(fileLines))
+	for i, line := range lines {
+		want := fileLines[len(fileLines)-1-i]
+		if line.Raw != want {
+			t.Errorf("line %d Raw = %q, want newest-first %q", i, line.Raw, want)
+		}
+		seen[line.Raw]++
+	}
+	for _, want := range fileLines {
+		if seen[want] != 1 {
+			t.Errorf("line %q appeared %d times, want exactly once", want, seen[want])
 		}
 	}
 }
@@ -142,7 +183,7 @@ func TestReadAppLogLinesBoundedRead(t *testing.T) {
 	if len(lines) != 200 {
 		t.Fatalf("got %d lines, want 200", len(lines))
 	}
-	if lines[0].Raw != "tail-000" || lines[len(lines)-1].Raw != "tail-199" {
+	if lines[0].Raw != "tail-199" || lines[len(lines)-1].Raw != "tail-000" {
 		t.Fatalf("unexpected tail window: first=%q last=%q", lines[0].Raw, lines[len(lines)-1].Raw)
 	}
 	for i, line := range lines {
@@ -178,7 +219,7 @@ func TestReadAppLogLinesCRLFAndNoTrailingNewline(t *testing.T) {
 	if err != nil {
 		t.Fatalf("readAppLogLines: %v", err)
 	}
-	want := []string{"first", "second", "third"}
+	want := []string{"third", "second", "first"}
 	if len(lines) != len(want) {
 		t.Fatalf("got %d lines, want %d: %#v", len(lines), len(want), lines)
 	}

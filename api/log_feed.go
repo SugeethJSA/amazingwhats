@@ -54,7 +54,7 @@ func appLogFilePath() string {
 }
 
 // GetAppLogLines returns the last `limit` lines of the app's own log file,
-// oldest first (newest last). limit is clamped to [1, maxAppLogLineLimit];
+// newest first (oldest last). limit is clamped to [1, maxAppLogLineLimit];
 // a non-positive value uses the default of 200.
 //
 // A missing or unreadable file returns an empty slice and the real error so
@@ -66,8 +66,11 @@ func (a *Api) GetAppLogLines(limit int) ([]AppLogLine, error) {
 
 // readAppLogLines tail-reads at most maxAppLogReadBytes from the end of path,
 // drops an incomplete leading line caused by seeking into the middle of one,
-// and parses each complete line. It is a pure file operation (no receiver
-// state, no network) so it can be tested offline with a temp file.
+// and parses each complete line. The selected tail window is returned in
+// reverse file order (newest first): for an append-only log, file order is the
+// true chronological order, so no timestamp parsing is needed to sort it.
+// It is a pure file operation (no receiver state, no network) so it can be
+// tested offline with a temp file.
 func readAppLogLines(path string, limit int) ([]AppLogLine, error) {
 	limit = clampAppLogLimit(limit)
 
@@ -136,9 +139,12 @@ func readAppLogLines(path string, limit int) ([]AppLogLine, error) {
 		lines = lines[len(lines)-limit:]
 	}
 
+	// Reverse the selected window so the newest line is first. File order is
+	// the true chronological order for an append-only log; every selected line
+	// is kept exactly once, including lines with no parseable timestamp.
 	out := make([]AppLogLine, 0, len(lines))
-	for _, line := range lines {
-		out = append(out, parseAppLogLine(line))
+	for i := len(lines) - 1; i >= 0; i-- {
+		out = append(out, parseAppLogLine(lines[i]))
 	}
 	return out, nil
 }

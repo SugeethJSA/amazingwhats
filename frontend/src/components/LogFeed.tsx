@@ -243,7 +243,7 @@ export function LogFeed({ onBack }: { onBack: () => void }) {
       >
         {loading
           ? "Loading app log…"
-          : `Showing ${lines.length} of up to ${limit} most recent lines, oldest first${
+          : `Showing ${lines.length} of up to ${limit} most recent lines, newest first${
               alertCount > 0
                 ? ` · ${alertCount} warning/error line${alertCount === 1 ? "" : "s"}`
                 : ""
@@ -326,7 +326,7 @@ export function LogFeed({ onBack }: { onBack: () => void }) {
             <div className="mt-2 overflow-x-auto">
               <table className="w-full table-fixed border-collapse text-left">
                 <caption className="sr-only">
-                  Application debug log, oldest first. Select a row to expand its details.
+                  Application debug log, newest first. Select a row to expand its details.
                 </caption>
                 <thead>
                   <tr className="border-b border-light-border dark:border-dark-border">
