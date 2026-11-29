@@ -205,7 +205,7 @@ func (a *Api) BackfillAllGroups() (BackfillAllResult, error) {
 				// pending stays non-nil only while every attempt was retryable,
 				// so a chat is counted exactly once at the end.
 				var pending error
-				retryLoop:
+			retryLoop:
 				for attempt := 0; attempt <= backfillAllMaxRetries; attempt++ {
 					err := backfillAllRequest(a, jid, backfillAllPageSize)
 					switch {

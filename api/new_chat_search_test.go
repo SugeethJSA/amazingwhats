@@ -64,7 +64,7 @@ func newChatTestGroup(jid, name string) *types.GroupInfo {
 		panic(err)
 	}
 	return &types.GroupInfo{
-		JID:      parsed,
+		JID:       parsed,
 		GroupName: types.GroupName{Name: name},
 	}
 }
@@ -78,15 +78,15 @@ func TestSearchNewChatsMergesFiltersAndDedupes(t *testing.T) {
 				Phno:      "+91 90000 00001",
 				AvatarURL: "data:image/png;base64,REAL",
 			},
-			{JID: "919000000002@s.whatsapp.net", FullName: "Grace Hopper"}, // no "ada" match
+			{JID: "919000000002@s.whatsapp.net", FullName: "Grace Hopper"},  // no "ada" match
 			{JID: "919000000001@s.whatsapp.net", FullName: "Ada Duplicate"}, // duplicate JID
 		},
 		groups: []*types.GroupInfo{
-			newChatTestGroup("120363000001@g.us", "Ada Project"),          // subject match
-			newChatTestGroup("120363000002@g.us", "Book Club"),            // no match
-			newChatTestGroup("120363000003@s.whatsapp.net", "Ada Fake"),   // wrong server
-			newChatTestGroup("", "Ada Empty"),                             // empty JID
-			newChatTestGroup("120363000001@g.us", "Ada Project Again"),    // duplicate JID
+			newChatTestGroup("120363000001@g.us", "Ada Project"),        // subject match
+			newChatTestGroup("120363000002@g.us", "Book Club"),          // no match
+			newChatTestGroup("120363000003@s.whatsapp.net", "Ada Fake"), // wrong server
+			newChatTestGroup("", "Ada Empty"),                           // empty JID
+			newChatTestGroup("120363000001@g.us", "Ada Project Again"),  // duplicate JID
 		},
 	}
 	installNewChatSearchFakes(t, env)
