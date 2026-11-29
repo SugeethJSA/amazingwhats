@@ -23,8 +23,15 @@ const FONT_OPTIONS = [
 ]
 
 const GeneralSettingsScreen = () => {
-  const { startAtLogin, runInBackground, minimizeToTray, language, fontSize, updateSetting } =
-    useAppSettingsStore()
+  const {
+    startAtLogin,
+    runInBackground,
+    minimizeToTray,
+    autoLogging,
+    language,
+    fontSize,
+    updateSetting,
+  } = useAppSettingsStore()
 
   return (
     <div className="flex flex-col gap-6">
@@ -47,6 +54,13 @@ const GeneralSettingsScreen = () => {
             description="Keep amazingwhats running after closing the application window"
             enabled={minimizeToTray}
             onToggle={() => updateSetting("minimizeToTray", !minimizeToTray)}
+          />
+          <SwitchRow
+            title="Enable app log file"
+            description="Write a fresh real debug log each start for Health > App log"
+            hint="Takes effect after restarting the app."
+            enabled={autoLogging}
+            onToggle={() => updateSetting("autoLogging", !autoLogging)}
           />
         </RowList>
       </SettingsSection>

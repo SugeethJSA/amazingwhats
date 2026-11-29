@@ -4,10 +4,11 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/lugvitc/amazingwhats/internal/applog"
 )
 
 // D-HEALTHLOG-001: let the Health screen show the app's OWN existing debug log
@@ -21,6 +22,8 @@ const (
 	// appLogFileName and appLogFileEnvVar match tools/app-run.ps1 exactly:
 	// $log = Join-Path $env:TEMP 'amazingwhats-app.log'
 	// $env:AMAZINGWHATS_LOG_FILE = $log
+	// The default path now comes from applog.DefaultPath() below; this name is
+	// retained for the reader tests and as the documented file name.
 	appLogFileName   = "amazingwhats-app.log"
 	appLogFileEnvVar = "AMAZINGWHATS_LOG_FILE"
 
@@ -43,14 +46,15 @@ type AppLogLine struct {
 	Message string `json:"message"`
 }
 
-// appLogFilePath resolves the same destination main.go writes to. The env var
-// is the authoritative path when the app was launched by app-run.ps1; the
-// %TEMP% fallback is the documented default for a manually launched build.
+// appLogFilePath resolves the same destination main.go writes to: an explicit
+// AMAZINGWHATS_LOG_FILE (set by app-run.ps1) wins; otherwise the default
+// path from applog.DefaultPath(), the very same helper main.go uses for the
+// opt-in "Enable app log file" setting. Writer and reader cannot drift.
 func appLogFilePath() string {
 	if path := strings.TrimSpace(os.Getenv(appLogFileEnvVar)); path != "" {
 		return path
 	}
-	return filepath.Join(os.TempDir(), appLogFileName)
+	return applog.DefaultPath()
 }
 
 // GetAppLogLines returns the last `limit` lines of the app's own log file,

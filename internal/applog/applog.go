@@ -1,9 +1,11 @@
 // Package applog owns the app's own log-file destination. It is deliberately
-// small, dependency-free, and offline-testable: it opens a fresh file for one
-// app session and stamps that file with one real session-start header.
+// small, free of external dependencies, and offline-testable: it opens a fresh
+// file for one app session and stamps that file with one real session-start
+// header, and resolves the startup destination without touching any store.
 package applog
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -11,6 +13,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/lugvitc/amazingwhats/internal/misc"
 )
 
 const (
@@ -52,4 +56,41 @@ func OpenSession(path string) (*os.File, error) {
 		return nil, fmt.Errorf("applog: write session header: short write (%d of %d bytes)", n, len(header))
 	}
 	return f, nil
+}
+
+const (
+	settingsFileName = "app_settings.json"
+	autoLoggingKey   = "autoLogging"
+)
+
+// DefaultPath is the destination used when file logging is enabled by the
+// setting rather than forced by the AMAZINGWHATS_LOG_FILE environment variable.
+// api/log_feed.go resolves its reader path through this same helper, so the
+// writer and the reader cannot drift apart.
+func DefaultPath() string {
+	return filepath.Join(os.TempDir(), "amazingwhats-app.log")
+}
+
+// AutoLoggingEnabled reports whether the user opted into a per-session log
+// file in Settings > General > Startup and session ("Enable app log file").
+//
+// It reads the persisted app_settings.json directly and deliberately does NOT
+// initialise the settings store: main() runs before LoadSettings is called
+// (cmd/run.go and the API startup), so calling it here would double-initialise
+// that store. The check fails closed: a missing or unreadable file, malformed
+// JSON, a missing key, or a non-boolean / false value all return false. There
+// is no network access and no logging side effect.
+func AutoLoggingEnabled() bool {
+	f, err := os.Open(filepath.Join(misc.ConfigDir, settingsFileName))
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+
+	var data map[string]any
+	if err := json.NewDecoder(f).Decode(&data); err != nil {
+		return false
+	}
+	value, ok := data[autoLoggingKey]
+	return ok && value == true
 }

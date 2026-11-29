@@ -73,6 +73,8 @@ export interface AppSettings {
   // General Settings
   startAtLogin: boolean
   minimizeToTray: boolean
+  /** Write a fresh app log file each start for Health > App log. Read at startup. */
+  autoLogging: boolean
   language: string
   fontSize: string
 
@@ -117,6 +119,7 @@ const defaultSettings: AppSettings = {
 
   startAtLogin: false,
   minimizeToTray: true,
+  autoLogging: false,
   language: "English",
   fontSize: "100% (Default)",
 
