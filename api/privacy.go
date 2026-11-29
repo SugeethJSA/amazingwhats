@@ -43,6 +43,10 @@ type PrivacySettingsResponse struct {
 	ReadReceipts string `json:"read_receipts"`
 	Online       string `json:"online"`
 	CallAdd      string `json:"call_add"`
+	// Defense is a single account-level setting ("on_standard" | "off") that
+	// governs both blocking messages from unknown accounts and hiding the IP
+	// address in calls. HyperMeow exposes no separate key for either.
+	Defense string `json:"defense"`
 }
 
 type BlockedContact struct {
@@ -64,12 +68,13 @@ func (a *Api) GetPrivacySettings() (PrivacySettingsResponse, error) {
 		ReadReceipts: string(settings.ReadReceipts),
 		Online:       string(settings.Online),
 		CallAdd:      string(settings.CallAdd),
+		Defense:      string(settings.Defense),
 	}, nil
 }
 
 // SetPrivacySetting updates a single privacy setting on the server.
-// settingType: "groupadd", "last", "status", "profile", "readreceipts", "online", "calladd"
-// value: "all", "contacts", "contact_blacklist", "none", "match_last_seen", "known"
+// settingType: "groupadd", "last", "status", "profile", "readreceipts", "online", "calladd", "defense"
+// value: "all", "contacts", "contact_blacklist", "none", "match_last_seen", "known", "on_standard" (defense on), "off" (defense off)
 func (a *Api) SetPrivacySetting(settingType, value string) error {
 	if a.waClient.Store.ID == nil {
 		return fmt.Errorf("not logged in")
@@ -228,6 +233,7 @@ func (a *Api) TryFetchPrivacySettings(ignoreCache bool) (PrivacySettingsResponse
 		ReadReceipts: string(settings.ReadReceipts),
 		Online:       string(settings.Online),
 		CallAdd:      string(settings.CallAdd),
+		Defense:      string(settings.Defense),
 	}, nil
 }
 

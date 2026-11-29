@@ -3,8 +3,11 @@ package api
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/polymorfa/hypermeow/types"
 )
 
 // TestRedactJID verifies the documented shape of the log-safe JID token:
@@ -126,5 +129,51 @@ func TestRedactJIDIsDeterministicAndDistinct(t *testing.T) {
 	}
 	if !strings.HasSuffix(first, "@s.whatsapp.net") || !strings.HasSuffix(redactJID(b), "@s.whatsapp.net") {
 		t.Fatal("server suffix was not preserved for phone-number JIDs")
+	}
+}
+
+// TestDefensePrivacyConstants is an offline guard against upstream drift. The
+// frontend sends the literal strings below, so a dependency change that
+// renames them must fail a test rather than silently break the binding.
+func TestDefensePrivacyConstants(t *testing.T) {
+	t.Parallel()
+
+	if got := string(types.PrivacySettingTypeDefense); got != "defense" {
+		t.Fatalf("PrivacySettingTypeDefense = %q, want %q", got, "defense")
+	}
+	if got := string(types.PrivacySettingOnStandard); got != "on_standard" {
+		t.Fatalf("PrivacySettingOnStandard = %q, want %q", got, "on_standard")
+	}
+	if got := string(types.PrivacySettingOff); got != "off" {
+		t.Fatalf("PrivacySettingOff = %q, want %q", got, "off")
+	}
+}
+
+// TestPrivacySettingsResponseDefenseJSON is an offline binding guard: the
+// Defense field must reach the frontend under the "defense" JSON key with the
+// real HyperMeow value. It needs neither a logged-in client nor a network.
+func TestPrivacySettingsResponseDefenseJSON(t *testing.T) {
+	t.Parallel()
+
+	const want = string(types.PrivacySettingOnStandard)
+	data, err := json.Marshal(PrivacySettingsResponse{Defense: want})
+	if err != nil {
+		t.Fatalf("json.Marshal: %v", err)
+	}
+
+	var decoded map[string]json.RawMessage
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		t.Fatalf("json.Unmarshal: %v", err)
+	}
+	raw, ok := decoded["defense"]
+	if !ok {
+		t.Fatalf("PrivacySettingsResponse JSON has no \"defense\" key: %s", data)
+	}
+	var got string
+	if err := json.Unmarshal(raw, &got); err != nil {
+		t.Fatalf("defense value is not a JSON string: %v", err)
+	}
+	if got != want {
+		t.Fatalf("defense = %q, want %q", got, want)
 	}
 }

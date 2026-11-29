@@ -7,6 +7,8 @@ import {
   SetStatusPrivacy,
   GetDisappearingTimerDefault,
   SetDisappearingTimerDefault,
+  GetSettings,
+  SaveSettings,
 } from "../../../bindings/github.com/lugvitc/amazingwhats/api/api.js"
 import {
   RowList,
@@ -154,12 +156,32 @@ const PrivacySettingsScreen = () => {
     text: string
   } | null>(null)
 
+  // D-PRIVACYDEFENSE-001: HyperMeow exposes ONE account-level "defense" setting
+  // that covers both blocking unknown-account messages and hiding the IP in
+  // calls. There is no separate key for either, so both rows below share this
+  // single busy flag, status message and server value.
+  const [defenseBusy, setDefenseBusy] = useState(false)
+  const [defenseStatus, setDefenseStatus] = useState<{
+    tone: "success" | "error"
+    text: string
+  } | null>(null)
+
   // D-APPLOCK-001: local device lock. Only a salted hash is persisted; the
   // plaintext PIN is never stored, rendered back, or logged.
   const appLockEnabled = useAppSettingsStore(state => state.appLockEnabled)
   const appLockHash = useAppSettingsStore(state => state.appLockHash)
   const setAppLockEnabled = useAppSettingsStore(state => state.setAppLockEnabled)
   const setAppLockPin = useAppSettingsStore(state => state.setAppLockPin)
+
+  // D-LINKPREVTOGGLE-001: local, client-side link-preview control. The value
+  // comes from the same persisted AppSettings map used by the composer.
+  const disableLinkPreviews = useAppSettingsStore(state => state.disableLinkPreviews)
+  const updateSetting = useAppSettingsStore(state => state.updateSetting)
+  const [linkPreviewBusy, setLinkPreviewBusy] = useState(false)
+  const [linkPreviewStatus, setLinkPreviewStatus] = useState<{
+    tone: "success" | "error"
+    text: string
+  } | null>(null)
 
   const [pinFormOpen, setPinFormOpen] = useState(false)
   const [pin, setPin] = useState("")
@@ -212,6 +234,7 @@ const PrivacySettingsScreen = () => {
           readreceipts: res.read_receipts,
           online: res.online,
           calladd: res.call_add,
+          defense: res.defense,
         })
       })
       .catch(err => {
@@ -304,6 +327,35 @@ const PrivacySettingsScreen = () => {
     }
   }
 
+  // D-LINKPREVTOGGLE-001: a real toggle backed by the persisted
+  // `disableLinkPreviews` setting. The generic updateSetting() applies the
+  // in-memory value but swallows save errors, so the backend SaveSettings
+  // binding is called first with an explicit payload to get an honest
+  // success/error. Only a successful write updates the store — a failed write
+  // never leaves a false "off" state on screen.
+  const handleLinkPreviewToggle = async () => {
+    const desired = !disableLinkPreviews
+    setLinkPreviewStatus(null)
+    setLinkPreviewBusy(true)
+    try {
+      const persisted = ((await GetSettings()) ?? {}) as Record<string, unknown>
+      await SaveSettings({ ...persisted, disableLinkPreviews: desired })
+      await updateSetting("disableLinkPreviews", desired)
+      setLinkPreviewStatus({
+        tone: "success",
+        text: desired ? "Link previews turned off." : "Link previews turned on.",
+      })
+    } catch (err) {
+      console.error("Failed to change link previews:", err)
+      setLinkPreviewStatus({
+        tone: "error",
+        text: `Couldn't save that change. Link previews are still ${disableLinkPreviews ? "off" : "on"}.`,
+      })
+    } finally {
+      setLinkPreviewBusy(false)
+    }
+  }
+
   // D-APPLOCK-001: turning the lock on requires a real, saved PIN hash. Turning
   // it off keeps the hash so re-enabling is instant; the PIN itself is cleared
   // from state after every successful save. No fabricated "secured" claim.
@@ -385,6 +437,66 @@ const PrivacySettingsScreen = () => {
     : timerSeconds === null
       ? "Reading the current default from your account…"
       : `Current default from your account: ${formatTimerSeconds(timerSeconds)}`
+
+  // D-PRIVACYDEFENSE-001: both Advanced rows are views of ONE real server
+  // value. Only "on_standard" means the protections are active. Any other
+  // value (including "off", an empty/unset value, or something unrecognised)
+  // is never displayed as active; an unrecognised value disables the switches
+  // instead of being guessed.
+  const defenseValue = values["defense"]
+  const defenseKnown = defenseValue === "on_standard" || defenseValue === "off"
+  // An unset/unrecognised value is shown as off (WhatsApp's default) but must
+  // remain actionable — disabling the switches would make it impossible to
+  // turn the protection on for accounts that never reported the field.
+  const defenseOn = defenseValue === "on_standard"
+  const defenseToggleDisabled = defenseBusy || loading
+  const defenseHint = defenseKnown
+    ? "These two protections share ONE WhatsApp account setting called \"Defense\". Changing either switch changes the same setting for both — they are not independent."
+    : loading
+      ? "Reading the current Defense setting from your account…"
+      : "No explicit Defense value was reported; showing as off. Switching on writes on_standard to your account."
+
+  // D-PRIVACYDEFENSE-001: a single handler serves both rows because both write
+  // the same "defense" key. The requested state is sent with the real HyperMeow
+  // values; only a fresh server read may update what either row displays, so a
+  // failed save or a failed confirmation cannot leave a guessed state on screen.
+  const handleDefenseToggle = async () => {
+    if (defenseToggleDisabled) return
+    const next = !defenseOn
+    setDefenseBusy(true)
+    setDefenseStatus(null)
+    let saved = false
+    try {
+      await SetPrivacySetting("defense", next ? "on_standard" : "off")
+      saved = true
+      const confirmed = await GetPrivacySettings()
+      setValues(prev => ({ ...prev, defense: confirmed.defense }))
+      const confirmedOn = confirmed.defense === "on_standard"
+      const confirmedKnown =
+        confirmed.defense === "on_standard" || confirmed.defense === "off"
+      setDefenseStatus(
+        confirmedKnown
+          ? {
+              tone: "success",
+              text: `Saved. WhatsApp now reports Defense ${confirmedOn ? "on" : "off"} for both protections.`,
+            }
+          : {
+              tone: "error",
+              text: "Saved, but the server value could not be confirmed. Reopen this screen to re-read it.",
+            },
+      )
+    } catch (err) {
+      console.error("Failed to update defense privacy setting:", err)
+      setDefenseStatus({
+        tone: "error",
+        text: saved
+          ? "Saved, but the new server value could not be confirmed. Reopen this screen to re-read it."
+          : `Couldn't save that change. Defense is still ${defenseOn ? "on" : "off"}.`,
+      })
+    } finally {
+      setDefenseBusy(false)
+    }
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -576,14 +688,41 @@ const PrivacySettingsScreen = () => {
 
       <SettingsSection title="Advanced">
         <RowList>
-          {[
-            ["Block unknown account messages", "Not available in this client yet."],
-            ["Protect IP address in calls", "Not available in this client yet."],
-            ["Turn off link previews", "Not available in this client yet."],
-          ].map(([title, hint]) => (
-            <SettingRow key={title} title={title} hint={hint} />
-          ))}
+          <SwitchRow
+            title="Block unknown account messages"
+            description="Reduce messages from accounts you don't know."
+            enabled={defenseOn}
+            onToggle={() => void handleDefenseToggle()}
+            disabled={defenseToggleDisabled}
+            hint={defenseHint}
+          />
+          <SwitchRow
+            title="Protect IP address in calls"
+            description="Hide your IP address from other people in calls."
+            enabled={defenseOn}
+            onToggle={() => void handleDefenseToggle()}
+            disabled={defenseToggleDisabled}
+            hint={defenseHint}
+          />
+          <SwitchRow
+            title="Turn off link previews"
+            description="Stop generating preview cards for links you send from this client."
+            hint="Controls previews generated in this client only; it may not sync to your phone."
+            enabled={disableLinkPreviews}
+            onToggle={() => void handleLinkPreviewToggle()}
+            disabled={linkPreviewBusy}
+          />
         </RowList>
+        {linkPreviewStatus && (
+          <div className="mt-2">
+            <StatusBanner tone={linkPreviewStatus.tone}>{linkPreviewStatus.text}</StatusBanner>
+          </div>
+        )}
+        {defenseStatus && (
+          <div className="mt-2">
+            <StatusBanner tone={defenseStatus.tone}>{defenseStatus.text}</StatusBanner>
+          </div>
+        )}
       </SettingsSection>
     </div>
   )

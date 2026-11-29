@@ -45,6 +45,19 @@ interface QuickReplyItem {
   createdAt: number
 }
 
+/**
+ * Real link-preview metadata handed to the send payload. Every field comes
+ * from the backend FetchLinkPreview call behind the displayed composer card;
+ * nothing here is invented. `url` is the URL the user actually typed so the
+ * receiver can match it against the message text.
+ */
+export interface SentLinkPreviewPayload {
+  url: string
+  title: string
+  description: string
+  image_url?: string
+}
+
 interface ChatInputProps {
   chatId: string
   disabled?: boolean
@@ -63,6 +76,8 @@ interface ChatInputProps {
   onKeyDown: (e: React.KeyboardEvent) => void
   onPaste: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void
   onSendMessage: () => void
+  /** Reports the currently displayed, sendable preview to the send owner. */
+  onComposerPreviewChange?: (preview: SentLinkPreviewPayload | null) => void
   onFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => void
   /** Stage a real microphone recording: file, elapsed seconds, actual MIME. */
   onVoiceRecord?: (file: File, seconds: number, mime: string) => void
@@ -179,13 +194,37 @@ const voiceFileExtension = (mime: string): string => {
 // regex metacharacters so a name like " Ada (work) [admin]" cannot throw.
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
-/** First explicit http(s) URL in a draft. Trailing sentence punctuation is
- *  stripped so a typed "see https://example.com/a." does not become part of
- *  the fetched URL. Only explicit schemes are accepted, matching the backend. */
+/**
+ * First explicit http(s) URL in a draft.
+ *
+ * Deliberately NOT anchored to whitespace or word boundaries: a link typed in
+ * a sentence ("see https://example.com/a today") must still be detected. Only
+ * characters that cannot be part of a typed URL end the match. Trailing
+ * sentence punctuation is trimmed; a wrapping bracket/paren is only removed
+ * when the text just before the URL opened it, so balanced parentheses that
+ * belong to the URL itself (e.g. Wikipedia "Foo_(bar)") are preserved instead
+ * of being silently truncated.
+ *
+ * Only explicit schemes are accepted, matching the backend fetcher — a bare
+ * "example.com" is never turned into a guessed URL.
+ */
 const findDraftURL = (text: string): string | null => {
-  const match = text.match(/https?:\/\/[^\s<>"']+/i)
+  const match = /https?:\/\/[^\s<>"'`\[\]]+/i.exec(text)
   if (!match) return null
-  const candidate = match[0].replace(/[)\]}.,;!?]+$/, "")
+  let candidate = match[0].replace(/[.,;:!?]+$/, "")
+
+  const before = match.index > 0 ? text[match.index - 1] : ""
+  const wrapperClose: Record<string, string> = { "(": ")", "{": "}" }
+  const expectedClose = wrapperClose[before]
+  if (expectedClose && candidate.endsWith(expectedClose)) {
+    candidate = candidate.slice(0, -1).replace(/[.,;:!?]+$/, "")
+  } else if (!expectedClose && /[)}]$/.test(candidate)) {
+    // No wrapper before the URL: an unmatched closing bracket is punctuation.
+    const opens = (candidate.match(/[({]/g) ?? []).length
+    const closes = (candidate.match(/[)}]/g) ?? []).length
+    if (closes > opens) candidate = candidate.slice(0, -1)
+  }
+
   try {
     const parsed = new URL(candidate)
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null
@@ -324,6 +363,7 @@ export function ChatInput({
   onKeyDown,
   onPaste,
   onSendMessage,
+  onComposerPreviewChange,
   onFileSelect,
   onVoiceRecord,
   onRemoveFile,
@@ -417,7 +457,14 @@ export function ChatInput({
       previewTimerRef.current = null
       const request = FetchLinkPreview(url)
         .then(data => {
-          if (seq !== previewSeqRef.current || dismissedRef.current?.url === url) return
+          // Re-check the setting when the fetch resolves: turning previews off
+          // while a request is in flight must never render a stale card.
+          if (
+            seq !== previewSeqRef.current ||
+            useAppSettingsStore.getState().disableLinkPreviews ||
+            dismissedRef.current?.url === url
+          )
+            return
           const preview: LinkPreviewData = {
             url: typeof data?.url === "string" && data.url ? data.url : url,
             title: typeof data?.title === "string" ? data.title : "",
@@ -461,6 +508,29 @@ export function ChatInput({
     },
     [],
   )
+
+  // Only the preview that is actually on screen AND still matches the draft is
+  // eligible to be sent. Comparing against the URL used for the fetch (rather
+  // than the possibly redirect-rewritten preview.url) means editing the link
+  // or turning the setting off silently drops it — no stale/fabricated card.
+  const sendablePreview: SentLinkPreviewPayload | null = (() => {
+    if (disableLinkPreviews || !composerPreview) return null
+    if (!composerPreview.title && !composerPreview.description && !composerPreview.image_url) {
+      return null
+    }
+    const typedURL = findDraftURL(inputText)
+    if (!typedURL || typedURL !== renderedPreviewURLRef.current) return null
+    return {
+      url: typedURL,
+      title: composerPreview.title,
+      description: composerPreview.description,
+      ...(composerPreview.image_url ? { image_url: composerPreview.image_url } : {}),
+    }
+  })()
+
+  useEffect(() => {
+    onComposerPreviewChange?.(sendablePreview)
+  }, [sendablePreview, onComposerPreviewChange])
 
   const dismissComposerPreview = () => {
     const url = findDraftURL(inputText)
@@ -1645,7 +1715,12 @@ export function ChatInput({
         {voiceRecorder.isRecording ? null : hasContent ? (
           <button
             type="button"
-            onClick={onSendMessage}
+            onClick={() => {
+              onSendMessage()
+              // The send owner already captured the preview; do not let a
+              // stale card linger for the next draft.
+              clearComposerPreview()
+            }}
             aria-label="Send message"
             className={clsx(
               "mb-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition-all duration-200",

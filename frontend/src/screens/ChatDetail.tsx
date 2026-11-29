@@ -26,7 +26,7 @@ import { preloadImages, visibleImageIDs } from "../components/chat/MediaContent"
 import { ChatHeader } from "../components/chat/ChatHeader"
 import { PinnedMessageBanner } from "../components/chat/PinnedMessageBanner"
 import { BackfillProgress, type BackfillIndicatorState } from "../components/chat/BackfillProgress"
-import { ChatInput } from "../components/chat/ChatInput"
+import { ChatInput, type SentLinkPreviewPayload } from "../components/chat/ChatInput"
 import { ChatInfo } from "../components/chat/ChatInfo"
 import { useAnnouncementIdentity } from "../components/chat/AnnouncementAvatar"
 import { ForwardDialog } from "../components/chat/ForwardDialog"
@@ -119,6 +119,8 @@ type SendPayload = {
   ptt?: boolean
   seconds?: number
   clientTempId?: string
+  /** Optional REAL preview from the composer; text sends only. */
+  linkPreview?: SentLinkPreviewPayload
 }
 
 interface FailedSend {
@@ -265,6 +267,13 @@ export function ChatDetail({ chatId, chatName, chatAvatar, onBack }: ChatDetailP
   const scrollButtonRef = useRef<HTMLButtonElement>(null)
   const sentMediaCache = useRef<Map<string, string>>(new Map())
   const isComposingRef = useRef(false)
+  // Set by ChatInput from the real composer card. A ref (not state) so the
+  // Enter-to-send path and the Send button both read the same fresh value
+  // without re-rendering the composer on every keystroke.
+  const sendPreviewRef = useRef<SentLinkPreviewPayload | null>(null)
+  const handleComposerPreviewChange = useCallback((preview: SentLinkPreviewPayload | null) => {
+    sendPreviewRef.current = preview
+  }, [])
   const requestGenerationRef = useRef(0)
   const loadingMoreRef = useRef(false)
   const hasMoreRef = useRef(true)
@@ -1183,6 +1192,10 @@ export function ChatDetail({ chatId, chatName, chatAvatar, onBack }: ChatDetailP
     const fileTypeToSend = selectedFileType
     const voiceMeta = voiceMetaRef.current
     const quotedMessageId = replyingTo?.Info.ID
+    // Consume the real composer preview once. Only the text branch uses it;
+    // media/voice sends never inherit a link card from a stale draft.
+    const linkPreview = sendPreviewRef.current
+    sendPreviewRef.current = null
 
     // Generate a temporary ID for optimistic update
     const tempId = `temp-${Date.now()}-${Math.random()}`
@@ -1385,6 +1398,7 @@ export function ChatDetail({ chatId, chatName, chatAvatar, onBack }: ChatDetailP
           quotedMessageId,
           mentions: mentionsToSend,
           mentionAll: mentionAll || undefined,
+          ...(linkPreview ? { linkPreview } : {}),
         }
       }
     } catch (err) {
@@ -1870,6 +1884,7 @@ export function ChatDetail({ chatId, chatName, chatAvatar, onBack }: ChatDetailP
             }
           }}
           onSendMessage={handleSendMessage}
+          onComposerPreviewChange={handleComposerPreviewChange}
           onVoiceRecord={handleVoiceRecord}
           onFileSelect={e => {
             const file = e.target.files?.[0]
