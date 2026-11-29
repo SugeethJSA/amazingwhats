@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest"
-import { mediaBox } from "./MediaContent"
+import { describe, it, expect, vi } from "vitest"
+import { mediaBox, videoPlayButton } from "./MediaContent"
 
 // Rendered bounds mirrored from MediaContent: min-w 300, max-w 330, max-h 400.
 describe("mediaBox", () => {
@@ -33,5 +33,30 @@ describe("mediaBox", () => {
 
   it("leaves mid-size images within bounds untouched", () => {
     expect(mediaBox(320, 200)).toEqual({ width: 320, height: 200 })
+  })
+})
+
+describe("videoPlayButton", () => {
+  it("is a focusable, named button that activates the real open handler", () => {
+    const openVideo = vi.fn()
+    const el = videoPlayButton(openVideo)
+
+    // A real <button type="button"> is in the tab order and Enter/Space fire
+    // the same click handler as a mouse click; not disabled, no tabindex=-1.
+    expect(el.type).toBe("button")
+    expect(el.props.type).toBe("button")
+    expect(el.props.tabIndex).toBeUndefined()
+    expect(el.props.disabled).toBeUndefined()
+    expect(el.props["aria-label"]).toBe("Play video")
+
+    // Activation runs the same handler as the parent preview and does not
+    // bubble, so the lightbox is not opened twice.
+    const stopPropagation = vi.fn()
+    el.props.onClick({ stopPropagation })
+    expect(stopPropagation).toHaveBeenCalledOnce()
+    expect(openVideo).toHaveBeenCalledOnce()
+
+    // The SVG stays decorative; the button carries the accessible name.
+    expect(el.props.children.props["aria-hidden"]).toBe("true")
   })
 })

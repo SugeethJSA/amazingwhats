@@ -186,6 +186,29 @@ export function mediaBox(w?: number, h?: number): { width: number; height: numbe
   return { width: Math.round(width), height: Math.round(height) }
 }
 
+// The regular-video play affordance is a real <button> so it is in the tab
+// order and Enter/Space activate it exactly like a click (D-AUDIT2-VIDEO-001).
+// The global :focus-visible rule in style.css supplies the visible focus ring.
+// Activation opens the video in the (autoplaying) lightbox via openVideo;
+// stopPropagation keeps the parent preview's onClick from firing it twice.
+export function videoPlayButton(openVideo: () => void) {
+  return (
+    <button
+      type="button"
+      aria-label="Play video"
+      onClick={e => {
+        e.stopPropagation()
+        openVideo()
+      }}
+      className="bg-black/55 rounded-full p-3"
+    >
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="white" aria-hidden="true">
+        <path d="M8 5v14l11-7z" />
+      </svg>
+    </button>
+  )
+}
+
 interface MediaContentProps {
   message: Message
   type: "image" | "video" | "sticker" | "audio" | "document"
@@ -652,11 +675,7 @@ export function MediaContent({
             </svg>
           </button>
         ) : (
-          <div className="bg-black/55 rounded-full p-3">
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="white" aria-hidden="true">
-              <path d="M8 5v14l11-7z" />
-            </svg>
-          </div>
+          videoPlayButton(openVideo)
         )}
       </div>
     )
