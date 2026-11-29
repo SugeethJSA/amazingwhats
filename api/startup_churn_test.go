@@ -106,7 +106,7 @@ func TestPurgeEmptyContactStubsPreservesRedactedPhones(t *testing.T) {
 		(our_jid, their_jid, first_name, full_name, push_name, business_name, redacted_phone, username)
 		VALUES (?, ?, ?, ?, ?, ?, ?, '')`
 	type contactRow struct {
-		jid                                       string
+		jid                                        string
 		first, full, push, business, redactedPhone any
 	}
 	for _, row := range []contactRow{
