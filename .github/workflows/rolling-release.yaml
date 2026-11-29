@@ -399,6 +399,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          # D-RELEASENOTES-001: full history + tags are required to describe
+          # the previous rolling release and list real commits since it.
+          fetch-depth: 0
 
       - name: Compute version
         id: version
@@ -482,25 +486,123 @@ jobs:
           git tag -f "rolling-${SHORT_SHA}"
           git push -f origin "$VERSION" "rolling-${SHORT_SHA}"
 
+      # D-RELEASENOTES-001: build the body from real git history. Git writes
+      # subjects straight to temp files and awk reads them from there, so no
+      # untrusted commit text is ever interpolated into a shell command.
+      - name: Build human-readable release notes
+        id: notes
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          # Tags must be present and current for `git describe` to see the
+          # previous release (fetch-depth: 0 is set on this job's checkout).
+          git fetch origin --tags --force
+
+          COMMITS_FILE="$(mktemp)"
+          BULLETS_FILE="$(mktemp)"
+          trap 'rm -f "$COMMITS_FILE" "$BULLETS_FILE"' EXIT
+
+          # This run's tag was just created by the preceding step, so exclude
+          # it and describe the previous v* release. A repo with no earlier
+          # tag makes describe fail -> "First rolling build", not an error.
+          prev_tag="$(git describe --tags --abbrev=0 --match 'v*' --exclude "$VERSION" 2>/dev/null || true)"
+
+          if [ -n "$prev_tag" ]; then
+            # Bounded to 30 commits; subjects go to a file, never to argv.
+            git log "${prev_tag}..HEAD" -n 30 --pretty=format:'%s' > "$COMMITS_FILE"
+            printf '\n' >> "$COMMITS_FILE"
+          else
+            : > "$COMMITS_FILE"
+          fi
+
+          # Same classifier as the bullet builder below, used only to decide
+          # whether any substantive commit exists.
+          substantive="$(awk '
+            {
+              sub(/\r$/, "")
+              if ($0 == "") next
+              low = tolower($0)
+              if (low !~ /^(chore|docs?|style|format|fmt|lint|typo|merge)/) c++
+            }
+            END { print c+0 }
+          ' "$COMMITS_FILE")"
+
+          # Bullets are the real commit subjects (first letter capitalised for
+          # sentence case). Pure chore/format/docs commits are dropped ONLY if
+          # a substantive one exists; nothing is invented or reworded.
+          awk '
+            function emit(line) { print "- " toupper(substr(line, 1, 1)) substr(line, 2) }
+            {
+              sub(/\r$/, "")
+              if ($0 == "") next
+              low = tolower($0)
+              if (low ~ /^(chore|docs?|style|format|fmt|lint|typo|merge)/) noise[++n] = $0
+              else good[++g] = $0
+            }
+            END {
+              if (g > 0) for (i = 1; i <= g; i++) emit(good[i])
+              else for (i = 1; i <= n; i++) emit(noise[i])
+            }
+          ' "$COMMITS_FILE" > "$BULLETS_FILE"
+
+          empty_note='No source changes since the previous release.'
+          if [ -z "$prev_tag" ]; then
+            summary='First rolling build.'
+            empty_note='No previous release tag to compare against.'
+          elif [ "$substantive" -eq 0 ] && [ ! -s "$COMMITS_FILE" ]; then
+            summary='No source changes since the previous release.'
+            empty_note='No commits since the previous release.'
+          elif [ "$substantive" -eq 0 ]; then
+            summary='This rolling build contains only minor maintenance changes since the previous release.'
+          else
+            summary='This rolling build includes the latest changes since the previous release.'
+          fi
+
+          {
+            printf '%s\n\n' "$summary"
+            printf '%s\n\n' '## What changed'
+            if [ -s "$BULLETS_FILE" ]; then
+              cat "$BULLETS_FILE"
+            else
+              printf '%s\n' "$empty_note"
+            fi
+            printf '\n'
+            cat <<'STATIC'
+          ## Downloads
+          - **Linux**: `amazingwhats-linux-amd64.AppImage`
+          - **Windows**: `amazingwhats-windows-amd64.zip` (updater archive: binary only, single top-level entry)
+          - **Windows with license**: `amazingwhats-windows-licensed.zip` (binary + AGPL-3.0 LICENSE)
+          - **macOS**: `amazingwhats-darwin-amd64.zip`
+          - **Windows installer**: `amazingwhats-setup.exe` (per-user NSIS; not used by the updater)
+          - **Updater checksums**: `SHA256SUMS` (portable assets only)
+
+          <details>
+          <summary>Technical details</summary>
+
+          STATIC
+            printf 'Built from commit `%s`.\n\n' "$SHA"
+            cat <<'FOOTER'
+          Version `vYYYY.MM.<DDHHMMSS>` is a UTC timestamp encoded as SemVer so
+          the in-app updater's strict SemVer comparison always sees a newer
+          build as newer.
+
+          </details>
+          FOOTER
+          } > release-body.md
+
+          test -s release-body.md
+          echo "Release notes written to release-body.md"
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.version }}
           name: "Release ${{ steps.version.outputs.version }}"
-          body: |
-            Rolling release built from commit ${{ github.sha }}.
-
-            Version `${{ steps.version.outputs.version }}` is a UTC timestamp
-            encoded as SemVer (`vYYYY.MM.<DDHHMMSS>`) so the in-app updater's
-            strict SemVer comparison always sees a newer build as newer.
-
-            ## Downloads
-            - **Linux**: `amazingwhats-linux-amd64.AppImage`
-            - **Windows**: `amazingwhats-windows-amd64.zip` (updater archive: binary only, single top-level entry)
-            - **Windows with license**: `amazingwhats-windows-licensed.zip` (binary + AGPL-3.0 LICENSE)
-            - **macOS**: `amazingwhats-darwin-amd64.zip`
-            - **Windows installer**: `amazingwhats-setup.exe` (per-user NSIS; not used by the updater)
-            - **Updater checksums**: `SHA256SUMS` (portable assets only)
+          body_path: release-body.md
           files: |
             dist/**/*
             SHA256SUMS
