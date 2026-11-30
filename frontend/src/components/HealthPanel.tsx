@@ -181,9 +181,7 @@ function ConnectionHistoryWidget({
           {connection.label}
         </span>
       </div>
-      <p className="mt-1 text-[13px] text-light-muted dark:text-dark-muted">
-        {connection.detail}
-      </p>
+      <p className="mt-1 text-[13px] text-light-muted dark:text-dark-muted">{connection.detail}</p>
 
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px]">
         <dt className="text-light-muted dark:text-dark-muted">Last change</dt>
@@ -355,9 +353,7 @@ export function HealthPanel() {
     >
       <div className="flex items-center justify-between gap-3 border-b border-light-border px-4 py-3 dark:border-dark-border">
         <div className="min-w-0">
-          <h2 className="text-[15px] font-semibold text-light-text dark:text-dark-text">
-            Health
-          </h2>
+          <h2 className="text-[15px] font-semibold text-light-text dark:text-dark-text">Health</h2>
           <p className="text-[12px] text-light-muted dark:text-dark-muted">
             Connection and status alerts
           </p>
