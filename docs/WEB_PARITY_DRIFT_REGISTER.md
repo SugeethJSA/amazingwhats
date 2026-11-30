@@ -87,6 +87,11 @@ Checked directly against the module source (`%USERPROFILE%\go\pkg\mod\github.com
 | D-TOKENS-SHELL-001 | Replace hardcoded light/dark colors with semantic tokens across shell/detail surfaces; define the missing `light-border` token. | `frontend/src/style.css`, `App.tsx`, `screens/ChatDetail.tsx`, `screens/SettingsScreen.tsx`, `screens/MessageSearchScreen.tsx`, `screens/LoginScreen.tsx`, `components/HealthPanel.tsx`, `components/AlertDetail.tsx`, `components/LogFeed.tsx`, `components/LockScreen.tsx`, `components/ErrorBoundary.tsx` (Lightbox/BackfillWindow inspected, no defects) | FIXED (gate_W20FINAL2 GREEN) |
 | D-TOKENS-SETTINGS-001 | Replace hardcoded light/dark colors with semantic tokens across settings, dialogs, icons and misc surfaces. | `frontend/src/components/settings/**`, `frontend/src/screens/settingscreens/**`, `frontend/src/components/common/**`, `frontend/src/assets/svgs/**` | FIXED (gate_W20FINAL2 GREEN) |
 
+| D-OFFLINESTART-001 | Start into the chat UI from stored credentials when offline instead of showing the QR login screen; stay honest about disconnected state. | `api/client.go`, `frontend/src/App.tsx`, new `frontend/src/lib/offlineStart.ts`, new `frontend/src/lib/offlineStart.test.ts` | FIXED (gate_W21FINAL GREEN) |
+
+| D-RAILBOTTOM-001 | Move Health, Profile and Settings into a bottom settings-related group in the vertical rail; keep chat destinations at top. | `frontend/src/components/NavRail.tsx` | FIXED (gate_W21FINAL GREEN) |
+| D-STARRED-001 | Fix Starred rail tab: connect the DOM open-event to ChatScreen and make the starred view work end to end. | `frontend/src/screens/ChatScreen.tsx`, `frontend/src/components/chat/StarredMessagesView.tsx`, new `frontend/src/components/chat/StarredMessagesView.test.tsx` | FIXED (gate_W21FINAL GREEN) |
+
 ## Rules
 
 - One worker per D-ID (tight cluster allowed for D-SELECTLIST-001).
