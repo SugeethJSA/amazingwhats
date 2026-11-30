@@ -21,31 +21,26 @@ describe("shouldRetryLoginOnOnline", () => {
     },
   )
 
-  it.each(["logged_out", "error: Unable to sign in. Please try again.", "waiting", "connecting", "disconnected", ""])(
-    "retries on status %p",
-    status => {
-      expect(shouldRetryLoginOnOnline(false, false, status)).toBe(true)
-    },
-  )
+  it.each([
+    "logged_out",
+    "error: Unable to sign in. Please try again.",
+    "waiting",
+    "connecting",
+    "disconnected",
+    "",
+  ])("retries on status %p", status => {
+    expect(shouldRetryLoginOnOnline(false, false, status)).toBe(true)
+  })
 
   it.each([null, undefined, 1, {}, true])(
     "rejects malformed sessionPresent/loginInFlight (%p)",
     value => {
-      expect(
-        shouldRetryLoginOnOnline(value as unknown as boolean, false, "logged_out"),
-      ).toBe(false)
-      expect(
-        shouldRetryLoginOnOnline(false, value as unknown as boolean, "logged_out"),
-      ).toBe(false)
+      expect(shouldRetryLoginOnOnline(value as unknown as boolean, false, "logged_out")).toBe(false)
+      expect(shouldRetryLoginOnOnline(false, value as unknown as boolean, "logged_out")).toBe(false)
     },
   )
 
-  it.each([null, undefined, 42, {}, true])(
-    "rejects non-string status (%p)",
-    value => {
-      expect(
-        shouldRetryLoginOnOnline(false, false, value as unknown as string),
-      ).toBe(false)
-    },
-  )
+  it.each([null, undefined, 42, {}, true])("rejects non-string status (%p)", value => {
+    expect(shouldRetryLoginOnOnline(false, false, value as unknown as string)).toBe(false)
+  })
 })

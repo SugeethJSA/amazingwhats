@@ -660,11 +660,7 @@ function App() {
         : Promise.resolve(false)
       void sessionPromise.then(present => {
         if (
-          !shouldRetryLoginOnOnline(
-            present === true,
-            loginInFlightRef.current,
-            statusRef.current,
-          )
+          !shouldRetryLoginOnOnline(present === true, loginInFlightRef.current, statusRef.current)
         ) {
           return
         }
