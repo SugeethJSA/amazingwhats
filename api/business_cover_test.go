@@ -1,10 +1,16 @@
 package api
 
 import (
+	"context"
+	"encoding/base64"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	whatsmeow "github.com/polymorfa/hypermeow"
+	"github.com/polymorfa/hypermeow/types"
 )
 
 // Minimal real signatures. downloadBusinessCoverImage validates magic bytes
@@ -132,4 +138,193 @@ func TestCoverImageMIMEMatchesRejectsSVGEvenWithMatchingBytes(t *testing.T) {
 	if !coverImageMIMEMatches("image/jpg", "image/jpeg") {
 		t.Fatal("image/jpg should be accepted as the sniffed JPEG type")
 	}
+}
+
+// businessCoverFake implements only the narrow businessCoverClient seam: no
+// whatsmeow client, network or database. It records the params passed to the
+// picture query so tests can prove no ExistingID suppression is used.
+type businessCoverFake struct {
+	profile    *types.BusinessProfile
+	profileErr error
+	pic        *types.ProfilePictureInfo
+	picErr     error
+
+	profileCalls  int
+	picCalls      int
+	gotProfileJID types.JID
+	gotPicJID     types.JID
+	gotParams     *whatsmeow.GetProfilePictureParams
+}
+
+func (f *businessCoverFake) GetBusinessProfile(_ context.Context, jid types.JID) (*types.BusinessProfile, error) {
+	f.profileCalls++
+	f.gotProfileJID = jid
+	if f.profileErr != nil {
+		return nil, f.profileErr
+	}
+	return f.profile, nil
+}
+
+func (f *businessCoverFake) GetProfilePictureInfo(_ context.Context, jid types.JID, params *whatsmeow.GetProfilePictureParams) (*types.ProfilePictureInfo, error) {
+	f.picCalls++
+	f.gotPicJID = jid
+	f.gotParams = params
+	if f.picErr != nil {
+		return nil, f.picErr
+	}
+	return f.pic, nil
+}
+
+var coverSelfJID = types.JID{User: "123456789012345", Server: types.DefaultUserServer}
+
+func resolveCoverWithFake(f *businessCoverFake) BusinessCoverPhotoResult {
+	return resolveBusinessCoverPhoto(context.Background(), f, coverSelfJID, coverSelfJID)
+}
+
+// The resolver must ask for a fresh picture: passing ExistingID would make
+// HyperMeow skip the server query and return nil for an unchanged cover.
+func assertNoExistingID(t *testing.T, f *businessCoverFake) {
+	t.Helper()
+	if f.picCalls == 0 {
+		t.Fatal("GetProfilePictureInfo was not called")
+	}
+	if f.gotParams != nil && f.gotParams.ExistingID != "" {
+		t.Fatalf("ExistingID = %q, want no suppression", f.gotParams.ExistingID)
+	}
+}
+
+func TestResolveBusinessCoverPhotoMatchingIDIsReady(t *testing.T) {
+	t.Parallel()
+	const coverID = "cover-id-matching"
+	picURL := serveCoverBytes(t, "image/png", coverPNGBytes)
+	fake := &businessCoverFake{
+		profile: &types.BusinessProfile{CoverPhotoID: coverID},
+		pic:     &types.ProfilePictureInfo{ID: coverID, URL: picURL, Type: "image"},
+	}
+
+	got := resolveCoverWithFake(fake)
+
+	if got.State != "ready" {
+		t.Fatalf("State = %q, want ready", got.State)
+	}
+	wantURL := "data:image/png;base64," + base64.StdEncoding.EncodeToString(coverPNGBytes)
+	if got.DataURL != wantURL {
+		t.Fatalf("DataURL = %q, want real bytes %q", got.DataURL, wantURL)
+	}
+	if got.MIMEType != "image/png" {
+		t.Fatalf("MIMEType = %q, want image/png", got.MIMEType)
+	}
+	assertNoExistingID(t, fake)
+}
+
+func TestResolveBusinessCoverPhotoDifferentIDIsUnavailable(t *testing.T) {
+	t.Parallel()
+	picURL := serveCoverBytes(t, "image/png", coverPNGBytes)
+	fake := &businessCoverFake{
+		profile: &types.BusinessProfile{CoverPhotoID: "cover-id"},
+		pic:     &types.ProfilePictureInfo{ID: "avatar-id", URL: picURL},
+	}
+
+	got := resolveCoverWithFake(fake)
+
+	if got.State != "unavailable" {
+		t.Fatalf("State = %q, want unavailable (avatar must not be a cover)", got.State)
+	}
+	if got.DataURL != "" || got.MIMEType != "" {
+		t.Fatalf("avatar leaked into result: dataURL=%q mime=%q", got.DataURL, got.MIMEType)
+	}
+	assertNoExistingID(t, fake)
+}
+
+func TestResolveBusinessCoverPhotoNilPictureIsUnavailable(t *testing.T) {
+	t.Parallel()
+	fake := &businessCoverFake{
+		profile: &types.BusinessProfile{CoverPhotoID: "cover-id"},
+		pic:     nil,
+	}
+
+	got := resolveCoverWithFake(fake)
+
+	if got.State != "unavailable" {
+		t.Fatalf("State = %q, want unavailable", got.State)
+	}
+	if got.DataURL != "" {
+		t.Fatalf("DataURL = %q, want empty", got.DataURL)
+	}
+	assertNoExistingID(t, fake)
+}
+
+func TestResolveBusinessCoverPhotoFetchErrorIsUnavailable(t *testing.T) {
+	t.Parallel()
+	fake := &businessCoverFake{
+		profile: &types.BusinessProfile{CoverPhotoID: "cover-id"},
+		picErr:  errors.New("offline picture fetch failure"),
+	}
+
+	got := resolveCoverWithFake(fake)
+
+	if got.State != "unavailable" {
+		t.Fatalf("State = %q, want unavailable", got.State)
+	}
+	if got.DataURL != "" {
+		t.Fatalf("DataURL = %q, want empty", got.DataURL)
+	}
+	assertNoExistingID(t, fake)
+
+	t.Run("profile fetch error", func(t *testing.T) {
+		profileFake := &businessCoverFake{profileErr: errors.New("offline profile fetch failure")}
+		got := resolveCoverWithFake(profileFake)
+		if got.State != "unavailable" {
+			t.Fatalf("State = %q, want unavailable", got.State)
+		}
+		if profileFake.picCalls != 0 {
+			t.Fatalf("picture queried %d times after profile failure, want 0", profileFake.picCalls)
+		}
+	})
+}
+
+func TestResolveBusinessCoverPhotoEmptyCoverIDIsNotSet(t *testing.T) {
+	t.Parallel()
+	fake := &businessCoverFake{
+		profile: &types.BusinessProfile{CoverPhotoID: "   \t "},
+		pic:     &types.ProfilePictureInfo{ID: "avatar-id", URL: "http://example.invalid/avatar"},
+	}
+
+	got := resolveCoverWithFake(fake)
+
+	if got.State != "not_set" {
+		t.Fatalf("State = %q, want not_set", got.State)
+	}
+	if got.DataURL != "" {
+		t.Fatalf("DataURL = %q, want empty", got.DataURL)
+	}
+	if fake.picCalls != 0 {
+		t.Fatalf("picture queried %d times for empty cover ID, want 0", fake.picCalls)
+	}
+}
+
+func TestResolveBusinessCoverPhotoDoesNotSuppressWithExistingID(t *testing.T) {
+	t.Parallel()
+	const coverID = "cover-id-fresh-query"
+	picURL := serveCoverBytes(t, "image/png", coverPNGBytes)
+	fake := &businessCoverFake{
+		profile: &types.BusinessProfile{CoverPhotoID: coverID},
+		pic:     &types.ProfilePictureInfo{ID: coverID, URL: picURL},
+	}
+
+	got := resolveCoverWithFake(fake)
+
+	if got.State != "ready" {
+		t.Fatalf("State = %q, want ready after a fresh query", got.State)
+	}
+	if fake.picCalls != 1 {
+		t.Fatalf("picture query calls = %d, want 1", fake.picCalls)
+	}
+	if fake.gotParams != nil {
+		t.Fatalf("picture query params = %+v, want nil (no ExistingID suppression)", fake.gotParams)
+	}
+	if fake.gotPicJID != coverSelfJID {
+		t.Fatalf("queried JID = %v, want %v", fake.gotPicJID, coverSelfJID)
+	}
+	assertNoExistingID(t, fake)
 }
