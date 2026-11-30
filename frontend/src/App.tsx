@@ -136,7 +136,7 @@ function GlobalDownloadsPanel() {
   return (
     <section
       aria-label="Downloads"
-      className="fixed right-4 top-16 z-[45] max-h-[40vh] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-black/5 bg-[var(--color-light-bg)] p-3 text-[var(--color-light-text)] shadow-lg dark:border-white/10 dark:bg-[var(--color-dark-secondary)] dark:text-[var(--color-dark-text)]"
+      className="fixed right-4 top-16 z-[45] max-h-[40vh] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-light-border bg-light-bg p-3 text-light-text shadow-lg dark:border-dark-border dark:bg-dark-secondary dark:text-dark-text"
       style={{ fontFamily: "Inter, system-ui, sans-serif" }}
     >
       <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wide opacity-75">

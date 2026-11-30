@@ -179,7 +179,7 @@ export function LogFeed({ onBack }: { onBack: () => void }) {
       ref={focusRef}
       aria-label="App log"
       tabIndex={-1}
-      className="flex min-h-0 w-full flex-1 flex-col bg-white outline-none dark:bg-dark-bg"
+      className="flex min-h-0 w-full flex-1 flex-col bg-light-bg outline-none dark:bg-dark-bg"
       style={{ fontFamily: "Inter, system-ui, sans-serif" }}
     >
       <div className="flex flex-wrap items-center gap-2 border-b border-light-border px-4 py-2 dark:border-dark-border">

@@ -343,7 +343,7 @@ export function LoginScreen({
           {!pairingMode ? (
             <>
               <div
-                className="relative rounded-2xl p-3 bg-white"
+                className="relative rounded-2xl p-3 bg-light-bg"
                 style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.35)" }}
               >
                 {!qrReady && (

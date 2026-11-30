@@ -323,7 +323,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
         {/* Below `md` there is no sidebar. This bar keeps both navigation
             entry points (Chats and categories) while the content takes the
             full width left over after the app's 64px rail. */}
-        <div className="flex min-h-11 shrink-0 items-center gap-2 border-b border-black/[0.06] bg-white px-3 py-2 dark:border-white/[0.08] dark:bg-dark-bg md:hidden">
+        <div className="flex min-h-11 shrink-0 items-center gap-2 border-b border-black/[0.06] bg-light-bg px-3 py-2 dark:border-white/[0.08] dark:bg-dark-bg md:hidden">
           <button
             onClick={onBack}
             aria-label="Back to chats"
@@ -417,7 +417,7 @@ function Sidebar({
   return (
     <div
       className={clsx(
-        "shrink-0 flex-col border-r border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-dark-bg",
+        "shrink-0 flex-col border-r border-black/[0.06] bg-light-bg dark:border-white/[0.08] dark:bg-dark-bg",
         className ?? "flex w-[380px]",
       )}
     >
@@ -520,7 +520,7 @@ function Sidebar({
 function ProfileCard({ profile, avatar }: { profile: api.Contact | null; avatar?: string | null }) {
   const avatarSrc = avatar || profile?.avatar_url || null
   return (
-    <div className="mx-3 mb-1 overflow-hidden rounded-2xl border border-black/[0.06] bg-white transition-all hover:shadow-md dark:border-white/[0.08] dark:bg-dark-secondary">
+    <div className="mx-3 mb-1 overflow-hidden rounded-2xl border border-black/[0.06] bg-light-bg transition-all hover:shadow-md dark:border-white/[0.08] dark:bg-dark-secondary">
       <div className="h-14 w-full bg-black/[0.03] dark:bg-white/[0.04]" />
       <div className="-mt-8 flex items-end gap-3 px-4 pb-3.5">
         <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-light-tertiary ring-4 ring-white dark:bg-dark-elevated dark:ring-dark-secondary">

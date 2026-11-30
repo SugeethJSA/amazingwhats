@@ -76,7 +76,7 @@ export function AlertDetail() {
       aria-label={isLogs ? "App log" : "Alert details"}
       tabIndex={-1}
       onKeyDown={onKeyDown}
-      className="flex h-full w-full min-w-0 flex-col bg-white outline-none dark:bg-dark-bg"
+      className="flex h-full w-full min-w-0 flex-col bg-light-bg outline-none dark:bg-dark-bg"
       style={{ fontFamily: "Inter, system-ui, sans-serif" }}
     >
       <div className="flex items-center justify-between gap-2 border-b border-light-border px-4 py-3 dark:border-dark-border">

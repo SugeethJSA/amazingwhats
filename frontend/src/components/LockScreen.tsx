@@ -121,7 +121,7 @@ export function LockScreen({ salt, hash, onUnlock }: LockScreenProps) {
         aria-labelledby="app-lock-title"
         aria-describedby="app-lock-description"
         onKeyDown={handleKeyDown}
-        className="w-full max-w-sm rounded-2xl border border-light-border bg-white p-6 shadow-xl dark:border-dark-border dark:bg-dark-secondary"
+        className="w-full max-w-sm rounded-2xl border border-light-border bg-light-bg p-6 shadow-xl dark:border-dark-border dark:bg-dark-secondary"
         style={{ fontFamily: "Inter, system-ui, sans-serif" }}
       >
         <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-green/10 text-green">
@@ -158,7 +158,7 @@ export function LockScreen({ salt, hash, onUnlock }: LockScreenProps) {
               aria-describedby={error ? "app-lock-error" : undefined}
               placeholder="4–8 digits"
               onChange={event => setPin(event.target.value.replace(/\D/g, ""))}
-              className={`w-full rounded-xl border border-black/[0.08] bg-white px-3 py-2.5 text-sm tracking-widest text-light-text placeholder:text-light-muted dark:border-white/[0.1] dark:bg-transparent dark:text-dark-text dark:placeholder:text-dark-muted ${FOCUS_RING}`}
+              className={`w-full rounded-xl border border-black/[0.08] bg-light-bg px-3 py-2.5 text-sm tracking-widest text-light-text placeholder:text-light-muted dark:border-white/[0.1] dark:bg-transparent dark:text-dark-text dark:placeholder:text-dark-muted ${FOCUS_RING}`}
             />
           </label>
 
@@ -166,7 +166,7 @@ export function LockScreen({ salt, hash, onUnlock }: LockScreenProps) {
             <p
               id="app-lock-error"
               role="alert"
-              className="text-[13px] font-medium text-red-600 dark:text-red-400"
+              className="text-[13px] font-medium text-danger-ink dark:text-red-400"
             >
               {error}
             </p>

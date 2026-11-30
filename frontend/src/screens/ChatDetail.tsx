@@ -1703,7 +1703,7 @@ export function ChatDetail({ chatId, chatName, chatAvatar, onBack }: ChatDetailP
               <button
                 type="button"
                 onClick={retryInitialLoad}
-                className="rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-light-text hover:bg-gray-50 dark:border-white/10 dark:bg-dark-secondary dark:text-dark-text dark:hover:bg-white/5"
+                className="rounded-xl border border-light-border bg-light-bg px-4 py-2 text-sm font-medium text-light-text hover:bg-light-secondary dark:border-white/10 dark:bg-dark-secondary dark:text-dark-text dark:hover:bg-white/5"
               >
                 Retry
               </button>
@@ -1719,7 +1719,7 @@ export function ChatDetail({ chatId, chatName, chatAvatar, onBack }: ChatDetailP
             tabIndex={scrollButtonVisible ? 0 : -1}
             className={clsx(
               // Initial hidden state; GSAP autoAlpha takes over visibility.
-              "invisible absolute bottom-4 right-8 bg-white dark:bg-received-bubble-dark-bg p-2 rounded-full shadow-lg border border-gray-200 dark:border-gray-700 z-100 hover:bg-gray-100 dark:hover:bg-hover-icons",
+              "invisible absolute bottom-4 right-8 bg-light-bg dark:bg-received-bubble-dark-bg p-2 rounded-full shadow-lg border border-light-border dark:border-gray-700 z-100 hover:bg-light-secondary dark:hover:bg-hover-icons",
               !scrollButtonVisible && "pointer-events-none",
             )}
           >
@@ -1728,7 +1728,7 @@ export function ChatDetail({ chatId, chatName, chatAvatar, onBack }: ChatDetailP
               width="24"
               height="24"
               aria-hidden="true"
-              className="fill-current text-gray-600 dark:text-dark-muted"
+              className="fill-current text-light-muted dark:text-dark-muted"
             >
               <path d="M12 16.17L4.83 9L3.41 10.41L12 19L20.59 10.41L19.17 9L12 16.17Z" />
             </svg>

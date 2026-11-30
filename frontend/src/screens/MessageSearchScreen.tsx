@@ -175,7 +175,7 @@ export function MessageSearchScreen({ onClose }: MessageSearchScreenProps) {
         focusRing,
         mediaFilter === f.value
           ? "bg-green text-action-ink font-medium"
-          : "bg-gray-100 dark:bg-dark-secondary text-muted-subtle dark:text-dark-muted hover:bg-gray-200 dark:hover:bg-dark-surface-mid",
+          : "bg-light-secondary dark:bg-dark-secondary text-muted-subtle dark:text-dark-muted hover:bg-light-tertiary dark:hover:bg-dark-surface-mid",
       )}
     >
       {f.label}
@@ -183,15 +183,15 @@ export function MessageSearchScreen({ onClose }: MessageSearchScreenProps) {
   )
 
   return (
-    <div className="flex flex-col h-full bg-white dark:bg-dark-bg" onKeyDown={handleKeyDown}>
+    <div className="flex flex-col h-full bg-light-bg dark:bg-dark-bg" onKeyDown={handleKeyDown}>
       <div
         role="search"
         aria-label="Message search"
-        className="relative flex items-center p-3 border-b border-gray-200 dark:border-white/5 gap-2"
+        className="relative flex items-center p-3 border-b border-light-border dark:border-white/5 gap-2"
       >
         <button
           onClick={onClose}
-          className={clsx("p-1.5 hover:bg-gray-100 dark:hover:bg-white/10 rounded-full", focusRing)}
+          className={clsx("p-1.5 hover:bg-light-secondary dark:hover:bg-white/10 rounded-full", focusRing)}
           aria-label="Back"
         >
           <GoBackIcon />
@@ -217,7 +217,7 @@ export function MessageSearchScreen({ onClose }: MessageSearchScreenProps) {
         {suggestions.length > 0 && (
           <div
             aria-label="Search suggestions"
-            className="absolute top-full left-3 right-3 z-10 mt-1 bg-white dark:bg-dark-secondary border border-gray-200 dark:border-dark-border rounded-lg shadow-lg overflow-hidden"
+            className="absolute top-full left-3 right-3 z-10 mt-1 bg-light-bg dark:bg-dark-secondary border border-light-border dark:border-dark-border rounded-lg shadow-lg overflow-hidden"
           >
             {suggestions.map(s => (
               <button
@@ -228,7 +228,7 @@ export function MessageSearchScreen({ onClose }: MessageSearchScreenProps) {
                   setSuggestions([])
                 }}
                 className={clsx(
-                  "w-full px-4 py-2 text-left text-sm text-light-text dark:text-dark-text hover:bg-gray-100 dark:hover:bg-white/5",
+                  "w-full px-4 py-2 text-left text-sm text-light-text dark:text-dark-text hover:bg-light-secondary dark:hover:bg-white/5",
                   focusRing,
                 )}
               >
@@ -242,7 +242,7 @@ export function MessageSearchScreen({ onClose }: MessageSearchScreenProps) {
       <div
         role="group"
         aria-label="Filter results by type"
-        className="flex flex-wrap gap-1.5 px-3 py-2 border-b border-gray-200 dark:border-white/5"
+        className="flex flex-wrap gap-1.5 px-3 py-2 border-b border-light-border dark:border-white/5"
       >
         {CORE_FILTERS.map(renderFilterButton)}
         <button
@@ -254,8 +254,8 @@ export function MessageSearchScreen({ onClose }: MessageSearchScreenProps) {
             "inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm whitespace-nowrap transition-colors shrink-0",
             focusRing,
             showMoreFilters
-              ? "bg-gray-200 dark:bg-dark-elevated text-light-text dark:text-dark-text font-medium"
-              : "text-muted-subtle dark:text-dark-muted hover:bg-gray-100 dark:hover:bg-white/5",
+              ? "bg-light-tertiary dark:bg-dark-elevated text-light-text dark:text-dark-text font-medium"
+              : "text-muted-subtle dark:text-dark-muted hover:bg-light-secondary dark:hover:bg-white/5",
           )}
         >
           More filters
@@ -281,7 +281,7 @@ export function MessageSearchScreen({ onClose }: MessageSearchScreenProps) {
         )}
       </div>
 
-      <div className="px-3 py-2 border-b border-gray-200 dark:border-white/5">
+      <div className="px-3 py-2 border-b border-light-border dark:border-white/5">
         <label htmlFor="sender-filter" className="sr-only">
           Filter by sender
         </label>
@@ -350,7 +350,7 @@ export function MessageSearchScreen({ onClose }: MessageSearchScreenProps) {
             type="button"
             onClick={() => handleResultClick(r)}
             className={clsx(
-              "w-full flex flex-col items-start px-4 py-3 text-left hover:bg-gray-100 dark:hover:bg-white/5 border-b border-gray-100 dark:border-white/5",
+              "w-full flex flex-col items-start px-4 py-3 text-left hover:bg-light-secondary dark:hover:bg-white/5 border-b border-light-border dark:border-white/5",
               focusRing,
             )}
           >
@@ -397,7 +397,7 @@ export function MessageSearchScreen({ onClose }: MessageSearchScreenProps) {
             type="button"
             onClick={handleLoadMore}
             className={clsx(
-              "w-full py-3 text-sm font-medium text-green-ink-muted dark:text-green hover:bg-gray-50 dark:hover:bg-white/5",
+              "w-full py-3 text-sm font-medium text-green-ink-muted dark:text-green hover:bg-light-secondary dark:hover:bg-white/5",
               focusRing,
             )}
           >

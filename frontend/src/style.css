@@ -45,6 +45,7 @@ label[for] {
   --color-light-secondary: #f0f2f5;
   --color-light-tertiary: #e9edef;
   --color-light-primary: #00a884;
+  --color-light-border: rgba(11, 20, 26, 0.12);
   --color-light-text: #111b21;
   /* Darkened from #667781 so secondary text clears AA on every light surface
      it is used on: 4.77:1 on light-secondary (#f0f2f5), 4.54:1 on
