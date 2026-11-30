@@ -68,7 +68,12 @@ function CommunitiesIcon() {
   )
 }
 
-function ProfileGlyph() {
+/** Profile tab glyph: the real self avatar when available, otherwise an
+    inline person silhouette. Never fabricates an image. */
+function ProfileGlyph({ avatar }: { avatar?: string }) {
+  if (avatar) {
+    return <img src={avatar} alt="" className="h-6 w-6 rounded-full object-cover" />
+  }
   return (
     <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor" aria-hidden="true">
       <path d="M12 12.2a4.1 4.1 0 1 0 0-8.2 4.1 4.1 0 0 0 0 8.2zm0 2.1c-3.6 0-8.8 1.8-8.8 5V21h17.6v-1.7c0-3.2-5.2-5-8.8-5z" />
@@ -95,14 +100,13 @@ const ITEM_BASE = "flex h-11 w-11 items-center justify-center rounded-full trans
 
 /**
  * Persistent WhatsApp-style left rail. Every entry maps to a real destination
- * in the app — Chats, Calls, Status, Health, Channels, Communities and Settings.
+ * in the app — Chats, Calls, Status, Health, Channels, Communities, Profile and Settings.
  */
 export function NavRail() {
   const screen = useUIStore(state => state.screen)
   const sidebarView = useUIStore(state => state.sidebarView)
   const setScreen = useUIStore(state => state.setScreen)
   const setSidebarView = useUIStore(state => state.setSidebarView)
-  const setSelfProfileOpen = useUIStore(state => state.setSelfProfileOpen)
   const selfAvatar = useSelfAvatarStore(state => state.selfAvatar)
   const connectionStatus = useUIStore(state => state.connectionStatus)
   const connection = connectionCue(connectionStatus)
@@ -137,6 +141,7 @@ export function NavRail() {
     { view: "health", label: "Health", icon: <HealthIcon /> },
     { view: "channels", label: "Channels", icon: <ChannelsIcon /> },
     { view: "communities", label: "Communities", icon: <CommunitiesIcon /> },
+    { view: "profile", label: "Profile", icon: <ProfileGlyph avatar={selfAvatar || undefined} /> },
   ]
 
   const settingsActive = screen === "settings"
@@ -144,12 +149,13 @@ export function NavRail() {
   return (
     <nav
       aria-label="Main navigation"
-      className="flex h-screen w-16 shrink-0 flex-col items-center border-r border-gray-200 bg-light-secondary py-2 dark:border-dark-border dark:bg-dark-bg"
+      className="flex h-screen w-16 shrink-0 flex-col items-center border-r border-light-border bg-light-secondary py-2 dark:border-dark-border dark:bg-dark-bg"
     >
       <div className="flex w-full flex-1 flex-col items-center gap-1">
         {items.map(item => {
           const active = screen === "chats" && sidebarView === item.view
           const isHealth = item.view === "health"
+          const isProfile = item.view === "profile"
           // The Health glyph stays colour-coded by the real connection state
           // (green when recovered, amber when unstable, red when down) while
           // every other rail item keeps its original neutral styling.
@@ -182,9 +188,9 @@ export function NavRail() {
                   setScreen("chats")
                   setSidebarView(item.view)
                   setHealthPanelOpen(isHealth)
-                  // Health is a list-pane destination: never leave a stale
-                  // conversation open behind it.
-                  if (isHealth) useChatStore.getState().selectChat(null)
+                  // Health and Profile are list-pane destinations: never leave
+                  // a stale conversation open behind them.
+                  if (isHealth || isProfile) useChatStore.getState().selectChat(null)
                 }}
                 className={`${ITEM_BASE} ${
                   active
@@ -240,6 +246,7 @@ export function NavRail() {
             title="Starred messages"
             onClick={() => {
               setScreen("chats")
+              setSidebarView("chats")
               setHealthPanelOpen(false)
               window.dispatchEvent(new CustomEvent("wa:open-starred-messages"))
             }}
@@ -275,32 +282,6 @@ export function NavRail() {
           </button>
         </div>
       </div>
-
-      {/* Profile opens the self-profile drawer over the chat list. The
-          Ctrl+Alt+P shortcut still opens Settings > Account separately. */}
-      <button
-        type="button"
-        aria-label="Profile and Account"
-        title="Profile"
-        onClick={() => {
-          // Avatar opens the logged-in person's profile over the chat list.
-          // If we are in another screen, go back to chats first so the drawer
-          // has a visible host pane.
-          setScreen("chats")
-          setSidebarView("chats")
-          setHealthPanelOpen(false)
-          setSelfProfileOpen(true)
-        }}
-        className={`${ITEM_BASE} mb-1 mt-2`}
-      >
-        <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-light-tertiary text-light-muted dark:bg-dark-tertiary dark:text-dark-muted">
-          {selfAvatar ? (
-            <img src={selfAvatar} alt="" className="h-full w-full object-cover" />
-          ) : (
-            <ProfileGlyph />
-          )}
-        </span>
-      </button>
     </nav>
   )
 }

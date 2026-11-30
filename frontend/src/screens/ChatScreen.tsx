@@ -332,7 +332,7 @@ const chipClassName = (active: boolean) =>
     "min-h-[24px] shrink-0 rounded-full border px-3 py-1 text-xs transition-colors",
     active
       ? "border-transparent bg-green-muted font-medium text-green-ink"
-      : "border-gray-300 text-gray-600 hover:bg-gray-100 dark:border-dark-border dark:text-dark-muted dark:hover:bg-white/5",
+      : "border-light-border text-light-muted hover:bg-light-secondary dark:border-dark-border dark:text-dark-muted dark:hover:bg-white/5",
   )
 
 interface HeaderProps {
@@ -344,14 +344,14 @@ interface HeaderProps {
 }
 
 const Header = ({ onOpenMenu, menuOpen, onNewChat, onSearch }: HeaderProps) => (
-  <div className="h-16 bg-light-secondary dark:bg-dark-bg flex items-center justify-between px-4 border-b border-gray-200 dark:border-white/5">
+  <div className="h-16 bg-light-secondary dark:bg-dark-bg flex items-center justify-between px-4 border-b border-light-border dark:border-white/5">
     <Wordmark compact textClassName="text-xl" markClassName="h-6 w-6" />
-    <div className="flex items-center gap-1 text-gray-600 dark:text-dark-muted">
+    <div className="flex items-center gap-1 text-light-muted dark:text-dark-muted">
       <button
         title="Search Messages"
         aria-label="Search messages"
         onClick={onSearch}
-        className="hover:bg-gray-100 dark:hover:bg-white/10 p-2 rounded-full"
+        className="hover:bg-light-secondary dark:hover:bg-white/10 p-2 rounded-full"
       >
         <SearchIcon />
       </button>
@@ -359,7 +359,7 @@ const Header = ({ onOpenMenu, menuOpen, onNewChat, onSearch }: HeaderProps) => (
         title="New Chat"
         aria-label="New chat"
         onClick={onNewChat}
-        className="hover:bg-gray-100 dark:hover:bg-white/10 p-2 rounded-full"
+        className="hover:bg-light-secondary dark:hover:bg-white/10 p-2 rounded-full"
       >
         <NewChatIcon />
       </button>
@@ -371,7 +371,7 @@ const Header = ({ onOpenMenu, menuOpen, onNewChat, onSearch }: HeaderProps) => (
         aria-expanded={menuOpen}
         data-chat-list-menu-trigger
         onClick={onOpenMenu}
-        className="hover:bg-gray-100 dark:hover:bg-white/10 p-2 rounded-full"
+        className="hover:bg-light-secondary dark:hover:bg-white/10 p-2 rounded-full"
       >
         <MenuIcon />
       </button>
@@ -392,14 +392,14 @@ const SearchBar = ({
 }: SearchBarProps) => (
   <div className="px-3 py-2 bg-light-bg dark:bg-dark-bg">
     <div className="bg-light-tertiary dark:bg-dark-secondary rounded-full flex items-center px-4 py-2">
-      <div className="text-gray-600 dark:text-dark-muted mr-4">
+      <div className="text-light-muted dark:text-dark-muted mr-4">
         <SearchIcon />
       </div>
       <input
         type="text"
         placeholder={placeholder}
         aria-label={placeholder}
-        className="bg-transparent border-none text-sm w-full text-light-text dark:text-dark-text placeholder:text-gray-600 dark:placeholder:text-dark-subtle"
+        className="bg-transparent border-none text-sm w-full text-light-text dark:text-dark-text placeholder:text-light-muted dark:placeholder:text-dark-subtle"
         value={value}
         onChange={e => onChange(e.target.value)}
       />
@@ -494,7 +494,7 @@ const NewChatResultRow = memo(
         type="button"
         onClick={() => onSelect(row)}
         aria-label={`Start chat with ${name}, ${originLabel}`}
-        className="flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-gray-100/80 focus-visible:bg-gray-100 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
+        className="flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-light-secondary/80 focus-visible:bg-light-secondary dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
       >
         <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full">
           <MemoizedChatAvatar
@@ -509,7 +509,7 @@ const NewChatResultRow = memo(
           <span className="block truncate text-sm font-medium text-light-text dark:text-dark-text">
             {name}
           </span>
-          <span className="block truncate text-xs text-gray-600 dark:text-dark-muted">
+          <span className="block truncate text-xs text-light-muted dark:text-dark-muted">
             {detail}
           </span>
         </span>
@@ -541,7 +541,7 @@ const CommunityStackedAvatar = memo(
     dark?: boolean
   }) => {
     const communityBg = getAvatarColor(communityJid || communityName, dark)
-    // Ring matches the chat-list surface (bg-white / dark:bg-dark-bg) so the
+    // Ring matches the chat-list surface (bg-light-bg / dark:bg-dark-bg) so the
     // stack punches out cleanly in both themes. Tailwind's ring utilities emit
     // a box-shadow, so no inline colour literal is needed here.
     const badge = "w-8 h-8"
@@ -809,7 +809,7 @@ const ChatListItemContent = memo(
       <div
         className={clsx(
           "group mx-2 my-1 flex w-[calc(100%_-_1rem)] items-center rounded-xl border border-transparent transition-colors duration-150",
-          "hover:bg-gray-100/80 dark:hover:bg-white/5",
+          "hover:bg-light-secondary/80 dark:hover:bg-white/5",
           // Same selected fill as the sidebar tabs: a signal tint plus a full
           // inset ring (never a one-sided stripe). See .chat-row-selected.
           isSelected && "chat-row-selected bg-green-muted",
@@ -863,7 +863,7 @@ const ChatListItemContent = memo(
           )}
           <div className="flex-1 min-w-0">
             {communityName && (
-              <div className="text-[13px] leading-snug text-gray-600 dark:text-dark-muted truncate">
+              <div className="text-[13px] leading-snug text-light-muted dark:text-dark-muted truncate">
                 {communityName}
               </div>
             )}
@@ -873,7 +873,7 @@ const ChatListItemContent = memo(
               </h3>
               <div className="flex items-center gap-1 shrink-0">
                 {muted && (
-                  <span className="text-gray-600 dark:text-dark-muted">
+                  <span className="text-light-muted dark:text-dark-muted">
                     <MutedBellIcon />
                   </span>
                 )}
@@ -882,7 +882,7 @@ const ChatListItemContent = memo(
                     "text-xs",
                     chat.unreadCount
                       ? "font-medium text-green-ink"
-                      : "text-gray-600 dark:text-dark-muted",
+                      : "text-light-muted dark:text-dark-muted",
                   )}
                 >
                   {formatChatTimestamp(chat.timestamp ?? 0)}
@@ -890,9 +890,9 @@ const ChatListItemContent = memo(
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <div className="line-clamp-2 min-h-[2.25rem] min-w-0 flex-1 text-sm leading-snug text-gray-600 dark:text-dark-muted [&_p]:inline [&_p]:m-0">
+              <div className="line-clamp-2 min-h-[2.25rem] min-w-0 flex-1 text-sm leading-snug text-light-muted dark:text-dark-muted [&_p]:inline [&_p]:m-0">
                 {chat.isFromMe && (
-                  <span className="mr-1 text-gray-600 dark:text-dark-muted">You: </span>
+                  <span className="mr-1 text-light-muted dark:text-dark-muted">You: </span>
                 )}
                 {chat.sender && chat.type === "group" && !chat.isFromMe && (
                   <span className="mr-1">{chat.sender}: </span>
@@ -913,7 +913,7 @@ const ChatListItemContent = memo(
                   />
                 )}
               </div>
-              {chat.pinned && <PinIcon className="shrink-0 text-gray-600 dark:text-dark-muted" />}
+              {chat.pinned && <PinIcon className="shrink-0 text-light-muted dark:text-dark-muted" />}
               {chat.unreadCount ? (
                 <span className="shrink-0 min-w-5 h-5 px-1.5 flex items-center justify-center rounded-full bg-green text-action-ink text-xs font-semibold">
                   {chat.unreadCount > 99 ? "99+" : chat.unreadCount}
@@ -930,7 +930,7 @@ const ChatListItemContent = memo(
             aria-haspopup="menu"
             aria-expanded={isMenuOpen}
             className={clsx(
-              "mr-1 flex shrink-0 items-center justify-center rounded-full p-1.5 text-gray-600 transition-colors hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10",
+              "mr-1 flex shrink-0 items-center justify-center rounded-full p-1.5 text-light-muted transition-colors hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10",
               "opacity-70 group-hover:opacity-100",
             )}
           >
@@ -1031,7 +1031,7 @@ interface EmptyStateProps {
 }
 
 const EmptyState = ({ hasChats, isLoading, onRefresh, message }: EmptyStateProps) => (
-  <div className="flex flex-col items-center justify-center h-full text-gray-600 dark:text-dark-muted p-8">
+  <div className="flex flex-col items-center justify-center h-full text-light-muted dark:text-dark-muted p-8">
     <div className="w-16 h-16 rounded-full flex items-center justify-center mb-4 bg-green-muted text-green">
       <SearchIcon />
     </div>
@@ -1125,13 +1125,13 @@ function SubscribeChannelDialog({ onClose }: { onClose: () => void }) {
         }}
       >
         <div
-          className="bg-white dark:bg-dark-secondary rounded-2xl w-full max-w-sm mx-4 max-h-[80vh] flex flex-col p-6 shadow-xl"
+          className="bg-light-bg dark:bg-dark-secondary rounded-2xl w-full max-w-sm mx-4 max-h-[80vh] flex flex-col p-6 shadow-xl"
           onClick={e => e.stopPropagation()}
         >
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
+          <h2 className="text-lg font-semibold text-light-text dark:text-gray-100 mb-2">
             Subscribe to Channel
           </h2>
-          <p className="text-sm text-gray-600 dark:text-dark-muted mb-4">
+          <p className="text-sm text-light-muted dark:text-dark-muted mb-4">
             Enter a channel link or invite code, or search for channels below.
           </p>
           <input
@@ -1147,7 +1147,7 @@ function SubscribeChannelDialog({ onClose }: { onClose: () => void }) {
               if (e.key === "Escape") onClose()
             }}
             placeholder="Channel link or invite code"
-            className="w-full px-3 py-2 rounded-lg bg-gray-100 dark:bg-dark-tertiary text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-600 dark:placeholder:text-dark-subtle mb-3"
+            className="w-full px-3 py-2 rounded-lg bg-light-secondary dark:bg-dark-tertiary text-sm text-light-text dark:text-gray-100 placeholder:text-light-muted dark:placeholder:text-dark-subtle mb-3"
           />
 
           {/* Search newsletters */}
@@ -1155,19 +1155,19 @@ function SubscribeChannelDialog({ onClose }: { onClose: () => void }) {
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             placeholder="Search channels..."
-            className="w-full px-3 py-2 rounded-lg bg-gray-100 dark:bg-dark-tertiary text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-600 dark:placeholder:text-dark-subtle mb-3"
+            className="w-full px-3 py-2 rounded-lg bg-light-secondary dark:bg-dark-tertiary text-sm text-light-text dark:text-gray-100 placeholder:text-light-muted dark:placeholder:text-dark-subtle mb-3"
           />
 
           {searching && (
-            <p className="text-xs text-gray-600 dark:text-dark-muted mb-2">Searching...</p>
+            <p className="text-xs text-light-muted dark:text-dark-muted mb-2">Searching...</p>
           )}
 
           {searchResults.length > 0 && (
-            <div className="flex-1 overflow-y-auto max-h-40 mb-3 border border-gray-200 dark:border-dark-border rounded-lg">
+            <div className="flex-1 overflow-y-auto max-h-40 mb-3 border border-light-border dark:border-dark-border rounded-lg">
               {searchResults.map(ch => (
                 <div
                   key={ch.jid}
-                  className="flex items-center justify-between px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5"
+                  className="flex items-center justify-between px-3 py-2 hover:bg-light-secondary dark:hover:bg-white/5"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-light-text dark:text-dark-text truncate">
@@ -1216,7 +1216,7 @@ function SubscribeChannelDialog({ onClose }: { onClose: () => void }) {
           <div className="flex justify-end gap-2">
             <button
               onClick={onClose}
-              className="px-4 py-2 text-sm text-gray-600 dark:text-dark-muted hover:bg-gray-100 dark:hover:bg-dark-tertiary rounded-lg"
+              className="px-4 py-2 text-sm text-light-muted dark:text-dark-muted hover:bg-light-secondary dark:hover:bg-dark-tertiary rounded-lg"
             >
               Cancel
             </button>
@@ -1338,10 +1338,10 @@ const QuickAction = ({ label, onClick, disabled, children }: QuickActionProps) =
     aria-label={label}
     className="group flex w-20 flex-col items-center gap-2 rounded-xl disabled:cursor-not-allowed disabled:opacity-50"
   >
-    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-light-tertiary text-gray-600 transition-colors group-hover:bg-green-muted dark:bg-dark-secondary dark:text-dark-muted">
+    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-light-tertiary text-light-muted transition-colors group-hover:bg-green-muted dark:bg-dark-secondary dark:text-dark-muted">
       {children}
     </span>
-    <span className="text-center text-xs leading-tight text-gray-600 dark:text-dark-muted">
+    <span className="text-center text-xs leading-tight text-light-muted dark:text-dark-muted">
       {label}
     </span>
   </button>
@@ -1360,21 +1360,21 @@ const WelcomeScreen = ({
   onInviteFriend,
   isInviting,
 }: WelcomeScreenProps) => (
-  <div className="relative z-10 flex flex-1 flex-col items-center justify-center overflow-hidden border-b border-gray-200 px-6 dark:border-white/5">
-    <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white px-8 py-9 text-center shadow-sm dark:border-white/10 dark:bg-dark-secondary">
+  <div className="relative z-10 flex flex-1 flex-col items-center justify-center overflow-hidden border-b border-light-border px-6 dark:border-white/5">
+    <div className="w-full max-w-md rounded-2xl border border-light-border bg-light-bg px-8 py-9 text-center shadow-sm dark:border-white/10 dark:bg-dark-secondary">
       <div className="mb-5 flex justify-center">
         <CallingIllustration />
       </div>
       <h2 className="text-lg font-semibold text-light-text dark:text-dark-text">
         Voice and video calling is now available
       </h2>
-      <p className="mt-2 text-sm leading-relaxed text-gray-600 dark:text-dark-muted">
+      <p className="mt-2 text-sm leading-relaxed text-light-muted dark:text-dark-muted">
         You can make and join calls from any chat. Open a conversation to get started.
       </p>
       <button
         type="button"
         onClick={onGoToCalls}
-        className="mt-6 rounded-full bg-light-tertiary px-5 py-2 text-sm font-medium text-light-text transition-colors hover:bg-gray-200 dark:bg-dark-tertiary dark:text-dark-text dark:hover:bg-white/10"
+        className="mt-6 rounded-full bg-light-tertiary px-5 py-2 text-sm font-medium text-light-text transition-colors hover:bg-light-tertiary dark:bg-dark-tertiary dark:text-dark-text dark:hover:bg-white/10"
       >
         Go to Calls
       </button>
@@ -1395,7 +1395,7 @@ const WelcomeScreen = ({
       </QuickAction>
     </div>
 
-    <p className="mt-8 flex items-center gap-1.5 text-xs text-gray-600 dark:text-dark-muted">
+    <p className="mt-8 flex items-center gap-1.5 text-xs text-light-muted dark:text-dark-muted">
       <LockIcon />
       Your personal messages are end-to-end encrypted
     </p>
@@ -2651,7 +2651,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
     view === "health" ? (
       <HealthPanel />
     ) : (
-      <div className="flex h-full flex-col border-r border-gray-200 dark:border-dark-tertiary bg-white dark:bg-dark-bg">
+      <div className="flex h-full flex-col border-r border-light-border dark:border-dark-tertiary bg-light-bg dark:bg-dark-bg">
         {showSearch ? (
           <MessageSearchScreen onClose={() => setShowSearch(false)} />
         ) : (
@@ -2735,7 +2735,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
                       "flex h-[28px] w-[32px] shrink-0 items-center justify-center rounded-full border transition-colors",
                       MORE_FILTERS.includes(chatFilter)
                         ? "border-transparent bg-green-muted text-green-ink"
-                        : "border-gray-300 text-gray-600 hover:bg-gray-100 dark:border-dark-border dark:text-dark-muted dark:hover:bg-white/5",
+                        : "border-light-border text-light-muted hover:bg-light-secondary dark:border-dark-border dark:text-dark-muted dark:hover:bg-white/5",
                     )}
                   >
                     <ChevronDownIcon />
@@ -2746,7 +2746,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
                         ref={moreFiltersMenuRef}
                         role="menu"
                         aria-label="More chat filters"
-                        className="fixed z-50 min-w-40 rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-white/10 dark:bg-dark-secondary"
+                        className="fixed z-50 min-w-40 rounded-lg border border-light-border bg-light-bg py-1 shadow-lg dark:border-white/10 dark:bg-dark-secondary"
                         style={{
                           top: moreFiltersPos?.top ?? 0,
                           left: moreFiltersPos?.left ?? 0,
@@ -2762,8 +2762,8 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
                             onClick={() => chooseMoreFilter(filter)}
                             className={clsx(
                               "flex w-full items-center justify-between gap-4 px-3 py-2 text-left text-sm transition-colors",
-                              "focus-visible:bg-gray-100 dark:focus-visible:bg-white/5",
-                              "text-gray-800 hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-white/5",
+                              "focus-visible:bg-light-secondary dark:focus-visible:bg-white/5",
+                              "text-light-text hover:bg-light-secondary dark:text-gray-100 dark:hover:bg-white/5",
                             )}
                           >
                             {FILTER_LABELS[filter]}
@@ -2772,13 +2772,13 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
                         ))}
                         <div
                           role="separator"
-                          className="my-1 border-t border-gray-200 dark:border-white/10"
+                          className="my-1 border-t border-light-border dark:border-white/10"
                         />
                         <button
                           type="button"
                           role="menuitem"
                           onClick={() => chooseMoreFilter("all")}
-                          className="flex w-full px-3 py-2 text-left text-sm text-gray-800 transition-colors hover:bg-gray-100 focus-visible:bg-gray-100 dark:text-gray-100 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
+                          className="flex w-full px-3 py-2 text-left text-sm text-light-text transition-colors hover:bg-light-secondary focus-visible:bg-light-secondary dark:text-gray-100 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
                         >
                           All chats
                         </button>
@@ -2799,7 +2799,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
                 </button>
                 <button
                   onClick={() => setShowCreateChannel(true)}
-                  className="flex-1 px-4 py-2 bg-white dark:bg-dark-tertiary border border-gray-300 dark:border-dark-border text-light-text dark:text-dark-text rounded-lg text-sm font-medium hover:bg-gray-100 dark:hover:bg-dark-secondary transition-colors"
+                  className="flex-1 px-4 py-2 bg-light-bg dark:bg-dark-tertiary border border-light-border dark:border-dark-border text-light-text dark:text-dark-text rounded-lg text-sm font-medium hover:bg-light-secondary dark:hover:bg-dark-secondary transition-colors"
                 >
                   Create
                 </button>
@@ -2810,7 +2810,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
             {!showArchived && view === "chats" && archivedCount > 0 && (
               <button
                 onClick={() => setShowArchived(true)}
-                className="flex w-full items-center gap-4 px-4 py-3 text-left hover:bg-gray-100 dark:hover:bg-dark-tertiary"
+                className="flex w-full items-center gap-4 px-4 py-3 text-left hover:bg-light-secondary dark:hover:bg-dark-tertiary"
               >
                 <span className="flex w-12 justify-center text-green-ink">
                   <svg viewBox="0 0 24 24" width="20" height="20" className="fill-current">
@@ -2820,14 +2820,14 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
                 <span className="flex-1 font-medium text-light-text dark:text-dark-text">
                   Archived
                 </span>
-                <span className="text-xs text-gray-600 dark:text-dark-muted">{archivedCount}</span>
+                <span className="text-xs text-light-muted dark:text-dark-muted">{archivedCount}</span>
               </button>
             )}
             {showArchived && (
-              <div className="flex items-center gap-4 border-b border-gray-200 dark:border-white/5 px-4 py-3">
+              <div className="flex items-center gap-4 border-b border-light-border dark:border-white/5 px-4 py-3">
                 <button
                   onClick={() => setShowArchived(false)}
-                  className="text-gray-600 dark:text-dark-muted hover:text-gray-900 dark:hover:text-white"
+                  className="text-light-muted dark:text-dark-muted hover:text-light-text dark:hover:text-white"
                   aria-label="Back to chats"
                 >
                   <GoBackIcon />
@@ -2840,13 +2840,13 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
               <div
                 role="toolbar"
                 aria-label="Chat selection actions"
-                className="flex flex-wrap items-center gap-1 border-b border-gray-200 bg-green-muted/40 px-3 py-2 dark:border-white/5"
+                className="flex flex-wrap items-center gap-1 border-b border-light-border bg-green-muted/40 px-3 py-2 dark:border-white/5"
               >
                 <button
                   type="button"
                   onClick={exitMultiSelect}
                   aria-label="Cancel selection"
-                  className="rounded-full p-1.5 text-gray-600 transition-colors hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
+                  className="rounded-full p-1.5 text-light-muted transition-colors hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
                 >
                   <GoBackIcon />
                 </button>
@@ -2856,7 +2856,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
                 <button
                   type="button"
                   onClick={selectAllVisible}
-                  className="rounded-full px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
+                  className="rounded-full px-2.5 py-1 text-xs font-medium text-light-muted transition-colors hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
                 >
                   All
                 </button>
@@ -2864,7 +2864,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
                   type="button"
                   onClick={clearChecked}
                   disabled={checkedIds.size === 0}
-                  className="rounded-full px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-dark-muted dark:hover:bg-white/10"
+                  className="rounded-full px-2.5 py-1 text-xs font-medium text-light-muted transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-dark-muted dark:hover:bg-white/10"
                 >
                   Clear
                 </button>
@@ -2872,7 +2872,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
                   type="button"
                   onClick={() => void handleBulkMarkRead()}
                   disabled={checkedIds.size === 0 || bulkBusy}
-                  className="rounded-full px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-dark-muted dark:hover:bg-white/10"
+                  className="rounded-full px-2.5 py-1 text-xs font-medium text-light-muted transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-dark-muted dark:hover:bg-white/10"
                 >
                   {bulkBusy ? "Working…" : "Mark read"}
                 </button>
@@ -2880,7 +2880,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
                   type="button"
                   onClick={openAddToList}
                   disabled={checkedIds.size === 0}
-                  className="rounded-full px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-dark-muted dark:hover:bg-white/10"
+                  className="rounded-full px-2.5 py-1 text-xs font-medium text-light-muted transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-dark-muted dark:hover:bg-white/10"
                 >
                   Add to list
                 </button>
@@ -2950,21 +2950,21 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
                 {showNewChatSection && (
                   <section
                     aria-label="People and groups"
-                    className="shrink-0 border-b border-gray-200 dark:border-white/5"
+                    className="shrink-0 border-b border-light-border dark:border-white/5"
                   >
-                    <h2 className="px-4 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-gray-600 dark:text-dark-muted">
+                    <h2 className="px-4 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-light-muted dark:text-dark-muted">
                       People and groups
                     </h2>
                     <div className="max-h-64 overflow-y-auto">
                       {newChatSearching && visibleNewChatResults.length === 0 ? (
                         <p
                           role="status"
-                          className="px-4 py-3 text-xs text-gray-600 dark:text-dark-muted"
+                          className="px-4 py-3 text-xs text-light-muted dark:text-dark-muted"
                         >
                           Searching…
                         </p>
                       ) : visibleNewChatResults.length === 0 ? (
-                        <p className="px-4 py-3 text-xs text-gray-600 dark:text-dark-muted">
+                        <p className="px-4 py-3 text-xs text-light-muted dark:text-dark-muted">
                           No new people or groups found.
                         </p>
                       ) : (
@@ -2992,7 +2992,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
                     />
                   </div>
                 ) : hasNewChatResults ? (
-                  <div className="flex flex-1 items-center justify-center p-6 text-center text-xs text-gray-600 dark:text-dark-muted">
+                  <div className="flex flex-1 items-center justify-center p-6 text-center text-xs text-light-muted dark:text-dark-muted">
                     No chats match your search.
                   </div>
                 ) : null}
@@ -3003,13 +3003,17 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
       </div>
     )
 
-  // The starred view replaces the chat-list pane; the conversation pane is
-  // untouched so selecting a starred message can reuse the normal flow.
-  const listPaneContent = starredOpen ? (
-    <StarredMessagesView onClose={() => setStarredOpen(false)} />
-  ) : (
-    listPane
-  )
+  // Profile is a real list-pane destination, like starred messages. It replaces
+  // the chat-list pane in both the wide (resizable) and narrow layouts while the
+  // conversation/detail pane stays untouched.
+  const listPaneContent =
+    view === "profile" ? (
+      <SelfProfileDrawer />
+    ) : starredOpen ? (
+      <StarredMessagesView onClose={() => setStarredOpen(false)} />
+    ) : (
+      listPane
+    )
 
   // The right pane hosts the conversation, and — when Health is the active
   // list-pane destination — the selected alert's detail. Status lives entirely
@@ -3019,6 +3023,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
     !!selectedChatId &&
     view !== "status" &&
     view !== "health" &&
+    view !== "profile" &&
     !selectedChatId.endsWith("@broadcast")
 
   const detailPane = (
@@ -3094,7 +3099,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
       {chatMenu && (
         <div
           ref={chatMenuRef}
-          className="fixed z-50 min-w-36 rounded-lg border border-gray-200 dark:border-dark-border bg-white py-1 shadow-lg dark:border-white/10 dark:bg-dark-secondary"
+          className="fixed z-50 min-w-36 rounded-lg border border-light-border dark:border-dark-border bg-light-bg py-1 shadow-lg dark:border-white/10 dark:bg-dark-secondary"
           style={{ top: chatMenu.y, left: chatMenu.x }}
           onKeyDown={handleChatMenuKeyDown}
         >
@@ -3104,7 +3109,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
               role="menuitem"
               tabIndex={-1}
               onClick={handleTogglePin}
-              className="w-full px-4 py-2 text-left text-sm text-gray-800 hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-white/5"
+              className="w-full px-4 py-2 text-left text-sm text-light-text hover:bg-light-secondary dark:text-gray-100 dark:hover:bg-white/5"
             >
               {chatMenu.chat.pinned ? "Unpin chat" : "Pin chat"}
             </button>
@@ -3113,7 +3118,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
               role="menuitem"
               tabIndex={-1}
               onClick={handleToggleArchive}
-              className="w-full px-4 py-2 text-left text-sm text-gray-800 hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-white/5"
+              className="w-full px-4 py-2 text-left text-sm text-light-text hover:bg-light-secondary dark:text-gray-100 dark:hover:bg-white/5"
             >
               {chatMenu.chat.archived ? "Unarchive chat" : "Archive chat"}
             </button>
@@ -3123,7 +3128,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
                 role="menuitem"
                 tabIndex={-1}
                 onClick={handleMarkAsRead}
-                className="w-full px-4 py-2 text-left text-sm text-gray-800 hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-white/5"
+                className="w-full px-4 py-2 text-left text-sm text-light-text hover:bg-light-secondary dark:text-gray-100 dark:hover:bg-white/5"
               >
                 Mark as read
               </button>
@@ -3133,16 +3138,16 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
               role="menuitem"
               tabIndex={-1}
               onClick={handleDeleteChat}
-              className="w-full px-4 py-2 text-left text-sm text-[var(--color-danger-ink)] hover:bg-gray-100 dark:hover:bg-white/5"
+              className="w-full px-4 py-2 text-left text-sm text-[var(--color-danger-ink)] hover:bg-light-secondary dark:hover:bg-white/5"
             >
               Delete chat
             </button>
           </div>
-          <div className="border-t border-gray-200 dark:border-dark-border" />
+          <div className="border-t border-light-border dark:border-dark-border" />
           <div className="px-4 py-2">
             <div className="flex gap-1">
               <input
-                className="min-w-0 flex-1 rounded border border-gray-300 dark:border-dark-border bg-transparent px-2 py-1 text-xs text-light-text dark:text-dark-text placeholder:text-light-muted dark:placeholder:text-dark-muted"
+                className="min-w-0 flex-1 rounded border border-light-border dark:border-dark-border bg-transparent px-2 py-1 text-xs text-light-text dark:text-dark-text placeholder:text-light-muted dark:placeholder:text-dark-muted"
                 value={chatLabelName}
                 onChange={e => {
                   setChatLabelName(e.target.value)
@@ -3200,14 +3205,14 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
         </ResizablePanelGroup>
       ) : (
         <div className="h-full w-full min-w-0">
-          {selectedChatId ||
-          selectedCommunity ||
-          (view === "health" && (selectedAlertId !== null || healthDetailMode === "logs"))
+          {view !== "profile" &&
+          (selectedChatId ||
+            selectedCommunity ||
+            (view === "health" && (selectedAlertId !== null || healthDetailMode === "logs")))
             ? detailPane
-            : listPane}
+            : listPaneContent}
         </div>
       )}
-      {screen === "chats" && <SelfProfileDrawer />}
       {storyGroup && <StoryViewer group={storyGroup} onClose={() => setStoryGroup(null)} />}
       {showCreateGroup && <CreateGroupDialog onClose={() => setShowCreateGroup(false)} />}
       {showSubscribeChannel && (

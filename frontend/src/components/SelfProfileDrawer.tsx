@@ -82,10 +82,12 @@ function hourLine(
   return day ? `${day}:` : null
 }
 
-/** Self-profile preview for the logged-in account, rendered over the chat list. */
+/** Self-profile pane for the logged-in account. It is a real list-column
+    destination (`sidebarView === "profile"`), not an overlay drawer. */
 export function SelfProfileDrawer() {
-  const open = useUIStore(state => state.selfProfileOpen)
-  const setOpen = useUIStore(state => state.setSelfProfileOpen)
+  const sidebarView = useUIStore(state => state.sidebarView)
+  const setSidebarView = useUIStore(state => state.setSidebarView)
+  const open = sidebarView === "profile"
   const cachedAvatar = useSelfAvatarStore(state => state.selfAvatar)
 
   const [profile, setProfile] = useState<SelfProfile | null>(null)
@@ -146,15 +148,11 @@ export function SelfProfileDrawer() {
     void load()
     closeRef.current?.focus()
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false)
+      if (event.key === "Escape") setSidebarView("chats")
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [open, load, setOpen])
-
-  // Clear the flag only when the drawer actually unmounts (e.g. screen change),
-  // so an avatar refresh cannot close it mid-view.
-  useEffect(() => () => setOpen(false), [setOpen])
+  }, [open, load, setSidebarView])
 
   if (!open) return null
 
@@ -234,34 +232,27 @@ export function SelfProfileDrawer() {
   }
 
   return (
-    <>
-      <div
-        className="fixed inset-0 z-30 bg-black/30"
-        aria-hidden="true"
-        onClick={() => setOpen(false)}
-      />
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-label="Your profile"
-        className="fixed inset-y-0 left-16 z-40 flex w-[420px] max-w-[calc(100vw-4rem)] flex-col overflow-hidden border-r border-light-border bg-light-bg shadow-2xl dark:border-dark-border dark:bg-dark-bg"
-      >
-        <div className="flex items-center gap-3 border-b border-light-tertiary px-4 py-3 dark:border-dark-border">
-          <button
-            ref={closeRef}
-            type="button"
-            onClick={() => setOpen(false)}
-            aria-label="Close profile"
-            className="rounded-full p-2 text-light-muted transition-colors hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" />
-            </svg>
-          </button>
-          <h2 className="text-base font-semibold text-light-text dark:text-dark-text">Profile</h2>
-        </div>
+    <section
+      aria-label="Your profile"
+      className="flex h-full w-full flex-col overflow-hidden border-r border-light-border bg-light-bg dark:border-dark-border dark:bg-dark-bg"
+    >
+      <div className="flex items-center gap-3 border-b border-light-tertiary px-4 py-3 dark:border-dark-border">
+        <button
+          ref={closeRef}
+          type="button"
+          onClick={() => setSidebarView("chats")}
+          aria-label="Close profile"
+          title="Back to chats"
+          className="rounded-full p-2 text-light-muted transition-colors hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" />
+          </svg>
+        </button>
+        <h2 className="text-base font-semibold text-light-text dark:text-dark-text">Profile</h2>
+      </div>
 
-        <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto">
           {loading ? (
             <p className="px-5 py-8 text-sm text-light-muted dark:text-dark-muted">
               Loading profile.
@@ -272,7 +263,7 @@ export function SelfProfileDrawer() {
                   image. Otherwise keep the decorative strip and state plainly
                   that the cover lives on the phone; never fabricate one. */}
               {coverURL ? (
-                <div className="h-28 bg-light-tertiary dark:bg-dark-tertiary">
+                <div className="relative z-0 h-28 bg-light-tertiary dark:bg-dark-tertiary">
                   <img
                     src={coverURL}
                     alt="Business cover photo"
@@ -281,7 +272,7 @@ export function SelfProfileDrawer() {
                 </div>
               ) : (
                 <div
-                  className="relative h-28 bg-gradient-to-br from-green-deep to-teal"
+                  className="relative z-0 h-28 bg-gradient-to-br from-green-deep to-teal"
                   aria-hidden={!coverOnPhone}
                 >
                   {coverOnPhone && (
@@ -291,7 +282,7 @@ export function SelfProfileDrawer() {
                   )}
                 </div>
               )}
-              <div className="-mt-12 px-5">
+              <div className="relative z-10 -mt-12 px-5">
                 <div className="h-24 w-24 overflow-hidden rounded-full border-4 border-light-bg bg-light-tertiary dark:border-dark-bg dark:bg-dark-tertiary">
                   {avatar ? (
                     <img src={avatar} alt="" className="h-full w-full object-cover" />
@@ -451,7 +442,6 @@ export function SelfProfileDrawer() {
             </>
           )}
         </div>
-      </aside>
-    </>
+    </section>
   )
 }

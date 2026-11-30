@@ -23,7 +23,14 @@ interface OnlineState {
 export type AppScreen = "login" | "chats" | "settings"
 
 /** Sidebar destination backing the persistent left navigation rail. */
-export type SidebarView = "chats" | "calls" | "communities" | "channels" | "status" | "health"
+export type SidebarView =
+  | "chats"
+  | "calls"
+  | "communities"
+  | "channels"
+  | "status"
+  | "health"
+  | "profile"
 
 export type NotificationTone = "info" | "success" | "error" | "warning"
 
@@ -146,8 +153,6 @@ interface UIStore {
   settingsCategoryIntent: string | null
   setSettingsCategoryIntent: (category: string | null) => void
   sidebarOpen: boolean
-  selfProfileOpen: boolean
-  setSelfProfileOpen: (open: boolean) => void
   showEmojiPicker: boolean
   chatInfoOpen: boolean
   typingIndicators: Record<string, TypingState>
@@ -247,8 +252,6 @@ export const useUIStore = create<UIStore>(set => ({
   settingsCategoryIntent: null,
   setSettingsCategoryIntent: settingsCategoryIntent => set({ settingsCategoryIntent }),
   sidebarOpen: true,
-  selfProfileOpen: false,
-  setSelfProfileOpen: selfProfileOpen => set({ selfProfileOpen }),
   showEmojiPicker: false,
   chatInfoOpen: false,
   typingIndicators: {},
