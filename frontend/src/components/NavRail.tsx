@@ -100,7 +100,9 @@ const ITEM_BASE = "flex h-11 w-11 items-center justify-center rounded-full trans
 
 /**
  * Persistent WhatsApp-style left rail. Every entry maps to a real destination
- * in the app — Chats, Calls, Status, Health, Channels, Communities, Profile and Settings.
+ * in the app. Chat destinations (Chats, Calls, Status, Channels, Communities,
+ * Starred messages) sit at the top; the settings-related group (Health,
+ * Profile, Settings) is pinned near the bottom.
  */
 export function NavRail() {
   const screen = useUIStore(state => state.screen)
@@ -134,106 +136,117 @@ export function NavRail() {
       ? `${statusAlertCount} alert${statusAlertCount === 1 ? "" : "s"} need attention`
       : "No pending alerts"
 
-  const items: RailItem[] = [
+  const topItems: RailItem[] = [
     { view: "chats", label: "Chats", icon: <ChatsIcon /> },
     { view: "calls", label: "Calls", icon: <CallsIcon /> },
     { view: "status", label: "Status", icon: <StatusIcon /> },
-    { view: "health", label: "Health", icon: <HealthIcon /> },
     { view: "channels", label: "Channels", icon: <ChannelsIcon /> },
     { view: "communities", label: "Communities", icon: <CommunitiesIcon /> },
+  ]
+
+  // Settings-related destinations live in their own group, pinned near the
+  // bottom of the rail and separate from the chat destinations above.
+  const bottomItems: RailItem[] = [
+    { view: "health", label: "Health", icon: <HealthIcon /> },
     { view: "profile", label: "Profile", icon: <ProfileGlyph avatar={selfAvatar || undefined} /> },
   ]
 
   const settingsActive = screen === "settings"
+
+  // Shared renderer keeps active states, aria labels/tooltips, the health
+  // connection tone + alert badge/tooltip and Profile's real avatar identical
+  // in both groups.
+  const renderRailItem = (item: RailItem) => {
+    const active = screen === "chats" && sidebarView === item.view
+    const isHealth = item.view === "health"
+    const isProfile = item.view === "profile"
+    // The Health glyph stays colour-coded by the real connection state
+    // (green when recovered, amber when unstable, red when down) while
+    // every other rail item keeps its original neutral styling.
+    const inactiveClass = isHealth
+      ? `${toneClass} hover:bg-black/5 dark:hover:bg-white/10`
+      : "text-light-muted hover:bg-black/5 hover:text-light-text dark:text-dark-muted dark:hover:bg-white/10 dark:hover:text-dark-text"
+    return (
+      <div
+        className={`relative flex w-full justify-center ${isHealth ? "group" : ""}`}
+        key={item.view}
+      >
+        {active && (
+          <span
+            aria-hidden="true"
+            className="absolute left-0 top-1/2 h-7 w-[3px] -translate-y-1/2 rounded-r-full bg-[var(--color-green)]"
+          />
+        )}
+        <button
+          type="button"
+          id={isHealth ? HEALTH_TOGGLE_ID : undefined}
+          aria-label={
+            isHealth && statusAlertCount > 0
+              ? `Health, ${statusAlertCount} alert${statusAlertCount === 1 ? "" : "s"} need attention`
+              : item.label
+          }
+          title={isHealth ? `${item.label} — ${alertLine}` : item.label}
+          aria-current={active ? "page" : undefined}
+          aria-controls={isHealth && active ? "health-alerts-pane" : undefined}
+          onClick={() => {
+            setScreen("chats")
+            setSidebarView(item.view)
+            setHealthPanelOpen(isHealth)
+            // Health and Profile are list-pane destinations: never leave
+            // a stale conversation open behind them.
+            if (isHealth || isProfile) useChatStore.getState().selectChat(null)
+          }}
+          className={`${ITEM_BASE} ${
+            active
+              ? isHealth
+                ? `bg-green-muted ${toneClass}`
+                : "bg-green-muted text-green-ink"
+              : inactiveClass
+          }`}
+        >
+          {item.icon}
+          {isHealth && statusAlertCount > 0 && (
+            <span
+              aria-hidden="true"
+              className={`absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white ${
+                healthTone === "offline"
+                  ? "bg-[var(--color-danger)]"
+                  : "bg-[var(--color-warning)]"
+              }`}
+            >
+              {statusAlertCount > 9 ? "9+" : statusAlertCount}
+            </span>
+          )}
+        </button>
+        {isHealth && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-none absolute bottom-1 left-full z-50 ml-2 hidden w-max max-w-[220px] rounded-lg border border-light-border bg-light-bg px-3 py-2 text-xs shadow-lg group-focus-within:block group-hover:block dark:border-dark-border dark:bg-dark-secondary"
+          >
+            <span className="block font-semibold text-light-text dark:text-dark-text">
+              {connection.label}
+            </span>
+            <span className="mt-0.5 block text-light-muted dark:text-dark-muted">
+              {connection.detail}
+            </span>
+            <span className="mt-0.5 block text-light-muted dark:text-dark-muted">
+              {alertLine}
+            </span>
+          </div>
+        )}
+      </div>
+    )
+  }
 
   return (
     <nav
       aria-label="Main navigation"
       className="flex h-screen w-16 shrink-0 flex-col items-center border-r border-light-border bg-light-secondary py-2 dark:border-dark-border dark:bg-dark-bg"
     >
-      <div className="flex w-full flex-1 flex-col items-center gap-1">
-        {items.map(item => {
-          const active = screen === "chats" && sidebarView === item.view
-          const isHealth = item.view === "health"
-          const isProfile = item.view === "profile"
-          // The Health glyph stays colour-coded by the real connection state
-          // (green when recovered, amber when unstable, red when down) while
-          // every other rail item keeps its original neutral styling.
-          const inactiveClass = isHealth
-            ? `${toneClass} hover:bg-black/5 dark:hover:bg-white/10`
-            : "text-light-muted hover:bg-black/5 hover:text-light-text dark:text-dark-muted dark:hover:bg-white/10 dark:hover:text-dark-text"
-          return (
-            <div
-              className={`relative flex w-full justify-center ${isHealth ? "group" : ""}`}
-              key={item.view}
-            >
-              {active && (
-                <span
-                  aria-hidden="true"
-                  className="absolute left-0 top-1/2 h-7 w-[3px] -translate-y-1/2 rounded-r-full bg-[var(--color-green)]"
-                />
-              )}
-              <button
-                type="button"
-                id={isHealth ? HEALTH_TOGGLE_ID : undefined}
-                aria-label={
-                  isHealth && statusAlertCount > 0
-                    ? `Health, ${statusAlertCount} alert${statusAlertCount === 1 ? "" : "s"} need attention`
-                    : item.label
-                }
-                title={isHealth ? `${item.label} — ${alertLine}` : item.label}
-                aria-current={active ? "page" : undefined}
-                aria-controls={isHealth && active ? "health-alerts-pane" : undefined}
-                onClick={() => {
-                  setScreen("chats")
-                  setSidebarView(item.view)
-                  setHealthPanelOpen(isHealth)
-                  // Health and Profile are list-pane destinations: never leave
-                  // a stale conversation open behind them.
-                  if (isHealth || isProfile) useChatStore.getState().selectChat(null)
-                }}
-                className={`${ITEM_BASE} ${
-                  active
-                    ? isHealth
-                      ? `bg-green-muted ${toneClass}`
-                      : "bg-green-muted text-green-ink"
-                    : inactiveClass
-                }`}
-              >
-                {item.icon}
-                {isHealth && statusAlertCount > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className={`absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white ${
-                      healthTone === "offline"
-                        ? "bg-[var(--color-danger)]"
-                        : "bg-[var(--color-warning)]"
-                    }`}
-                  >
-                    {statusAlertCount > 9 ? "9+" : statusAlertCount}
-                  </span>
-                )}
-              </button>
-              {isHealth && (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="pointer-events-none absolute bottom-1 left-full z-50 ml-2 hidden w-max max-w-[220px] rounded-lg border border-light-border bg-light-bg px-3 py-2 text-xs shadow-lg group-focus-within:block group-hover:block dark:border-dark-border dark:bg-dark-secondary"
-                >
-                  <span className="block font-semibold text-light-text dark:text-dark-text">
-                    {connection.label}
-                  </span>
-                  <span className="mt-0.5 block text-light-muted dark:text-dark-muted">
-                    {connection.detail}
-                  </span>
-                  <span className="mt-0.5 block text-light-muted dark:text-dark-muted">
-                    {alertLine}
-                  </span>
-                </div>
-              )}
-            </div>
-          )
-        })}
+      {/* Chat destinations — top of the rail. */}
+      <div className="flex w-full flex-col items-center gap-1">
+        {topItems.map(renderRailItem)}
 
         {/* Starred messages is a real destination backed by the
             ListStarredMessages binding. The host list pane listens for this
@@ -255,6 +268,15 @@ export function NavRail() {
             <StarredIcon />
           </button>
         </div>
+      </div>
+
+      {/* Settings-related destinations — pinned near the bottom of the rail. */}
+      <div className="mt-auto flex w-full flex-col items-center gap-1">
+        <div
+          aria-hidden="true"
+          className="mx-auto mb-1 h-px w-8 bg-light-border dark:bg-dark-border"
+        />
+        {bottomItems.map(renderRailItem)}
 
         <div className="relative flex w-full justify-center">
           {settingsActive && (
