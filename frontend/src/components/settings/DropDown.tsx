@@ -188,7 +188,7 @@ const DropDown = ({
         <div
           role="listbox"
           aria-label={label}
-          className="mt-2 rounded-md border border-dropdown-border bg-dropdown-element-bg shadow-lg dark:border-dropdown-border dark:bg-dropdown-element-dark-bg"
+          className="mt-2 rounded-md border border-dropdown-border bg-dropdown-element-bg shadow-lg dark:border-dropdown-dark-border dark:bg-dropdown-element-dark-bg"
         >
           {elements.map((element, index) => (
             <button

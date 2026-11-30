@@ -8,7 +8,7 @@ import ToggleButton from "./ToggleButton"
    design tokens as the rest of the app (light/dark aware). */
 
 const cardCls =
-  "rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-dark-secondary shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden"
+  "rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-light-bg dark:bg-dark-secondary shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden"
 
 export function ChevronIcon({ className = "" }: { className?: string }) {
   return (
@@ -116,7 +116,7 @@ export function SettingRow({
           className={clsx(
             "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
             danger
-              ? "bg-red-50 text-red-500 dark:bg-red-500/10 dark:text-red-400"
+              ? "bg-danger-tint text-danger-ink dark:bg-red-500/10 dark:text-red-400"
               : "bg-black/[0.04] text-light-muted dark:bg-white/[0.06] dark:text-dark-muted",
           )}
         >
@@ -127,7 +127,7 @@ export function SettingRow({
         <div
           className={clsx(
             "text-[15px] font-medium",
-            danger ? "text-red-600 dark:text-red-400" : "text-light-text dark:text-dark-text",
+            danger ? "text-danger-ink dark:text-red-400" : "text-light-text dark:text-dark-text",
           )}
         >
           {title}
@@ -339,7 +339,7 @@ export function SelectMenu<T extends string>({
           }}
           className={clsx(
             "absolute z-50 mt-1.5 min-w-40 overflow-hidden rounded-xl border border-black/[0.06] dark:border-white/[0.1]",
-            "bg-white dark:bg-dark-elevated shadow-xl shadow-black/10",
+            "bg-light-bg dark:bg-dark-elevated shadow-xl shadow-black/10",
             "settings-menu-pop origin-top",
           )}
         >
@@ -386,7 +386,7 @@ export function TextField({ label, wrapperClassName, className, ...props }: Text
       <input
         {...props}
         className={clsx(
-          "w-full rounded-xl border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-transparent",
+          "w-full rounded-xl border border-black/[0.08] dark:border-white/[0.1] bg-light-bg dark:bg-transparent",
           "px-3 py-2 text-sm text-light-text dark:text-dark-text placeholder:text-light-muted dark:placeholder:text-dark-muted",
           "transition-colors",
           className,
@@ -402,7 +402,7 @@ const actionVariants: Record<ActionVariant, string> = {
   primary: "bg-green text-action-ink hover:bg-green-hover disabled:hover:bg-green",
   neutral:
     "bg-black/[0.05] text-light-text hover:bg-black/[0.09] dark:bg-white/[0.08] dark:text-dark-text dark:hover:bg-white/[0.13]",
-  danger: "bg-red-500 text-white hover:bg-red-600 disabled:hover:bg-red-500",
+  danger: "bg-danger text-white hover:bg-red-600 disabled:hover:bg-danger",
   ghost:
     "text-light-muted hover:text-light-text hover:bg-black/[0.04] dark:text-dark-muted dark:hover:text-dark-text dark:hover:bg-white/[0.06]",
 }
@@ -444,8 +444,8 @@ export function StatusBanner({
       className={clsx(
         "rounded-xl px-3.5 py-2.5 text-[13px] font-medium animate-slide-up",
         tone === "success" && "bg-green/10 text-green-deep dark:text-green-light",
-        tone === "error" && "bg-red-500/10 text-red-600 dark:text-red-400",
-        tone === "info" && "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+        tone === "error" && "bg-danger-tint text-danger-ink dark:text-red-400",
+        tone === "info" && "bg-blue-500/10 text-link-ink dark:text-blue-400",
       )}
     >
       {children}

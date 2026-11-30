@@ -379,7 +379,7 @@ const BusinessSettingsScreen = () => {
                 rows={4}
                 onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                 className={
-                  "mt-1.5 w-full resize-y rounded-xl border border-black/[0.08] bg-white px-3 py-2 text-sm text-light-text placeholder:text-light-muted transition-colors dark:border-white/[0.1] dark:bg-transparent dark:text-dark-text dark:placeholder:text-dark-muted " +
+                  "mt-1.5 w-full resize-y rounded-xl border border-black/[0.08] bg-light-bg px-3 py-2 text-sm text-light-text placeholder:text-light-muted transition-colors dark:border-white/[0.1] dark:bg-transparent dark:text-dark-text dark:placeholder:text-dark-muted " +
                   FOCUS_RING
                 }
               />

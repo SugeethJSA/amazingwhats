@@ -55,7 +55,7 @@ const LogOut = () => {
       </SettingsCard>
 
       <SettingsCard className="p-6">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-red-500/10 text-red-500">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-danger-tint text-danger-ink">
           <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">
             <path d="M16 13v-2H7V8l-5 4 5 4v-3z" />
             <path d="M20 3h-9c-1.103 0-2 .897-2 2v4h2V5h9v14h-9v-4H9v4c0 1.103.897 2 2 2h9c1.103 0 2-.897 2-2V5c0-1.103-.897-2-2-2z" />

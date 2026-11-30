@@ -70,7 +70,7 @@ const ComponentColorSelector = () => {
   }
 
   return (
-    <div className="flex w-full flex-col gap-6 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 lg:flex-row lg:gap-8 lg:p-6">
+    <div className="flex w-full flex-col gap-6 rounded-xl border border-zinc-200 bg-light-bg p-5 dark:border-zinc-800 dark:bg-zinc-900 lg:flex-row lg:gap-8 lg:p-6">
       {/* LEFT: Selection */}
       <div className="flex w-full flex-col justify-between lg:w-1/3">
         <div>
