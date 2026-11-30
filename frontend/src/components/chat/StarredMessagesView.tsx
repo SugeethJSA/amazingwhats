@@ -90,6 +90,10 @@ function mediaLabel(item: StarredMessage): string {
  */
 export function StarredMessagesView({ onClose }: StarredMessagesViewProps) {
   const [items, setItems] = useState<StarredMessage[]>([])
+  const itemsRef = useRef<StarredMessage[]>([])
+  useEffect(() => {
+    itemsRef.current = items
+  }, [items])
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState("")
@@ -97,26 +101,30 @@ export function StarredMessagesView({ onClose }: StarredMessagesViewProps) {
   const [query, setQuery] = useState("")
   const mountedRef = useRef(true)
 
-  const load = useCallback(
-    async (append: boolean) => {
-      if (append) setLoadingMore(true)
-      else setLoading(true)
-      setError("")
-      try {
-        const res = await ListStarredMessages(PAGE_SIZE, append ? items.length : 0)
-        const rows: StarredMessage[] = Array.isArray(res) ? res : []
-        setItems(prev => (append ? [...prev, ...rows] : rows))
-        setHasMore(rows.length === PAGE_SIZE)
-      } catch (err: unknown) {
-        setError(friendlyError(err))
-        if (!append) setItems([])
-      } finally {
+  const load = useCallback(async (append: boolean) => {
+    if (!mountedRef.current) return
+    if (append) setLoadingMore(true)
+    else setLoading(true)
+    setError("")
+    try {
+      const offset = append ? itemsRef.current.length : 0
+      const res = await ListStarredMessages(PAGE_SIZE, offset)
+      if (!mountedRef.current) return
+      const rows: StarredMessage[] = Array.isArray(res) ? res : []
+      setItems(prev => (append ? [...prev, ...rows] : rows))
+      setHasMore(rows.length === PAGE_SIZE)
+    } catch (err: unknown) {
+      if (!mountedRef.current) return
+      setError(friendlyError(err))
+      if (!append) setItems([])
+      setHasMore(false)
+    } finally {
+      if (mountedRef.current) {
         setLoading(false)
         setLoadingMore(false)
       }
-    },
-    [items.length],
-  )
+    }
+  }, [])
 
   useEffect(() => {
     mountedRef.current = true
@@ -177,6 +185,14 @@ export function StarredMessagesView({ onClose }: StarredMessagesViewProps) {
     },
     [onClose],
   )
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose?.()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [onClose])
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === "Escape") onClose?.()

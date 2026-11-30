@@ -1431,7 +1431,29 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
   const [showSearch, setShowSearch] = useState(false)
   const [starredOpen, setStarredOpen] = useState(false)
 
-  useEffect(() => EventsOn("wa:open-starred-messages", () => setStarredOpen(true)), [])
+  // Starred messages is a list-pane destination. NavRail dispatches a
+  // same-window CustomEvent, while the backend can emit the same name through
+  // Wails. Listen to both. The handler only ever OPENS (never toggles), so a
+  // duplicated signal cannot immediately close the pane again.
+  const openStarred = useCallback(() => {
+    const ui = useUIStore.getState()
+    ui.setScreen("chats")
+    ui.setSidebarView("chats")
+    ui.setHealthPanelOpen(false)
+    // A stale conversation selection makes the detail pane win on narrow
+    // layouts, hiding the list pane entirely. Clear it before opening.
+    const chat = useChatStore.getState()
+    if (chat.selectedChatId) chat.selectChat(null)
+    setStarredOpen(true)
+  }, [])
+
+  useEffect(() => {
+    window.addEventListener("wa:open-starred-messages", openStarred)
+    return () => window.removeEventListener("wa:open-starred-messages", openStarred)
+  }, [openStarred])
+
+  useEffect(() => EventsOn("wa:open-starred-messages", openStarred), [openStarred])
+
   const [chatFilter, setChatFilter] = useState<ChatListFilter>("all")
   const [moreFiltersOpen, setMoreFiltersOpen] = useState(false)
   const [isInviting, setIsInviting] = useState(false)
@@ -3210,6 +3232,7 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
       ) : (
         <div className="h-full w-full min-w-0">
           {view !== "profile" &&
+          !starredOpen &&
           (selectedChatId ||
             selectedCommunity ||
             (view === "health" && (selectedAlertId !== null || healthDetailMode === "logs")))
