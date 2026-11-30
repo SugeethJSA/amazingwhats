@@ -339,17 +339,23 @@ export function ContactActionSheet({
           aria-label="Profile preview"
           className="mx-1 mb-2 rounded-lg bg-light-secondary px-3 py-2 text-xs dark:bg-dark-tertiary"
         >
-          <p className="truncate font-semibold text-light-text dark:text-dark-text">{profile.name}</p>
+          <p className="truncate font-semibold text-light-text dark:text-dark-text">
+            {profile.name}
+          </p>
           {profile.phone && (
             <p dir="ltr" className="mt-0.5 truncate text-light-muted dark:text-dark-muted">
               {profile.phone}
             </p>
           )}
           {profile.about && (
-            <p className="mt-1 break-words text-light-muted dark:text-dark-muted">“{profile.about}”</p>
+            <p className="mt-1 break-words text-light-muted dark:text-dark-muted">
+              “{profile.about}”
+            </p>
           )}
           {profile.verifiedName && (
-            <p className="mt-1 truncate text-light-muted dark:text-dark-muted">{profile.verifiedName}</p>
+            <p className="mt-1 truncate text-light-muted dark:text-dark-muted">
+              {profile.verifiedName}
+            </p>
           )}
           {typeof profile.devices === "number" && (
             <p className="mt-1 text-light-muted dark:text-dark-muted">

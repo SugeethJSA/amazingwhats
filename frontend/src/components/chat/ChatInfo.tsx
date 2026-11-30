@@ -1125,7 +1125,9 @@ export function ChatInfo({
                 )}
 
                 {chatType === "contact" && contactInfo && (
-                  <p className="text-sm text-light-muted dark:text-dark-muted">{contactInfo.phno}</p>
+                  <p className="text-sm text-light-muted dark:text-dark-muted">
+                    {contactInfo.phno}
+                  </p>
                 )}
                 {chatType === "group" && groupInfo && (
                   <p className="text-sm text-light-muted dark:text-dark-muted">
@@ -1470,7 +1472,9 @@ export function ChatInfo({
                   return (
                     <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                       <div className="p-4">
-                        <p className="text-sm text-light-muted dark:text-dark-muted mb-2">Business</p>
+                        <p className="text-sm text-light-muted dark:text-dark-muted mb-2">
+                          Business
+                        </p>
                         {description && (
                           <p className="text-sm text-light-text dark:text-dark-text mb-1 break-words">
                             {description}
@@ -1510,7 +1514,9 @@ export function ChatInfo({
                         )}
                         {(hourLines.length > 0 || timezone) && (
                           <div className="mt-2">
-                            <p className="text-sm text-light-muted dark:text-dark-muted mb-1">Hours</p>
+                            <p className="text-sm text-light-muted dark:text-dark-muted mb-1">
+                              Hours
+                            </p>
                             {hourLines.length > 0 && (
                               <ul className="space-y-0.5">
                                 {hourLines.map((line, i) => (
@@ -1824,7 +1830,9 @@ export function ChatInfo({
               {chatId.endsWith("@newsletter") && newsletterInfo && (
                 <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                   <div className="p-4 space-y-3">
-                    <p className="text-sm text-light-muted dark:text-dark-muted mb-1">Channel Info</p>
+                    <p className="text-sm text-light-muted dark:text-dark-muted mb-1">
+                      Channel Info
+                    </p>
                     {newsletterInfo.description && (
                       <p className="text-light-text dark:text-dark-text text-sm">
                         {newsletterInfo.description}
@@ -1904,7 +1912,9 @@ export function ChatInfo({
                       <div className="flex items-center gap-3">
                         <DisappearingMessagesIcon />
                         <div className="flex-1 text-left">
-                          <p className="text-light-text dark:text-dark-text">Disappearing messages</p>
+                          <p className="text-light-text dark:text-dark-text">
+                            Disappearing messages
+                          </p>
                           <p className="text-sm text-light-muted dark:text-dark-muted">
                             {DISAPPEAR_LABEL[disappearTimer] || "Off"}
                           </p>
@@ -1938,7 +1948,9 @@ export function ChatInfo({
                 <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                   {/* Group announce toggle */}
                   <div className="flex items-center justify-between px-4 py-3 hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors">
-                    <span className="text-sm text-light-text dark:text-dark-text">Send Messages</span>
+                    <span className="text-sm text-light-text dark:text-dark-text">
+                      Send Messages
+                    </span>
                     <SettingsSwitch
                       checked={groupAnnounce}
                       disabled={!isAdmin}
@@ -2008,7 +2020,9 @@ export function ChatInfo({
 
                   {/* Join approval mode */}
                   <div className="flex items-center justify-between px-4 py-3 hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors">
-                    <span className="text-sm text-light-text dark:text-dark-text">Join Approval</span>
+                    <span className="text-sm text-light-text dark:text-dark-text">
+                      Join Approval
+                    </span>
                     <SettingsSwitch
                       checked={joinApproval}
                       label="Require admin approval to join"
@@ -2082,7 +2096,9 @@ export function ChatInfo({
                           <CommunityGlyph />
                           <span>Unlink from community</span>
                         </button>
-                        {linkError && <p className="px-4 pb-2 text-xs text-danger-ink">{linkError}</p>}
+                        {linkError && (
+                          <p className="px-4 pb-2 text-xs text-danger-ink">{linkError}</p>
+                        )}
                       </div>
                     ) : (
                       <div>
@@ -2122,7 +2138,9 @@ export function ChatInfo({
                             ))}
                           </div>
                         )}
-                        {linkError && <p className="px-4 pb-2 text-xs text-danger-ink">{linkError}</p>}
+                        {linkError && (
+                          <p className="px-4 pb-2 text-xs text-danger-ink">{linkError}</p>
+                        )}
                       </div>
                     )}
                   </div>
@@ -2176,7 +2194,9 @@ export function ChatInfo({
                           </button>
                         ))
                       )}
-                      {labelError && <p className="px-3 pb-2 text-xs text-danger-ink">{labelError}</p>}
+                      {labelError && (
+                        <p className="px-3 pb-2 text-xs text-danger-ink">{labelError}</p>
+                      )}
                     </div>
                   )}
 

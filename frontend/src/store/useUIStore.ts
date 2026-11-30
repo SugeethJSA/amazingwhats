@@ -24,13 +24,7 @@ export type AppScreen = "login" | "chats" | "settings"
 
 /** Sidebar destination backing the persistent left navigation rail. */
 export type SidebarView =
-  | "chats"
-  | "calls"
-  | "communities"
-  | "channels"
-  | "status"
-  | "health"
-  | "profile"
+  "chats" | "calls" | "communities" | "channels" | "status" | "health" | "profile"
 
 export type NotificationTone = "info" | "success" | "error" | "warning"
 

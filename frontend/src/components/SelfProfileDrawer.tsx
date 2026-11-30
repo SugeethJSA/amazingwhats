@@ -253,195 +253,195 @@ export function SelfProfileDrawer() {
       </div>
 
       <div className="flex-1 overflow-y-auto">
-          {loading ? (
-            <p className="px-5 py-8 text-sm text-light-muted dark:text-dark-muted">
-              Loading profile.
-            </p>
-          ) : (
-            <>
-              {/* Show the real cover only when the binding verified a downloadable
+        {loading ? (
+          <p className="px-5 py-8 text-sm text-light-muted dark:text-dark-muted">
+            Loading profile.
+          </p>
+        ) : (
+          <>
+            {/* Show the real cover only when the binding verified a downloadable
                   image. Otherwise keep the decorative strip and state plainly
                   that the cover lives on the phone; never fabricate one. */}
-              {coverURL ? (
-                <div className="relative z-0 h-28 bg-light-tertiary dark:bg-dark-tertiary">
-                  <img
-                    src={coverURL}
-                    alt="Business cover photo"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              ) : (
-                <div
-                  className="relative z-0 h-28 bg-gradient-to-br from-green-deep to-teal"
-                  aria-hidden={!coverOnPhone}
-                >
-                  {coverOnPhone && (
-                    <span className="absolute bottom-2 right-5 rounded-full bg-black/30 px-2 py-0.5 text-[11px] text-white">
-                      Cover photo set on your phone
-                    </span>
-                  )}
-                </div>
-              )}
-              <div className="relative z-10 -mt-12 px-5">
-                <div className="h-24 w-24 overflow-hidden rounded-full border-4 border-light-bg bg-light-tertiary dark:border-dark-bg dark:bg-dark-tertiary">
-                  {avatar ? (
-                    <img src={avatar} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-3xl font-semibold text-light-muted dark:text-dark-muted">
-                      {displayName.charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                </div>
-                <h3 className="mt-3 text-xl font-semibold text-light-text dark:text-dark-text">
-                  {displayName}
-                </h3>
-                {phone && (
-                  <p className="mt-0.5 text-sm text-light-muted dark:text-dark-muted">{phone}</p>
-                )}
-                {profile?.is_business && (
-                  <span className="mt-2 inline-block rounded-full bg-green-muted px-2 py-0.5 text-xs text-green-ink">
-                    Business account
+            {coverURL ? (
+              <div className="relative z-0 h-28 bg-light-tertiary dark:bg-dark-tertiary">
+                <img
+                  src={coverURL}
+                  alt="Business cover photo"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            ) : (
+              <div
+                className="relative z-0 h-28 bg-gradient-to-br from-green-deep to-teal"
+                aria-hidden={!coverOnPhone}
+              >
+                {coverOnPhone && (
+                  <span className="absolute bottom-2 right-5 rounded-full bg-black/30 px-2 py-0.5 text-[11px] text-white">
+                    Cover photo set on your phone
                   </span>
                 )}
-                {!profile && (
-                  <p className="mt-3 text-sm text-light-muted dark:text-dark-muted">
-                    Profile details are unavailable right now.
-                  </p>
+              </div>
+            )}
+            <div className="relative z-10 -mt-12 px-5">
+              <div className="h-24 w-24 overflow-hidden rounded-full border-4 border-light-bg bg-light-tertiary dark:border-dark-bg dark:bg-dark-tertiary">
+                {avatar ? (
+                  <img src={avatar} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-3xl font-semibold text-light-muted dark:text-dark-muted">
+                    {displayName.charAt(0).toUpperCase()}
+                  </div>
                 )}
               </div>
-
-              {message && (
-                <p
-                  role="status"
-                  className="mx-5 mt-4 rounded-lg bg-green-muted px-3 py-2 text-sm text-green-ink"
-                >
-                  {message}
+              <h3 className="mt-3 text-xl font-semibold text-light-text dark:text-dark-text">
+                {displayName}
+              </h3>
+              {phone && (
+                <p className="mt-0.5 text-sm text-light-muted dark:text-dark-muted">{phone}</p>
+              )}
+              {profile?.is_business && (
+                <span className="mt-2 inline-block rounded-full bg-green-muted px-2 py-0.5 text-xs text-green-ink">
+                  Business account
+                </span>
+              )}
+              {!profile && (
+                <p className="mt-3 text-sm text-light-muted dark:text-dark-muted">
+                  Profile details are unavailable right now.
                 </p>
               )}
+            </div>
 
-              <section className="mt-5">
-                <h4 className="px-5 pb-2 text-sm font-semibold text-light-text dark:text-dark-text">
-                  Your details
+            {message && (
+              <p
+                role="status"
+                className="mx-5 mt-4 rounded-lg bg-green-muted px-3 py-2 text-sm text-green-ink"
+              >
+                {message}
+              </p>
+            )}
+
+            <section className="mt-5">
+              <h4 className="px-5 pb-2 text-sm font-semibold text-light-text dark:text-dark-text">
+                Your details
+              </h4>
+              <div className={ROW}>
+                <div className={LABEL}>Name</div>
+                <div className="mt-1 flex gap-2">
+                  <input
+                    value={name}
+                    onChange={event => setName(event.target.value)}
+                    aria-label="Your display name"
+                    className="min-w-0 flex-1 rounded-lg border border-light-border bg-light-bg px-3 py-2 text-sm text-light-text outline-none dark:border-dark-border dark:bg-dark-secondary dark:text-dark-text"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void saveName()}
+                    disabled={saving !== null || !name.trim()}
+                    className="rounded-lg bg-green px-3 text-sm font-medium text-white disabled:opacity-50"
+                  >
+                    Save
+                  </button>
+                </div>
+              </div>
+              <div className={ROW}>
+                <div className={LABEL}>About</div>
+                <div className="mt-1 flex gap-2">
+                  <input
+                    value={about}
+                    onChange={event => setAbout(event.target.value)}
+                    aria-label="Your about text"
+                    placeholder="What's your status?"
+                    className="min-w-0 flex-1 rounded-lg border border-light-border bg-light-bg px-3 py-2 text-sm text-light-text outline-none dark:border-dark-border dark:bg-dark-secondary dark:text-dark-text"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void saveAbout()}
+                    disabled={saving !== null}
+                    className="rounded-lg bg-green px-3 text-sm font-medium text-white disabled:opacity-50"
+                  >
+                    Save
+                  </button>
+                </div>
+              </div>
+              <div className={ROW}>
+                <div className={LABEL}>Phone number</div>
+                <p className="mt-1 text-sm text-light-text dark:text-dark-text">
+                  {phone || "Not available"}
+                </p>
+              </div>
+              <div className={ROW}>
+                <div className={LABEL}>Username</div>
+                <p className="mt-1 text-sm text-light-muted dark:text-dark-muted">
+                  Not available in this client
+                </p>
+              </div>
+            </section>
+
+            {business && (
+              <section className="pb-8">
+                <h4 className="px-5 pb-2 pt-5 text-sm font-semibold text-light-text dark:text-dark-text">
+                  Business information
                 </h4>
                 <div className={ROW}>
-                  <div className={LABEL}>Name</div>
-                  <div className="mt-1 flex gap-2">
-                    <input
-                      value={name}
-                      onChange={event => setName(event.target.value)}
-                      aria-label="Your display name"
-                      className="min-w-0 flex-1 rounded-lg border border-light-border bg-light-bg px-3 py-2 text-sm text-light-text outline-none dark:border-dark-border dark:bg-dark-secondary dark:text-dark-text"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => void saveName()}
-                      disabled={saving !== null || !name.trim()}
-                      className="rounded-lg bg-green px-3 text-sm font-medium text-white disabled:opacity-50"
-                    >
-                      Save
-                    </button>
-                  </div>
-                </div>
-                <div className={ROW}>
-                  <div className={LABEL}>About</div>
-                  <div className="mt-1 flex gap-2">
-                    <input
-                      value={about}
-                      onChange={event => setAbout(event.target.value)}
-                      aria-label="Your about text"
-                      placeholder="What's your status?"
-                      className="min-w-0 flex-1 rounded-lg border border-light-border bg-light-bg px-3 py-2 text-sm text-light-text outline-none dark:border-dark-border dark:bg-dark-secondary dark:text-dark-text"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => void saveAbout()}
-                      disabled={saving !== null}
-                      className="rounded-lg bg-green px-3 text-sm font-medium text-white disabled:opacity-50"
-                    >
-                      Save
-                    </button>
-                  </div>
-                </div>
-                <div className={ROW}>
-                  <div className={LABEL}>Phone number</div>
+                  <div className={LABEL}>Category</div>
                   <p className="mt-1 text-sm text-light-text dark:text-dark-text">
-                    {phone || "Not available"}
+                    {list(business.categories).join(", ") || "Not set"}
                   </p>
                 </div>
                 <div className={ROW}>
-                  <div className={LABEL}>Username</div>
+                  <div className={LABEL}>Cover photo</div>
                   <p className="mt-1 text-sm text-light-muted dark:text-dark-muted">
-                    Not available in this client
+                    {coverURL ? "Shown above" : coverOnPhone ? "Set on your phone" : "Not set"}
                   </p>
+                </div>
+                {business.business_hours && business.business_hours.length > 0 && (
+                  <div className={ROW}>
+                    <div className={LABEL}>Business hours</div>
+                    <div className="mt-1 space-y-0.5 text-sm text-light-text dark:text-dark-text">
+                      {business.business_hours.map((hour, index) => {
+                        const line = hourLine(hour)
+                        return line ? <p key={index}>{line}</p> : null
+                      })}
+                    </div>
+                  </div>
+                )}
+                {(
+                  [
+                    ["Description", "description", 3],
+                    ["Address", "address", 2],
+                    ["Email", "email", 1],
+                    ["Websites (one per line)", "websites", 2],
+                  ] as const
+                ).map(([label, key, rows]) => (
+                  <div className={ROW} key={key}>
+                    <label className={LABEL} htmlFor={`profile-business-${key}`}>
+                      {label}
+                    </label>
+                    <textarea
+                      id={`profile-business-${key}`}
+                      rows={rows}
+                      value={form[key]}
+                      onChange={event =>
+                        setForm(previous => ({ ...previous, [key]: event.target.value }))
+                      }
+                      className="mt-1 w-full resize-none rounded-lg border border-light-border bg-light-bg px-3 py-2 text-sm text-light-text outline-none dark:border-dark-border dark:bg-dark-secondary dark:text-dark-text"
+                    />
+                  </div>
+                ))}
+                <div className="px-5 py-4">
+                  <button
+                    type="button"
+                    onClick={() => void saveBusiness()}
+                    disabled={saving !== null}
+                    className="w-full rounded-lg bg-green px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                  >
+                    Save business information
+                  </button>
                 </div>
               </section>
-
-              {business && (
-                <section className="pb-8">
-                  <h4 className="px-5 pb-2 pt-5 text-sm font-semibold text-light-text dark:text-dark-text">
-                    Business information
-                  </h4>
-                  <div className={ROW}>
-                    <div className={LABEL}>Category</div>
-                    <p className="mt-1 text-sm text-light-text dark:text-dark-text">
-                      {list(business.categories).join(", ") || "Not set"}
-                    </p>
-                  </div>
-                  <div className={ROW}>
-                    <div className={LABEL}>Cover photo</div>
-                    <p className="mt-1 text-sm text-light-muted dark:text-dark-muted">
-                      {coverURL ? "Shown above" : coverOnPhone ? "Set on your phone" : "Not set"}
-                    </p>
-                  </div>
-                  {business.business_hours && business.business_hours.length > 0 && (
-                    <div className={ROW}>
-                      <div className={LABEL}>Business hours</div>
-                      <div className="mt-1 space-y-0.5 text-sm text-light-text dark:text-dark-text">
-                        {business.business_hours.map((hour, index) => {
-                          const line = hourLine(hour)
-                          return line ? <p key={index}>{line}</p> : null
-                        })}
-                      </div>
-                    </div>
-                  )}
-                  {(
-                    [
-                      ["Description", "description", 3],
-                      ["Address", "address", 2],
-                      ["Email", "email", 1],
-                      ["Websites (one per line)", "websites", 2],
-                    ] as const
-                  ).map(([label, key, rows]) => (
-                    <div className={ROW} key={key}>
-                      <label className={LABEL} htmlFor={`profile-business-${key}`}>
-                        {label}
-                      </label>
-                      <textarea
-                        id={`profile-business-${key}`}
-                        rows={rows}
-                        value={form[key]}
-                        onChange={event =>
-                          setForm(previous => ({ ...previous, [key]: event.target.value }))
-                        }
-                        className="mt-1 w-full resize-none rounded-lg border border-light-border bg-light-bg px-3 py-2 text-sm text-light-text outline-none dark:border-dark-border dark:bg-dark-secondary dark:text-dark-text"
-                      />
-                    </div>
-                  ))}
-                  <div className="px-5 py-4">
-                    <button
-                      type="button"
-                      onClick={() => void saveBusiness()}
-                      disabled={saving !== null}
-                      className="w-full rounded-lg bg-green px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-                    >
-                      Save business information
-                    </button>
-                  </div>
-                </section>
-              )}
-            </>
-          )}
-        </div>
+            )}
+          </>
+        )}
+      </div>
     </section>
   )
 }

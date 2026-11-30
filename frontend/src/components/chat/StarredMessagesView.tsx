@@ -189,7 +189,10 @@ export function StarredMessagesView({ onClose }: StarredMessagesViewProps) {
           type="button"
           onClick={onClose}
           aria-label="Back"
-          className={clsx("rounded-full p-1.5 hover:bg-light-secondary dark:hover:bg-white/10", focusRing)}
+          className={clsx(
+            "rounded-full p-1.5 hover:bg-light-secondary dark:hover:bg-white/10",
+            focusRing,
+          )}
         >
           <GoBackIcon />
         </button>

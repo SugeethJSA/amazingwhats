@@ -191,7 +191,10 @@ export function MessageSearchScreen({ onClose }: MessageSearchScreenProps) {
       >
         <button
           onClick={onClose}
-          className={clsx("p-1.5 hover:bg-light-secondary dark:hover:bg-white/10 rounded-full", focusRing)}
+          className={clsx(
+            "p-1.5 hover:bg-light-secondary dark:hover:bg-white/10 rounded-full",
+            focusRing,
+          )}
           aria-label="Back"
         >
           <GoBackIcon />

@@ -913,7 +913,9 @@ const ChatListItemContent = memo(
                   />
                 )}
               </div>
-              {chat.pinned && <PinIcon className="shrink-0 text-light-muted dark:text-dark-muted" />}
+              {chat.pinned && (
+                <PinIcon className="shrink-0 text-light-muted dark:text-dark-muted" />
+              )}
               {chat.unreadCount ? (
                 <span className="shrink-0 min-w-5 h-5 px-1.5 flex items-center justify-center rounded-full bg-green text-action-ink text-xs font-semibold">
                   {chat.unreadCount > 99 ? "99+" : chat.unreadCount}
@@ -2820,7 +2822,9 @@ export function ChatListScreen({ onOpenSettings }: ChatListScreenProps) {
                 <span className="flex-1 font-medium text-light-text dark:text-dark-text">
                   Archived
                 </span>
-                <span className="text-xs text-light-muted dark:text-dark-muted">{archivedCount}</span>
+                <span className="text-xs text-light-muted dark:text-dark-muted">
+                  {archivedCount}
+                </span>
               </button>
             )}
             {showArchived && (

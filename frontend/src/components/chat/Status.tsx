@@ -297,7 +297,10 @@ export function StoryViewer({ group, onClose }: { group: StatusGroup; onClose: (
         </h2>
         <div className="flex gap-1 p-2" role="group" aria-label="Status progress">
           {group.items.map((_, i) => (
-            <div key={i} className="h-0.5 flex-1 overflow-hidden rounded bg-light-bg dark:bg-dark-bg/30">
+            <div
+              key={i}
+              className="h-0.5 flex-1 overflow-hidden rounded bg-light-bg dark:bg-dark-bg/30"
+            >
               {i < idx ? (
                 <div className="h-full w-full bg-light-bg dark:bg-dark-bg" />
               ) : i === idx && kind !== "video" ? (
