@@ -17,6 +17,25 @@ func (a *Api) IsLoggedIn() bool {
 	return a.waClient.IsLoggedIn()
 }
 
+// storedSessionPresent is the pure, offline-testable core of HasStoredSession:
+// stored credentials exist exactly when the device JID is non-nil. It says
+// nothing about the live socket, which is what IsLoggedIn() reports.
+func storedSessionPresent(id *types.JID) bool {
+	return id != nil
+}
+
+// HasStoredSession reports whether locally stored WhatsApp credentials exist,
+// independent of the network. Unlike IsLoggedIn() (a live socket flag, false
+// while offline), this stays true when the app is opened without internet, so
+// the UI can enter the cached chats screen instead of the QR pairing screen.
+// It performs no I/O and never touches the network.
+func (a *Api) HasStoredSession() bool {
+	if a.waClient == nil || a.waClient.Store == nil {
+		return false
+	}
+	return storedSessionPresent(a.waClient.Store.ID)
+}
+
 // ResetConnection disconnects from the WhatsApp WebSocket and forces an
 // immediate reconnect. Useful when the connection is stuck or unresponsive.
 func (a *Api) ResetConnection() {

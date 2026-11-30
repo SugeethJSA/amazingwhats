@@ -6,10 +6,15 @@ import {
   SetWindowFocused,
   RequestHistorySync,
 } from "../bindings/github.com/lugvitc/amazingwhats/api/api.js"
+// HasStoredSession is being added to the generated bindings by the backend.
+// A namespace import plus a runtime guard keeps this file buildable before
+// regeneration, using the same pattern as LogFeed.tsx / ChatInfo.tsx.
+import * as apiBindings from "../bindings/github.com/lugvitc/amazingwhats/api/api.js"
 import { EventsOn, BrowserOpenURL } from "./lib/wailsRuntime"
 import QRCode from "qrcode"
 import { LoginScreen } from "./screens/LoginScreen"
 import { initSelf, resetSelf } from "./lib/self"
+import { shouldEnterChatsOffline } from "./lib/offlineStart"
 import { Lightbox } from "./components/Lightbox"
 import { LockScreen } from "./components/LockScreen"
 import { NavRail } from "./components/NavRail"
@@ -49,6 +54,13 @@ function sanitizeErrorMessage(value: unknown): string {
   if (!text) return "Something went wrong. Please try again."
   return text.length > 200 ? `${text.slice(0, 197)}…` : text
 }
+
+/** Defensive access to the regenerated binding; null until it exists. */
+const generatedBindings = apiBindings as unknown as Record<string, unknown>
+const hasStoredSessionBinding =
+  typeof generatedBindings.HasStoredSession === "function"
+    ? (generatedBindings.HasStoredSession as () => Promise<boolean>)
+    : null
 
 function NotificationToast({
   notification,
@@ -165,6 +177,7 @@ function App() {
   const setScreen = useUIStore(state => state.setScreen)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const loginStartedRef = useRef(false)
+  const offlineStartCheckedRef = useRef(false)
   const [status, setStatus] = useState<string>("waiting")
   const [historySync, setHistorySync] = useState<HistorySyncView>({ phase: "idle" })
 
@@ -193,6 +206,40 @@ function App() {
       applyThemeClass(theme)
     }
   }, [theme, loaded])
+
+  // D-OFFLINESTART-001: open straight into cached chats when credentials are
+  // stored on disk, even with no internet. IsLoggedIn() is a live-socket flag
+  // and stays false offline, so it cannot drive this decision. Login() is
+  // still started below and reconnection keeps running in the background;
+  // "wa:status" still owns every real transition (logged_in enters chats,
+  // logged_out returns to the QR screen). We deliberately report a disconnected
+  // state here — never a fabricated "logged_in".
+  useEffect(() => {
+    if (!loaded || offlineStartCheckedRef.current || !hasStoredSessionBinding) return
+    offlineStartCheckedRef.current = true
+    void hasStoredSessionBinding()
+      .then(present => {
+        const ui = useUIStore.getState()
+        // A real status event (or a user navigation) wins over this guess.
+        if (
+          ui.screen !== "login" ||
+          ui.connectionStatus === "logged_in" ||
+          ui.connectionStatus === "success" ||
+          ui.connectionStatus === "reconnecting" ||
+          ui.connectionStatus === "unstable"
+        ) {
+          return
+        }
+        if (!shouldEnterChatsOffline(present === true, ui.connectionStatus)) return
+        setStatus("disconnected")
+        ui.setScreen("chats")
+        ui.setConnectionStatus("disconnected")
+      })
+      .catch(() => {
+        // Never surface a raw backend error. A failed check simply leaves the
+        // existing pairing/connection flow untouched.
+      })
+  }, [loaded])
 
   // --- Local app lock -----------------------------------------------------
   // Unlocked state is deliberately in-memory only: reloading re-locks while
