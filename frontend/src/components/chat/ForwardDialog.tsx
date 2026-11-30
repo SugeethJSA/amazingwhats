@@ -99,10 +99,10 @@ export function ForwardDialog({ sourceJID, messageID, onClose }: ForwardDialogPr
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-[80vh] w-96 max-w-[90vw] flex-col rounded-2xl bg-white shadow-xl dark:bg-dark-secondary"
+        className="flex max-h-[80vh] w-96 max-w-[90vw] flex-col rounded-2xl bg-light-bg shadow-xl dark:bg-dark-secondary"
       >
-        <div className="border-b border-gray-200 p-4 dark:border-white/10">
-          <h2 id={titleId} className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+        <div className="border-b border-light-border p-4 dark:border-white/10">
+          <h2 id={titleId} className="text-lg font-semibold text-light-text dark:text-gray-100">
             Forward message
           </h2>
           <label htmlFor="forward-search" className="sr-only">
@@ -114,12 +114,12 @@ export function ForwardDialog({ sourceJID, messageID, onClose }: ForwardDialogPr
             value={search}
             onChange={event => setSearch(event.target.value)}
             placeholder="Search chats..."
-            className={`mt-2 w-full rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-900 outline-none placeholder:text-gray-600 dark:bg-dark-tertiary dark:text-gray-100 dark:placeholder:text-gray-400`}
+            className={`mt-2 w-full rounded-lg bg-light-secondary px-3 py-2 text-sm text-light-text outline-none placeholder:text-light-muted dark:bg-dark-tertiary dark:text-gray-100 dark:placeholder:text-gray-400`}
           />
         </div>
         <div className="flex-1 space-y-1 overflow-y-auto p-2">
           {chats.length === 0 ? (
-            <p className="py-8 text-center text-sm text-gray-600 dark:text-dark-muted">
+            <p className="py-8 text-center text-sm text-light-muted dark:text-dark-muted">
               No chats found
             </p>
           ) : (
@@ -130,9 +130,9 @@ export function ForwardDialog({ sourceJID, messageID, onClose }: ForwardDialogPr
                 onClick={() => void handleForward(chat.id)}
                 disabled={!!forwardingTo}
                 aria-busy={forwardingTo === chat.id}
-                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-gray-100 disabled:cursor-wait disabled:opacity-60 dark:hover:bg-dark-tertiary`}
+                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-light-secondary disabled:cursor-wait disabled:opacity-60 dark:hover:bg-dark-tertiary`}
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-300 text-sm font-semibold text-gray-700 dark:bg-gray-600 dark:text-gray-200">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-light-tertiary text-sm font-semibold text-light-muted dark:bg-gray-600 dark:text-gray-200">
                   {chat.avatar ? (
                     <img src={chat.avatar} className="h-10 w-10 rounded-full object-cover" alt="" />
                   ) : (
@@ -140,10 +140,10 @@ export function ForwardDialog({ sourceJID, messageID, onClose }: ForwardDialogPr
                   )}
                 </div>
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">
+                  <div className="truncate text-sm font-medium text-light-text dark:text-gray-100">
                     {chat.name}
                   </div>
-                  <div className="truncate text-xs text-gray-600 dark:text-dark-muted">
+                  <div className="truncate text-xs text-light-muted dark:text-dark-muted">
                     {chat.type === "group" ? "Group" : formatPhone(phoneFromJID(chat.id))}
                   </div>
                 </div>
@@ -151,11 +151,11 @@ export function ForwardDialog({ sourceJID, messageID, onClose }: ForwardDialogPr
             ))
           )}
         </div>
-        <div className="flex justify-end border-t border-gray-200 p-3 dark:border-white/10">
+        <div className="flex justify-end border-t border-light-border p-3 dark:border-white/10">
           <button
             type="button"
             onClick={onClose}
-            className={`rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-dark-tertiary`}
+            className={`rounded-lg px-4 py-2 text-sm text-light-muted hover:bg-light-secondary dark:text-gray-300 dark:hover:bg-dark-tertiary`}
           >
             Cancel
           </button>

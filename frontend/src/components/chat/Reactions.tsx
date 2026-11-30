@@ -42,13 +42,13 @@ export function ReactionBubble({ reactions, isFromMe }: ReactionsProps) {
 
   return (
     <div className={clsx("mt-1", isFromMe ? "flex justify-end" : "flex justify-start")}>
-      <div className="inline-flex items-center gap-2 px-2 py-1 rounded-full text-xs shadow-sm bg-white dark:bg-dark-tertiary">
+      <div className="inline-flex items-center gap-2 px-2 py-1 rounded-full text-xs shadow-sm bg-light-bg dark:bg-dark-tertiary">
         <div className="flex items-center gap-1">
           {groupedReactions.map(reaction => (
             <span key={reaction.emoji} className="inline-flex items-center gap-0.5">
               <span className="text-sm leading-none">{reaction.emoji}</span>
               {reaction.senders.length > 1 && (
-                <span className="text-[11px] font-semibold text-gray-600 dark:text-gray-300">
+                <span className="text-[11px] font-semibold text-light-muted dark:text-gray-300">
                   {reaction.senders.length}
                 </span>
               )}
@@ -97,15 +97,15 @@ function ReactorRow({ jid }: ReactorRowProps) {
     (jid === "me" ? "You" : formatPhone(phoneFromJID(jid)) || jid.split("@")[0].split(":")[0])
 
   return (
-    <div className="flex items-center gap-3 py-1.5 px-2 rounded-lg hover:bg-gray-100 dark:hover:bg-dark-tertiary">
-      <div className="w-8 h-8 rounded-full overflow-hidden bg-gray-300 dark:bg-gray-600 shrink-0 flex items-center justify-center text-gray-500 dark:text-gray-400 [&_svg]:w-5 [&_svg]:h-5">
+    <div className="flex items-center gap-3 py-1.5 px-2 rounded-lg hover:bg-light-secondary dark:hover:bg-dark-tertiary">
+      <div className="w-8 h-8 rounded-full overflow-hidden bg-light-tertiary dark:bg-gray-600 shrink-0 flex items-center justify-center text-light-muted dark:text-gray-400 [&_svg]:w-5 [&_svg]:h-5">
         {avatar ? (
           <img src={avatar} alt="" className="w-full h-full object-cover" />
         ) : (
           <UserAvatar />
         )}
       </div>
-      <span className="flex-1 min-w-0 truncate text-sm text-gray-900 dark:text-gray-100">
+      <span className="flex-1 min-w-0 truncate text-sm text-light-text dark:text-gray-100">
         {fallback}
       </span>
     </div>
@@ -186,17 +186,17 @@ export function ReactionDetails({
   return createPortal(
     <div
       ref={popRef}
-      className="fixed z-9999 w-80 max-h-[60vh] overflow-y-auto rounded-xl bg-white dark:bg-dark-secondary shadow-xl border border-black/5 dark:border-white/5"
+      className="fixed z-9999 w-80 max-h-[60vh] overflow-y-auto rounded-xl bg-light-bg dark:bg-dark-secondary shadow-xl border border-black/5 dark:border-white/5"
       style={{
         top: position?.top ?? 0,
         left: position?.left ?? 0,
         visibility: position ? "visible" : "hidden",
       }}
     >
-      <div className="sticky top-0 bg-white dark:bg-dark-secondary z-10 px-4 pt-3 pb-2 border-b border-gray-200 dark:border-dark-tertiary">
-        <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1">Reactions</p>
+      <div className="sticky top-0 bg-light-bg dark:bg-dark-secondary z-10 px-4 pt-3 pb-2 border-b border-light-border dark:border-dark-tertiary">
+        <p className="text-sm font-semibold text-light-text dark:text-gray-100 mb-1">Reactions</p>
         {messageText && (
-          <p className="text-xs text-gray-600 dark:text-gray-400 line-clamp-2 wrap-break-word">
+          <p className="text-xs text-light-muted dark:text-gray-400 line-clamp-2 wrap-break-word">
             {messageText}
           </p>
         )}
@@ -204,7 +204,7 @@ export function ReactionDetails({
       <div className="p-2">
         {grouped.map(group => (
           <div key={group.emoji} className="mb-1">
-            <div className="flex items-center gap-2 px-2 py-1 text-xs font-semibold text-gray-600 dark:text-gray-300">
+            <div className="flex items-center gap-2 px-2 py-1 text-xs font-semibold text-light-muted dark:text-gray-300">
               <span className="text-sm leading-none">{group.emoji}</span>
               <span>{group.senders.length}</span>
             </div>

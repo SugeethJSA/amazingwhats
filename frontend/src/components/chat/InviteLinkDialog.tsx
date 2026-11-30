@@ -109,13 +109,13 @@ export function InviteLinkDialog({ onClose }: InviteLinkDialogProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex flex-col rounded-2xl bg-white p-6 shadow-xl dark:bg-dark-secondary"
+        className="flex flex-col rounded-2xl bg-light-bg p-6 shadow-xl dark:bg-dark-secondary"
         onClick={event => event.stopPropagation()}
       >
-        <h2 id={titleId} className="mb-2 text-lg font-semibold text-gray-900 dark:text-gray-100">
+        <h2 id={titleId} className="mb-2 text-lg font-semibold text-light-text dark:text-gray-100">
           Join Group by Link
         </h2>
-        <p className="mb-4 text-sm text-gray-600 dark:text-dark-muted">
+        <p className="mb-4 text-sm text-light-muted dark:text-dark-muted">
           Paste a WhatsApp group invite link or code
         </p>
         <label htmlFor="invite-link" className="sr-only">
@@ -132,7 +132,7 @@ export function InviteLinkDialog({ onClose }: InviteLinkDialogProps) {
           }}
           onKeyDown={handleKeyDown}
           placeholder="https://chat.whatsapp.com/... or invite code"
-          className={`mb-4 w-full rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-900 outline-none placeholder:text-gray-600 dark:bg-dark-tertiary dark:text-gray-100 dark:placeholder:text-gray-400`}
+          className={`mb-4 w-full rounded-lg bg-light-secondary px-3 py-2 text-sm text-light-text outline-none placeholder:text-light-muted dark:bg-dark-tertiary dark:text-gray-100 dark:placeholder:text-gray-400`}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
         />
@@ -146,7 +146,7 @@ export function InviteLinkDialog({ onClose }: InviteLinkDialogProps) {
           </p>
         )}
         {success && (
-          <p role="status" className="mb-3 text-sm text-green-dark dark:text-green">
+          <p role="status" className="mb-3 text-sm text-green-ink dark:text-green">
             {success}
           </p>
         )}
@@ -154,7 +154,7 @@ export function InviteLinkDialog({ onClose }: InviteLinkDialogProps) {
           <button
             type="button"
             onClick={onClose}
-            className={`px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-dark-tertiary`}
+            className={`px-4 py-2 text-sm text-light-muted hover:bg-light-secondary dark:text-gray-300 dark:hover:bg-dark-tertiary`}
           >
             Cancel
           </button>

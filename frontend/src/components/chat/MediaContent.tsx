@@ -599,7 +599,7 @@ export function MediaContent({
     return (
       <div
         ref={placeholderRef}
-        className="group relative w-64 h-64 bg-gray-200 dark:bg-gray-800 rounded-lg flex items-center justify-center overflow-hidden"
+        className="group relative w-64 h-64 bg-light-tertiary dark:bg-gray-800 rounded-lg flex items-center justify-center overflow-hidden"
         style={reservedBox ?? IMAGE_FALLBACK_BOX}
       >
         <button
@@ -649,7 +649,7 @@ export function MediaContent({
       <div
         ref={placeholderRef}
         onClick={isRawGif ? () => void handleDownload() : openVideo}
-        className="relative w-64 h-64 rounded-lg overflow-hidden bg-gray-300 dark:bg-gray-800 flex items-center justify-center cursor-pointer bg-cover bg-center"
+        className="relative w-64 h-64 rounded-lg overflow-hidden bg-light-tertiary dark:bg-gray-800 flex items-center justify-center cursor-pointer bg-cover bg-center"
         // GIFs auto-swap this placeholder for the inline <video>, so it must
         // already occupy the video's final box when dimensions are known.
         style={{
@@ -685,7 +685,7 @@ export function MediaContent({
     return (
       <div
         ref={placeholderRef}
-        className="w-75 h-14 rounded-lg bg-gray-200 dark:bg-gray-800 flex items-center justify-center"
+        className="w-75 h-14 rounded-lg bg-light-tertiary dark:bg-gray-800 flex items-center justify-center"
       >
         {loading ? (
           <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-green-500" />
@@ -713,7 +713,7 @@ export function MediaContent({
       // backend knows the dimensions. Both avoid a resize on load.
       className={`${
         type === "sticker" ? "w-48.75 h-48.75" : "w-64 h-64"
-      } bg-gray-200 dark:bg-gray-800 rounded-lg flex items-center justify-center`}
+      } bg-light-tertiary dark:bg-gray-800 rounded-lg flex items-center justify-center`}
       style={reservedBox ?? undefined}
     >
       {loading ? (

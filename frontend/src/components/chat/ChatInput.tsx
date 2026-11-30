@@ -254,7 +254,7 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
       ref={ref}
       type="button"
       onClick={onClick}
-      className={`p-2 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full transition-colors ${FOCUS_RING}`}
+      className={`p-2 hover:bg-light-tertiary dark:hover:bg-gray-700 rounded-full transition-colors ${FOCUS_RING}`}
       title={title}
       aria-label={title}
     >
@@ -274,11 +274,11 @@ interface FilePreviewProps {
 }
 
 const FilePreview = ({ file, fileType, onRemove, gifEnabled, onToggleGif }: FilePreviewProps) => (
-  <div className="mb-2 flex items-center gap-2 rounded-xl bg-gray-100 p-2 dark:bg-gray-700">
+  <div className="mb-2 flex items-center gap-2 rounded-xl bg-light-secondary p-2 dark:bg-gray-700">
     <div className="flex-1">
       <div className="flex items-center gap-2">
         {FILE_TYPE_ICONS[fileType as keyof typeof FILE_TYPE_ICONS]}
-        <span className="text-sm text-gray-700 dark:text-gray-300 truncate">{file.name}</span>
+        <span className="text-sm text-light-muted dark:text-gray-300 truncate">{file.name}</span>
         {fileType === "gif" && (
           <span className="rounded bg-green/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-green">
             GIF
@@ -301,7 +301,7 @@ const FilePreview = ({ file, fileType, onRemove, gifEnabled, onToggleGif }: File
           FOCUS_RING,
           gifEnabled
             ? "border-green bg-green text-action-ink"
-            : "border-gray-300 dark:border-white/15 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600",
+            : "border-light-border dark:border-white/15 text-light-muted dark:text-gray-200 hover:bg-light-tertiary dark:hover:bg-gray-600",
         )}
       >
         GIF
@@ -1112,7 +1112,7 @@ export function ChatInput({
         <button
           type="button"
           onClick={onCancelReply}
-          className={`ml-2 rounded text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white ${FOCUS_RING}`}
+          className={`ml-2 rounded text-light-muted hover:text-light-text dark:text-gray-300 dark:hover:text-white ${FOCUS_RING}`}
           title="Cancel reply"
           aria-label="Cancel reply"
         >
@@ -1124,7 +1124,7 @@ export function ChatInput({
 
   if (disabled) {
     return (
-      <div className="mx-3 mb-3 mt-1.5 flex items-center justify-center rounded-2xl border border-dashed border-gray-300 dark:border-gray-600 bg-gray-100/50 dark:bg-gray-800/30 px-4 py-3">
+      <div className="mx-3 mb-3 mt-1.5 flex items-center justify-center rounded-2xl border border-dashed border-light-border dark:border-gray-600 bg-light-secondary/50 dark:bg-gray-800/30 px-4 py-3">
         <span className="text-sm text-light-muted dark:text-dark-muted">
           Only admins can send messages
         </span>
@@ -1156,10 +1156,10 @@ export function ChatInput({
       {/* Live voice recording: real elapsed timer, real microphone level, and
           explicit Cancel/Send. No file is staged until Send is pressed. */}
       {voiceRecorder.isRecording && (
-        <div className="mb-2 rounded-xl border border-gray-200 bg-white p-2.5 shadow-sm dark:border-white/10 dark:bg-dark-secondary">
+        <div className="mb-2 rounded-xl border border-light-border bg-light-bg p-2.5 shadow-sm dark:border-white/10 dark:bg-dark-secondary">
           <div className="flex items-center gap-2.5">
             <span className="flex items-center" aria-hidden="true">
-              <span className="h-2 w-2 rounded-full bg-red-500" />
+              <span className="h-2 w-2 rounded-full bg-danger" />
             </span>
             <span
               role="timer"
@@ -1185,7 +1185,7 @@ export function ChatInput({
                       "h-full flex-1 rounded-sm transition-colors",
                       index < Math.ceil(voiceRecorder.level * 5)
                         ? "bg-green"
-                        : "bg-gray-200 dark:bg-white/10",
+                        : "bg-light-tertiary dark:bg-white/10",
                     )}
                   />
                 ))}
@@ -1198,7 +1198,7 @@ export function ChatInput({
               onClick={handleCancelVoiceRecording}
               aria-label="Cancel voice recording"
               className={clsx(
-                "shrink-0 rounded-lg border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-100 dark:border-white/15 dark:text-gray-200 dark:hover:bg-white/5",
+                "shrink-0 rounded-lg border border-light-border px-2.5 py-1 text-xs font-medium text-light-muted transition-colors hover:bg-light-secondary dark:border-white/15 dark:text-gray-200 dark:hover:bg-white/5",
                 FOCUS_RING,
               )}
             >
@@ -1230,7 +1230,7 @@ export function ChatInput({
       {/* Previews (pasted image / attached file / reply) sit in a card above
           the composer pill, like WhatsApp. */}
       {(pastedImage || selectedFile || replyingTo || composerPreview) && (
-        <div className="mb-2 rounded-xl border border-gray-200 dark:border-dark-border bg-light-bg p-2 dark:border-transparent dark:bg-dark-secondary">
+        <div className="mb-2 rounded-xl border border-light-border dark:border-dark-border bg-light-bg p-2 dark:bg-dark-secondary">
           {pastedImage && <ImagePreview imageSrc={pastedImage} onRemove={onRemoveFile} />}
           {selectedFile && (
             <FilePreview
@@ -1255,7 +1255,7 @@ export function ChatInput({
       {/* Main input row: rounded pill (emoji left, attach right) with the
           send button as a separate circle outside, WhatsApp-style. */}
       <div className="flex items-end gap-2">
-        <div className="flex min-w-0 flex-1 items-end rounded-3xl border border-gray-200 bg-white px-2 py-0.5 shadow-sm transition-colors dark:border-white/10 dark:bg-dark-secondary">
+        <div className="flex min-w-0 flex-1 items-end rounded-3xl border border-light-border bg-light-bg px-2 py-0.5 shadow-sm transition-colors dark:border-white/10 dark:bg-dark-secondary">
           {/* Emoji Button */}
           <IconButton ref={emojiButtonRef} onClick={onToggleEmojiPicker} title="Emoji">
             <EmojiIcon />
@@ -1276,17 +1276,17 @@ export function ChatInput({
                 <div
                   role="dialog"
                   aria-label="Quick replies"
-                  className="absolute bottom-12 left-0 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-gray-100 bg-white p-3 shadow-xl dark:border-dark-border dark:bg-dark-elevated"
+                  className="absolute bottom-12 left-0 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-light-border bg-light-bg p-3 shadow-xl dark:border-dark-border dark:bg-dark-elevated"
                 >
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                    <span className="text-sm font-semibold text-light-text dark:text-gray-100">
                       Quick replies
                     </span>
                     <button
                       type="button"
                       onClick={() => setQuickRepliesOpen(false)}
                       aria-label="Close quick replies"
-                      className={`rounded p-1 text-light-muted hover:bg-gray-100 dark:hover:bg-white/5 ${FOCUS_RING}`}
+                      className={`rounded p-1 text-light-muted hover:bg-light-secondary dark:hover:bg-white/5 ${FOCUS_RING}`}
                     >
                       ×
                     </button>
@@ -1309,7 +1309,7 @@ export function ChatInput({
                       quickReplies.map(item => (
                         <div
                           key={item.id}
-                          className="flex items-center gap-1 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5"
+                          className="flex items-center gap-1 rounded-lg hover:bg-light-secondary dark:hover:bg-white/5"
                         >
                           <button
                             type="button"
@@ -1317,7 +1317,7 @@ export function ChatInput({
                             title={item.message}
                             className={`min-w-0 flex-1 px-2 py-2 text-left ${FOCUS_RING}`}
                           >
-                            <span className="block truncate text-sm font-medium text-gray-900 dark:text-gray-100">
+                            <span className="block truncate text-sm font-medium text-light-text dark:text-gray-100">
                               {item.shortcut}
                             </span>
                             <span className="block truncate text-xs text-light-muted dark:text-dark-muted">
@@ -1329,7 +1329,7 @@ export function ChatInput({
                             onClick={() => void removeQuickReply(item.id)}
                             aria-label={`Delete quick reply ${item.shortcut}`}
                             title="Delete quick reply"
-                            className={`mr-1 rounded p-1 text-danger-ink hover:bg-gray-200 dark:hover:bg-white/10 ${FOCUS_RING}`}
+                            className={`mr-1 rounded p-1 text-danger-ink hover:bg-light-tertiary dark:hover:bg-white/10 ${FOCUS_RING}`}
                           >
                             ×
                           </button>
@@ -1337,14 +1337,14 @@ export function ChatInput({
                       ))
                     )}
                   </div>
-                  <div className="mt-2 border-t border-gray-200 pt-2 dark:border-white/10">
+                  <div className="mt-2 border-t border-light-border pt-2 dark:border-white/10">
                     <input
                       aria-label="Quick reply shortcut"
                       value={quickReplyShortcut}
                       onChange={event => setQuickReplyShortcut(event.target.value)}
                       placeholder="Shortcut"
                       maxLength={128}
-                      className={`mb-1.5 w-full rounded-lg border border-gray-300 bg-transparent px-2 py-1.5 text-xs text-gray-900 dark:border-white/20 dark:text-gray-100 ${FOCUS_RING}`}
+                      className={`mb-1.5 w-full rounded-lg border border-light-border bg-transparent px-2 py-1.5 text-xs text-light-text dark:border-white/20 dark:text-gray-100 ${FOCUS_RING}`}
                     />
                     <textarea
                       aria-label="Quick reply message"
@@ -1353,7 +1353,7 @@ export function ChatInput({
                       placeholder="Message"
                       rows={2}
                       maxLength={4096}
-                      className={`w-full resize-none rounded-lg border border-gray-300 bg-transparent px-2 py-1.5 text-xs text-gray-900 dark:border-white/20 dark:text-gray-100 ${FOCUS_RING}`}
+                      className={`w-full resize-none rounded-lg border border-light-border bg-transparent px-2 py-1.5 text-xs text-light-text dark:border-white/20 dark:text-gray-100 ${FOCUS_RING}`}
                     />
                     <div className="mt-1 flex items-center justify-between gap-2">
                       <span className="text-[10px] text-light-muted dark:text-dark-muted">
@@ -1387,7 +1387,7 @@ export function ChatInput({
               ref={backdropRef}
               className={clsx(
                 "pointer-events-none absolute inset-x-0 top-0 max-h-32 overflow-hidden whitespace-pre-wrap break-words p-2 text-sm leading-5",
-                "text-gray-900 dark:text-white",
+                "text-light-text dark:text-white",
               )}
               aria-hidden="true"
             >
@@ -1405,7 +1405,7 @@ export function ChatInput({
               className={clsx(
                 "relative z-10 block w-full resize-none overflow-y-auto p-2 text-sm leading-5",
                 "max-h-32 bg-transparent text-transparent caret-green",
-                "placeholder:text-gray-600 dark:placeholder:text-gray-400",
+                "placeholder:text-light-muted dark:placeholder:text-gray-400",
                 FOCUS_RING,
               )}
               rows={1}
@@ -1416,7 +1416,7 @@ export function ChatInput({
                 ref={suggestionsRef}
                 role="listbox"
                 aria-label="Contact mentions"
-                className="absolute bottom-full left-0 right-0 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg z-50 max-h-40 overflow-y-auto"
+                className="absolute bottom-full left-0 right-0 bg-light-bg dark:bg-gray-800 border border-light-border dark:border-gray-600 rounded-lg shadow-lg z-50 max-h-40 overflow-y-auto"
               >
                 {mentionSuggestions.map(contact => {
                   const avatar = mentionAvatars[contact.phno]
@@ -1428,11 +1428,11 @@ export function ChatInput({
                       aria-selected={false}
                       key={contact.phno}
                       onClick={() => handleSuggestionClick(contact)}
-                      className={`w-full p-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center gap-2 text-left ${FOCUS_RING}`}
+                      className={`w-full p-2 hover:bg-light-secondary dark:hover:bg-gray-700 cursor-pointer flex items-center gap-2 text-left ${FOCUS_RING}`}
                     >
-                      <div className="w-8 h-8 rounded-full bg-gray-300 dark:bg-gray-600 overflow-hidden flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-light-tertiary dark:bg-gray-600 overflow-hidden flex items-center justify-center shrink-0">
                         {isLoading ? (
-                          <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
+                          <div className="w-4 h-4 border-2 border-light-border border-t-transparent rounded-full animate-spin" />
                         ) : avatar ? (
                           <img
                             src={avatar}
@@ -1470,7 +1470,7 @@ export function ChatInput({
                   role="menu"
                   aria-label={attachSubmenuOpen ? "More attach options" : "Attach options"}
                   onKeyDown={onAttachMenuKeyDown}
-                  className="absolute bottom-12 right-0 z-50 w-56 rounded-2xl bg-white py-3 shadow-xl dark:bg-dark-elevated border border-gray-100 dark:border-dark-border"
+                  className="absolute bottom-12 right-0 z-50 w-56 rounded-2xl bg-light-bg py-3 shadow-xl dark:bg-dark-elevated border border-light-border dark:border-dark-border"
                 >
                   {attachSubmenuOpen ? (
                     <>
@@ -1479,7 +1479,7 @@ export function ChatInput({
                         role="menuitem"
                         data-attach-level="sub"
                         onClick={() => setAttachSubmenuOpen(false)}
-                        className={`w-full px-5 py-2.5 flex items-center gap-4 text-left transition-colors hover:bg-gray-100 dark:hover:bg-white/5 ${FOCUS_RING}`}
+                        className={`w-full px-5 py-2.5 flex items-center gap-4 text-left transition-colors hover:bg-light-secondary dark:hover:bg-white/5 ${FOCUS_RING}`}
                       >
                         <svg
                           viewBox="0 0 24 24"
@@ -1517,7 +1517,7 @@ export function ChatInput({
                         {
                           label: "Location",
                           icon: <LocationIcon />,
-                          color: "text-red-500",
+                          color: "text-danger-ink",
                           act: () => setLocationOpen(true),
                         },
                       ].map(item => (
@@ -1531,7 +1531,7 @@ export function ChatInput({
                             setAttachSubmenuOpen(false)
                             item.act()
                           }}
-                          className={`w-full px-5 py-2.5 flex items-center gap-4 text-left transition-colors hover:bg-gray-100 dark:hover:bg-white/5 ${FOCUS_RING}`}
+                          className={`w-full px-5 py-2.5 flex items-center gap-4 text-left transition-colors hover:bg-light-secondary dark:hover:bg-white/5 ${FOCUS_RING}`}
                         >
                           <span className={clsx("flex items-center justify-center", item.color)}>
                             {item.icon}
@@ -1548,7 +1548,7 @@ export function ChatInput({
                         {
                           label: "Photos & videos",
                           icon: <PhotosIcon />,
-                          color: "text-blue-500",
+                          color: "text-link-ink",
                           act: () => {
                             setFileAccept("image/*,video/*")
                             setTimeout(() => fileInputRef.current?.click(), 0)
@@ -1590,7 +1590,7 @@ export function ChatInput({
                         {
                           label: "GIF from file",
                           icon: <PhotosIcon />,
-                          color: "text-blue-500",
+                          color: "text-link-ink",
                           act: pickGifFromFile,
                         },
                       ].map(item => (
@@ -1604,7 +1604,7 @@ export function ChatInput({
                             setAttachSubmenuOpen(false)
                             item.act()
                           }}
-                          className={`w-full px-5 py-2.5 flex items-center gap-4 text-left transition-colors hover:bg-gray-100 dark:hover:bg-white/5 ${FOCUS_RING}`}
+                          className={`w-full px-5 py-2.5 flex items-center gap-4 text-left transition-colors hover:bg-light-secondary dark:hover:bg-white/5 ${FOCUS_RING}`}
                         >
                           <span className={clsx("flex items-center justify-center", item.color)}>
                             {item.icon}
@@ -1622,7 +1622,7 @@ export function ChatInput({
                         aria-haspopup="menu"
                         aria-expanded={attachSubmenuOpen}
                         onClick={() => setAttachSubmenuOpen(true)}
-                        className={`w-full px-5 py-2.5 flex items-center gap-4 text-left transition-colors hover:bg-gray-100 dark:hover:bg-white/5 ${FOCUS_RING}`}
+                        className={`w-full px-5 py-2.5 flex items-center gap-4 text-left transition-colors hover:bg-light-secondary dark:hover:bg-white/5 ${FOCUS_RING}`}
                       >
                         <svg
                           viewBox="0 0 24 24"
@@ -1663,19 +1663,19 @@ export function ChatInput({
               onClick={() => setScheduleOpen(open => !open)}
               aria-label="Schedule message"
               title="Schedule message"
-              className="flex h-10 w-10 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-white/10 hover:text-gray-200 dark:text-gray-400 dark:hover:text-gray-100"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-light-muted transition-colors hover:bg-white/10 hover:text-gray-200 dark:text-gray-400 dark:hover:text-gray-100"
             >
               <ScheduleIcon />
             </button>
             {scheduleOpen && (
-              <div className="absolute bottom-12 right-0 z-50 w-64 rounded-xl border border-gray-200 bg-white p-3 shadow-xl dark:border-white/10 dark:bg-dark-secondary">
-                <label className="block text-xs font-medium text-gray-600 dark:text-gray-300">
+              <div className="absolute bottom-12 right-0 z-50 w-64 rounded-xl border border-light-border bg-light-bg p-3 shadow-xl dark:border-white/10 dark:bg-dark-secondary">
+                <label className="block text-xs font-medium text-light-muted dark:text-gray-300">
                   Send at
                   <input
                     type="datetime-local"
                     value={scheduleAt}
                     onChange={event => setScheduleAt(event.target.value)}
-                    className="mt-1 w-full rounded-lg border border-gray-300 bg-transparent p-2 text-sm dark:border-white/20"
+                    className="mt-1 w-full rounded-lg border border-light-border bg-transparent p-2 text-sm dark:border-white/20"
                   />
                 </label>
                 <div className="mt-2 flex justify-end gap-2">
@@ -1685,7 +1685,7 @@ export function ChatInput({
                       setScheduleOpen(false)
                       setScheduleAt("")
                     }}
-                    className="rounded-lg px-2 py-1 text-xs text-gray-500 hover:bg-white/10"
+                    className="rounded-lg px-2 py-1 text-xs text-light-muted hover:bg-white/10"
                   >
                     Cancel
                   </button>
@@ -1761,21 +1761,21 @@ export function ChatInput({
               role="dialog"
               aria-modal="true"
               aria-labelledby={locationTitleId}
-              className="w-[360px] max-w-full rounded-xl bg-white p-4 shadow-xl dark:bg-dark-secondary"
+              className="w-[360px] max-w-full rounded-xl bg-light-bg p-4 shadow-xl dark:bg-dark-secondary"
               onClick={event => event.stopPropagation()}
             >
               <h2
                 id={locationTitleId}
-                className="mb-3 text-lg font-medium text-gray-900 dark:text-gray-100"
+                className="mb-3 text-lg font-medium text-light-text dark:text-gray-100"
               >
                 Send location
               </h2>
-              <p className="mb-3 text-sm text-gray-600 dark:text-dark-muted">
+              <p className="mb-3 text-sm text-light-muted dark:text-dark-muted">
                 Share your current location or enter coordinates.
               </p>
               <label
                 htmlFor="location-lat"
-                className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
+                className="mb-1 block text-xs font-semibold uppercase tracking-wide text-light-muted dark:text-gray-300"
               >
                 Latitude
               </label>
@@ -1783,7 +1783,7 @@ export function ChatInput({
                 id="location-lat"
                 ref={locationLatRef}
                 inputMode="decimal"
-                className={`mb-2 w-full rounded-lg border border-gray-300 dark:border-dark-border bg-transparent px-3 py-2 text-sm placeholder:text-gray-600 dark:placeholder:text-gray-400 text-gray-900 dark:text-gray-100 ${FOCUS_RING}`}
+                className={`mb-2 w-full rounded-lg border border-light-border dark:border-dark-border bg-transparent px-3 py-2 text-sm placeholder:text-light-muted dark:placeholder:text-gray-400 text-light-text dark:text-gray-100 ${FOCUS_RING}`}
                 placeholder="Latitude (e.g. 37.7749)"
                 value={latInput}
                 onChange={event => {
@@ -1793,14 +1793,14 @@ export function ChatInput({
               />
               <label
                 htmlFor="location-lng"
-                className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
+                className="mb-1 block text-xs font-semibold uppercase tracking-wide text-light-muted dark:text-gray-300"
               >
                 Longitude
               </label>
               <input
                 id="location-lng"
                 inputMode="decimal"
-                className={`mb-2 w-full rounded-lg border border-gray-300 dark:border-dark-border bg-transparent px-3 py-2 text-sm placeholder:text-gray-600 dark:placeholder:text-gray-400 text-gray-900 dark:text-gray-100 ${FOCUS_RING}`}
+                className={`mb-2 w-full rounded-lg border border-light-border dark:border-dark-border bg-transparent px-3 py-2 text-sm placeholder:text-light-muted dark:placeholder:text-gray-400 text-light-text dark:text-gray-100 ${FOCUS_RING}`}
                 placeholder="Longitude (e.g. -122.4194)"
                 value={lngInput}
                 onChange={event => {
@@ -1810,13 +1810,13 @@ export function ChatInput({
               />
               <label
                 htmlFor="location-place"
-                className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
+                className="mb-1 block text-xs font-semibold uppercase tracking-wide text-light-muted dark:text-gray-300"
               >
                 Place name (optional)
               </label>
               <input
                 id="location-place"
-                className={`mb-3 w-full rounded-lg border border-gray-300 dark:border-dark-border bg-transparent px-3 py-2 text-sm placeholder:text-gray-600 dark:placeholder:text-gray-400 text-gray-900 dark:text-gray-100 ${FOCUS_RING}`}
+                className={`mb-3 w-full rounded-lg border border-light-border dark:border-dark-border bg-transparent px-3 py-2 text-sm placeholder:text-light-muted dark:placeholder:text-gray-400 text-light-text dark:text-gray-100 ${FOCUS_RING}`}
                 placeholder="Place name (optional)"
                 value={placeName}
                 onChange={event => setPlaceName(event.target.value)}
@@ -1830,7 +1830,7 @@ export function ChatInput({
                 <button
                   type="button"
                   onClick={() => setLocationOpen(false)}
-                  className={`rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5 ${FOCUS_RING}`}
+                  className={`rounded-lg px-4 py-2 text-sm text-light-muted hover:bg-light-secondary dark:text-gray-300 dark:hover:bg-white/5 ${FOCUS_RING}`}
                 >
                   Cancel
                 </button>

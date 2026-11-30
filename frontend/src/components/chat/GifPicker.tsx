@@ -211,9 +211,9 @@ export function GifPicker({ apiKey, onSelect, onClose, onPickFromFile }: GifPick
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-[80vh] w-[420px] max-w-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl dark:border-white/10 dark:bg-dark-secondary"
+        className="flex max-h-[80vh] w-[420px] max-w-full flex-col overflow-hidden rounded-2xl border border-light-border bg-light-bg shadow-xl dark:border-white/10 dark:bg-dark-secondary"
       >
-        <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3 dark:border-white/10">
+        <div className="flex items-center justify-between border-b border-light-border px-4 py-3 dark:border-white/10">
           <h2 id={titleId} className="text-base font-semibold text-light-text dark:text-dark-text">
             Choose a GIF
           </h2>
@@ -223,7 +223,7 @@ export function GifPicker({ apiKey, onSelect, onClose, onPickFromFile }: GifPick
             aria-label="Close GIF picker"
             title="Close"
             className={clsx(
-              "rounded-full p-1 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10",
+              "rounded-full p-1 text-light-muted hover:bg-light-secondary dark:text-gray-300 dark:hover:bg-white/10",
               FOCUS_RING,
             )}
           >
@@ -244,7 +244,7 @@ export function GifPicker({ apiKey, onSelect, onClose, onPickFromFile }: GifPick
                   placeholder="Search GIFs"
                   aria-label="Search GIFs"
                   className={clsx(
-                    "w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 text-sm",
+                    "w-full rounded-lg border border-light-border bg-transparent px-3 py-2 text-sm",
                     "text-light-text placeholder:text-light-muted dark:border-white/20 dark:text-dark-text dark:placeholder:text-dark-muted",
                     FOCUS_RING,
                   )}
@@ -265,7 +265,7 @@ export function GifPicker({ apiKey, onSelect, onClose, onPickFromFile }: GifPick
                 onClick={showTrending}
                 aria-pressed={mode === "trending"}
                 className={clsx(
-                  "rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-light-text transition-colors hover:bg-gray-100 dark:border-white/20 dark:text-dark-text dark:hover:bg-white/10 motion-reduce:transition-none",
+                  "rounded-lg border border-light-border px-3 py-2 text-sm font-medium text-light-text transition-colors hover:bg-light-secondary dark:border-white/20 dark:text-dark-text dark:hover:bg-white/10 motion-reduce:transition-none",
                   FOCUS_RING,
                 )}
               >
@@ -306,7 +306,7 @@ export function GifPicker({ apiKey, onSelect, onClose, onPickFromFile }: GifPick
                       disabled={selectingId !== null}
                       aria-label={`Send GIF: ${gif.title || gif.id}`}
                       className={clsx(
-                        "overflow-hidden rounded-lg border border-gray-200 bg-gray-100 transition-colors hover:border-green disabled:cursor-wait disabled:opacity-60 dark:border-white/10 dark:bg-white/5 motion-reduce:transition-none",
+                        "overflow-hidden rounded-lg border border-light-border bg-light-secondary transition-colors hover:border-green disabled:cursor-wait disabled:opacity-60 dark:border-white/10 dark:bg-white/5 motion-reduce:transition-none",
                         FOCUS_RING,
                       )}
                     >
@@ -333,13 +333,13 @@ export function GifPicker({ apiKey, onSelect, onClose, onPickFromFile }: GifPick
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-2 border-t border-gray-200 px-4 py-3 dark:border-white/10">
+        <div className="flex items-center justify-between gap-2 border-t border-light-border px-4 py-3 dark:border-white/10">
           <button
             ref={fileButtonRef}
             type="button"
             onClick={pickFromFile}
             className={clsx(
-              "rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-light-text transition-colors hover:bg-gray-100 dark:border-white/20 dark:text-dark-text dark:hover:bg-white/10 motion-reduce:transition-none",
+              "rounded-lg border border-light-border px-3 py-2 text-sm font-medium text-light-text transition-colors hover:bg-light-secondary dark:border-white/20 dark:text-dark-text dark:hover:bg-white/10 motion-reduce:transition-none",
               FOCUS_RING,
             )}
           >

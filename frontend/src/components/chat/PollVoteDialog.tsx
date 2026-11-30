@@ -106,15 +106,15 @@ export function PollVoteDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-[360px] max-w-[90vw] rounded-xl bg-white p-4 shadow-xl dark:bg-dark-secondary"
+        className="w-[360px] max-w-[90vw] rounded-xl bg-light-bg p-4 shadow-xl dark:bg-dark-secondary"
         onClick={event => event.stopPropagation()}
       >
         <h3 id={titleId} className="mb-3 text-lg font-medium text-light-text dark:text-dark-text">
           Vote
         </h3>
-        <p className="mb-3 text-sm font-medium text-gray-900 dark:text-gray-100">{question}</p>
+        <p className="mb-3 text-sm font-medium text-light-text dark:text-gray-100">{question}</p>
         {done ? (
-          <p role="status" className="mb-3 text-sm text-green-dark dark:text-green">
+          <p role="status" className="mb-3 text-sm text-green-ink dark:text-green">
             Vote submitted!
           </p>
         ) : (
@@ -128,8 +128,8 @@ export function PollVoteDialog({
                 aria-pressed={selected.has(i)}
                 className={`w-full rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
                   selected.has(i)
-                    ? "border-green bg-green/10 text-green-dark dark:text-green"
-                    : "border-gray-300 text-gray-900 hover:bg-gray-100 dark:border-dark-border dark:text-gray-100 dark:hover:bg-dark-tertiary"
+                    ? "border-green bg-green/10 text-green-ink dark:text-green"
+                    : "border-light-border text-light-text hover:bg-light-secondary dark:border-dark-border dark:text-gray-100 dark:hover:bg-dark-tertiary"
                 }`}
               >
                 {opt}
@@ -146,7 +146,7 @@ export function PollVoteDialog({
           <button
             type="button"
             onClick={onClose}
-            className={`rounded-lg px-4 py-2 text-sm text-light-muted dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5`}
+            className={`rounded-lg px-4 py-2 text-sm text-light-muted dark:text-gray-300 hover:bg-light-secondary dark:hover:bg-white/5`}
           >
             {done ? "Close" : "Cancel"}
           </button>

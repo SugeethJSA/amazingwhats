@@ -101,14 +101,14 @@ const labelIcon = () => (
 )
 
 const MENU_ITEM_BASE =
-  "flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-left text-sm transition-colors hover:bg-gray-100 focus-visible:bg-gray-100 dark:hover:bg-dark-tertiary dark:focus-visible:bg-dark-tertiary disabled:cursor-not-allowed disabled:opacity-50"
+  "flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-left text-sm transition-colors hover:bg-light-secondary focus-visible:bg-light-secondary dark:hover:bg-dark-tertiary dark:focus-visible:bg-dark-tertiary disabled:cursor-not-allowed disabled:opacity-50"
 
 const menuItemClass = (tone: "default" | "danger" = "default") =>
   clsx(
     MENU_ITEM_BASE,
     tone === "danger"
-      ? "text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
-      : "text-gray-800 dark:text-gray-200",
+      ? "text-danger-ink hover:bg-danger-tint dark:text-red-400 dark:hover:bg-red-500/10"
+      : "text-light-text dark:text-gray-200",
   )
 
 export function MessageMenu({
@@ -409,7 +409,7 @@ export function MessageMenu({
             aria-label="Message options"
             onKeyDown={handleMenuKeyDown}
             className={clsx(
-              "fixed z-[9999] max-h-[calc(100vh-16px)] w-60 overflow-y-auto rounded-xl bg-white p-2 shadow-lg dark:bg-dark-secondary",
+              "fixed z-[9999] max-h-[calc(100vh-16px)] w-60 overflow-y-auto rounded-xl bg-light-bg p-2 shadow-lg dark:bg-dark-secondary",
               "transition-[opacity,transform] duration-150 motion-reduce:transition-none",
               isClosing ? "ease-in" : "ease-out",
               entered && !isClosing
@@ -586,7 +586,7 @@ export function MessageMenu({
                         autoFocus
                         list={labelListId}
                         aria-label="Label name or ID"
-                        className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-transparent px-2 py-1 text-xs text-gray-900 outline-none placeholder:text-gray-600 dark:border-dark-border dark:text-gray-100 dark:placeholder:text-gray-400"
+                        className="min-w-0 flex-1 rounded-lg border border-light-border bg-transparent px-2 py-1 text-xs text-light-text outline-none placeholder:text-light-muted dark:border-dark-border dark:text-gray-100 dark:placeholder:text-gray-400"
                         value={labelId}
                         onChange={event => setLabelId(event.target.value)}
                         placeholder="Label name or ID"
@@ -605,12 +605,12 @@ export function MessageMenu({
                     </div>
                     <input
                       aria-label="Label name (optional)"
-                      className="mt-2 w-full rounded-lg border border-gray-300 bg-transparent px-2 py-1 text-xs text-gray-900 outline-none placeholder:text-gray-600 dark:border-dark-border dark:text-gray-100 dark:placeholder:text-gray-400"
+                      className="mt-2 w-full rounded-lg border border-light-border bg-transparent px-2 py-1 text-xs text-light-text outline-none placeholder:text-light-muted dark:border-dark-border dark:text-gray-100 dark:placeholder:text-gray-400"
                       value={labelName}
                       onChange={event => setLabelName(event.target.value)}
                       placeholder="Name for this label (optional)"
                     />
-                    <p className="mt-1 text-[11px] text-gray-600 dark:text-gray-400">
+                    <p className="mt-1 text-[11px] text-light-muted dark:text-gray-400">
                       Names are saved on this device so you can find the label by name later.
                     </p>
                   </div>
@@ -633,7 +633,7 @@ export function MessageMenu({
                 {(onDelete || messageBody?.directPath) && (
                   <div role="group" aria-label="Irreversible actions">
                     <div className="my-1 border-t border-black/[0.06] dark:border-white/[0.08]" />
-                    <div className="px-4 pb-1 text-[11px] font-medium text-red-600 dark:text-red-400">
+                    <div className="px-4 pb-1 text-[11px] font-medium text-danger-ink dark:text-red-400">
                       Can't be undone
                     </div>
                     {messageBody?.directPath && (

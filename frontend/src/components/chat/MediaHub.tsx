@@ -152,7 +152,7 @@ function MediaThumbnailCell({ item, selected, onToggle, onOpen }: MediaThumbnail
 
   return (
     <div
-      className={`relative aspect-square overflow-hidden rounded-lg bg-white/[0.06] ring-1 ring-inset ${
+      className={`relative aspect-square overflow-hidden rounded-lg bg-light-bg/[0.06] ring-1 ring-inset ${
         selected ? "ring-2 ring-emerald-400" : "ring-white/10"
       }`}
     >

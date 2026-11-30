@@ -81,8 +81,8 @@ export function PollDialog({ chatId, onClose }: { chatId: string; onClose: () =>
   }
 
   const inputCls =
-    "w-full rounded-lg border border-gray-300 dark:border-dark-border bg-transparent px-3 py-2 text-sm outline-none " +
-    "placeholder:text-gray-600 dark:placeholder:text-gray-400 " +
+    "w-full rounded-lg border border-light-border dark:border-dark-border bg-transparent px-3 py-2 text-sm outline-none " +
+    "placeholder:text-light-muted dark:placeholder:text-gray-400 " +
     "focus:border-[var(--color-focus-ring)] " +
     "text-light-text dark:text-dark-text"
 
@@ -98,7 +98,7 @@ export function PollDialog({ chatId, onClose }: { chatId: string; onClose: () =>
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-[420px] max-w-[90vw] rounded-xl bg-white p-4 shadow-xl dark:bg-dark-secondary"
+        className="w-[420px] max-w-[90vw] rounded-xl bg-light-bg p-4 shadow-xl dark:bg-dark-secondary"
         onClick={event => event.stopPropagation()}
       >
         <h2 id={titleId} className="mb-3 text-lg font-medium text-light-text dark:text-dark-text">
@@ -107,7 +107,7 @@ export function PollDialog({ chatId, onClose }: { chatId: string; onClose: () =>
 
         <label
           htmlFor="poll-question"
-          className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
+          className="mb-1 block text-xs font-semibold uppercase tracking-wide text-light-muted dark:text-gray-300"
         >
           Question
         </label>
@@ -155,13 +155,13 @@ export function PollDialog({ chatId, onClose }: { chatId: string; onClose: () =>
           <button
             type="button"
             onClick={() => setOptions(prev => [...prev, ""])}
-            className={`mt-2 rounded text-sm text-green-dark hover:underline dark:text-green`}
+            className={`mt-2 rounded text-sm text-green-ink hover:underline dark:text-green`}
           >
             + Add option
           </button>
         )}
 
-        <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+        <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-light-muted dark:text-gray-200">
           <input
             id="poll-multiple"
             type="checkbox"
@@ -188,7 +188,7 @@ export function PollDialog({ chatId, onClose }: { chatId: string; onClose: () =>
           <button
             type="button"
             onClick={onClose}
-            className={`rounded-lg px-4 py-2 text-sm text-light-muted dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5`}
+            className={`rounded-lg px-4 py-2 text-sm text-light-muted dark:text-gray-300 hover:bg-light-secondary dark:hover:bg-white/5`}
           >
             Cancel
           </button>

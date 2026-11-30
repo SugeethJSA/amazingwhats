@@ -232,7 +232,7 @@ function SenderAvatar({
       type="button"
       onClick={event => onOpen?.(event.currentTarget)}
       aria-label={`Contact actions for ${name}`}
-      className="w-7 h-7 ml-3 rounded-full overflow-hidden bg-gray-300 dark:bg-gray-600 shrink-0 self-start flex items-center justify-center text-gray-500 dark:text-dark-muted [&_svg]:w-5 [&_svg]:h-5"
+      className="w-7 h-7 ml-3 rounded-full overflow-hidden bg-light-tertiary dark:bg-gray-600 shrink-0 self-start flex items-center justify-center text-light-muted dark:text-dark-muted [&_svg]:w-5 [&_svg]:h-5"
     >
       {url ? <img src={url} alt="" className="w-full h-full object-cover" /> : <UserAvatar />}
     </button>
@@ -248,7 +248,7 @@ function MemberRoleTag({ role }: { role: MemberRole }) {
   const label = role === "owner" ? "Owner" : "Admin"
   return (
     <span
-      className="shrink-0 rounded-full bg-green-100 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-green-800 dark:bg-green-900/30 dark:text-green-tint"
+      className="shrink-0 rounded-full bg-green-muted px-1.5 py-0.5 text-[10px] font-semibold leading-none text-green-ink dark:bg-green-900/30 dark:text-green-tint"
       title={`Group ${label.toLowerCase()}`}
     >
       <span className="sr-only">Group role: </span>
@@ -674,12 +674,12 @@ export function MessageItem({
                 value={editText}
                 onChange={e => setEditText(e.target.value)}
                 onKeyDown={e => e.key === "Enter" && handleEditSubmit()}
-                className={`flex-1 bg-transparent border border-gray-400 dark:border-gray-600 rounded px-2 py-1 text-sm ${FOCUS_RING}`}
+                className={`flex-1 bg-transparent border border-light-border dark:border-gray-600 rounded px-2 py-1 text-sm ${FOCUS_RING}`}
                 autoFocus
               />
               <button
                 onClick={handleEditSubmit}
-                className="text-xs text-blue-600 dark:text-green-ink font-medium"
+                className="text-xs text-link-ink dark:text-green-ink font-medium"
               >
                 Save
               </button>
@@ -707,7 +707,7 @@ export function MessageItem({
               >
                 {joinBusy ? "Joining..." : joinSuccess ? "Joined ✓" : "Accept Invite"}
               </button>
-              {joinError && <span className="text-xs text-red-500">{joinError}</span>}
+              {joinError && <span className="text-xs text-danger-ink">{joinError}</span>}
             </div>
           )}
           {htmlContent.includes('class="msg-poll"') && (
@@ -723,7 +723,7 @@ export function MessageItem({
                         className="flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm bg-black/5 dark:bg-white/5"
                       >
                         <span className="truncate">
-                          {mine && <span className="text-green-500 dark:text-green-400">✓ </span>}
+                          {mine && <span className="text-green-ink dark:text-green-400">✓ </span>}
                           {opt.name}
                         </span>
                         <span className="shrink-0 opacity-75">
@@ -822,15 +822,15 @@ export function MessageItem({
       return (
         <div className="flex flex-col">
           <div className="flex items-center gap-3 bg-black/5 dark:bg-white/5 p-2 rounded-lg min-w-60">
-            <div className="w-10 h-12 bg-red-500 rounded flex items-center justify-center text-white font-bold text-[10px] relative">
+            <div className="w-10 h-12 bg-danger rounded flex items-center justify-center text-white font-bold text-[10px] relative">
               <div className="absolute top-0 right-0 border-t-10 border-r-10 border-t-white/20 border-r-transparent"></div>
               {extension.slice(0, 4)}
             </div>
             <div className="flex-1 min-w-0 text-left">
-              <div className="truncate font-medium text-sm text-gray-900 dark:text-gray-100">
+              <div className="truncate font-medium text-sm text-light-text dark:text-gray-100">
                 {fileName}
               </div>
-              <div className="text-xs opacity-75 text-gray-500 dark:text-dark-muted">
+              <div className="text-xs opacity-75 text-light-muted dark:text-dark-muted">
                 {fileSize > 0 ? formatSize(fileSize) : "Document"}
               </div>
             </div>
@@ -838,7 +838,7 @@ export function MessageItem({
               onClick={handleMediaDownload}
               title="Download Document"
               aria-label="Download document"
-              className={`p-2 border border-gray-300 dark:border-gray-600 rounded-full ${FOCUS_RING}`}
+              className={`p-2 border border-light-border dark:border-gray-600 rounded-full ${FOCUS_RING}`}
             >
               <span aria-hidden="true">
                 <DownloadIcon />
@@ -864,7 +864,7 @@ export function MessageItem({
     const displayText = textContent.replace(/^\[system\]/, "").trim()
     return (
       <div className="flex justify-center my-1.5">
-        <span className="text-xs text-gray-500 dark:text-gray-400 italic text-center max-w-md select-none">
+        <span className="text-xs text-light-muted dark:text-gray-400 italic text-center max-w-md select-none">
           {displayText}
         </span>
       </div>
@@ -931,7 +931,7 @@ export function MessageItem({
               "rounded-tr-md": firstInGroup && isFromMe && !isSticker,
 
               // Announcement group — neutral bubble for all messages
-              "bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100":
+              "bg-light-secondary dark:bg-gray-800 text-light-text dark:text-gray-100":
                 isAnnounceGroup && !isSticker,
 
               // SENT
@@ -982,7 +982,7 @@ export function MessageItem({
             aria-expanded={showReactionPicker}
             title="React"
             className={clsx(
-              "absolute bottom-1 z-20 rounded-full bg-white p-1 text-sm leading-none opacity-0 shadow transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 dark:bg-dark-tertiary",
+              "absolute bottom-1 z-20 rounded-full bg-light-bg p-1 text-sm leading-none opacity-0 shadow transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 dark:bg-dark-tertiary",
               FOCUS_RING,
               isFromMe ? "-left-9" : "-right-9",
             )}
@@ -993,7 +993,7 @@ export function MessageItem({
           {showReactionPicker && (
             <div
               className={clsx(
-                "absolute bottom-9 z-9999 flex w-max items-center gap-1 rounded-full bg-white px-2 py-1 shadow-lg dark:bg-dark-tertiary",
+                "absolute bottom-9 z-9999 flex w-max items-center gap-1 rounded-full bg-light-bg px-2 py-1 shadow-lg dark:bg-dark-tertiary",
                 isFromMe ? "right-0" : "left-0",
               )}
             >
@@ -1026,7 +1026,7 @@ export function MessageItem({
             <div className="absolute bottom-9 z-9999" style={isFromMe ? { right: 0 } : { left: 0 }}>
               <Suspense
                 fallback={
-                  <div className="rounded bg-white p-2 text-xs shadow dark:bg-dark-tertiary">
+                  <div className="rounded bg-light-bg p-2 text-xs shadow dark:bg-dark-tertiary">
                     Loading…
                   </div>
                 }

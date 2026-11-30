@@ -121,22 +121,22 @@ const ListFooter: Components<Message, ListContext>["Footer"] = ({ context }) => 
   return (
     <div className="flex items-end gap-2 px-2 pb-2 pt-1" role="status" aria-live="polite">
       <TypingAvatar jid={typing.jid} name={displayName} />
-      <div className="flex items-center gap-2 rounded-2xl rounded-bl-md bg-white px-3 py-2 shadow-sm dark:bg-dark-secondary">
+      <div className="flex items-center gap-2 rounded-2xl rounded-bl-md bg-light-bg px-3 py-2 shadow-sm dark:bg-dark-secondary">
         <div className="flex items-center gap-1" aria-hidden="true">
           <span
-            className="typing-dot h-1.5 w-1.5 rounded-full bg-gray-500 dark:bg-gray-300"
+            className="typing-dot h-1.5 w-1.5 rounded-full bg-light-muted dark:bg-gray-300"
             style={{ animationDelay: "0ms" }}
           />
           <span
-            className="typing-dot h-1.5 w-1.5 rounded-full bg-gray-500 dark:bg-gray-300"
+            className="typing-dot h-1.5 w-1.5 rounded-full bg-light-muted dark:bg-gray-300"
             style={{ animationDelay: "160ms" }}
           />
           <span
-            className="typing-dot h-1.5 w-1.5 rounded-full bg-gray-500 dark:bg-gray-300"
+            className="typing-dot h-1.5 w-1.5 rounded-full bg-light-muted dark:bg-gray-300"
             style={{ animationDelay: "320ms" }}
           />
         </div>
-        <span className="text-[11px] text-gray-500 dark:text-gray-400">
+        <span className="text-[11px] text-light-muted dark:text-gray-400">
           {displayName} {label}
         </span>
       </div>
@@ -155,7 +155,7 @@ const listComponents: Components<Message, ListContext> = {
 const DateSeparator = memo(function DateSeparator({ label }: { label: string }) {
   return (
     <div className="flex justify-center py-2 select-none">
-      <span className="rounded-full bg-white/80 dark:bg-white/10 px-3 py-0.5 text-[11px] font-medium text-gray-500 dark:text-gray-400 shadow-sm">
+      <span className="rounded-full bg-light-bg/80 dark:bg-white/10 px-3 py-0.5 text-[11px] font-medium text-light-muted dark:text-gray-400 shadow-sm">
         {label}
       </span>
     </div>

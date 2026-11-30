@@ -468,7 +468,7 @@ export function VoiceNotePlayer({ src, message }: { src: string; message: Messag
 
       {/* Author line: avatar, sender name, timestamp. */}
       <div className="mb-2 flex items-center gap-2">
-        <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-300 dark:bg-gray-600 text-gray-500 dark:text-dark-muted [&_svg]:h-4 [&_svg]:w-4">
+        <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-light-tertiary dark:bg-gray-600 text-light-muted dark:text-dark-muted [&_svg]:h-4 [&_svg]:w-4">
           {avatarUrl ? (
             <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
           ) : (
