@@ -567,16 +567,20 @@ export function GetMessageReceipts(chatJID: string, messageID: string): $Cancell
  * GetMyBusinessCoverPhoto resolves the logged-in account's business cover
  * photo into an inline, cacheable data URL when a real image is obtainable.
  * 
- * HyperMeow exposes the cover photo ID via GetBusinessProfile but has no
- * dedicated cover-image download method. The only real capability available
- * is GetProfilePictureInfo, which is documented for profile pictures, not
- * business covers. We pass the cover ID as the known picture ID and require
- * the returned picture ID to equal cover_photo_id before downloading; that
- * ID match is the sole condition for "ready" and prevents an avatar from
- * being mislabelled as the cover. It is NOT proven that the server resolves a
- * cover through this query, so many accounts will legitimately receive
- * "unavailable" and show the "Cover photo set on your phone" fallback. This
- * binding must not be described as a verified cover download.
+ * What is proven: the business profile exposes cover_photo_id, and HyperMeow
+ * can query a profile picture by JID. What is NOT proven: HyperMeow has no
+ * dedicated business-cover GET (only SetBusinessCoverPhoto and
+ * DeleteBusinessCoverPhoto), so it is unknown whether the server exposes the
+ * cover through the generic profile-picture query. This binding therefore
+ * asks for the picture with nil params — never ExistingID, which tells
+ * HyperMeow to skip the server query and return nil for an unchanged picture —
+ * and returns "ready" only when the returned picture ID equals the trimmed
+ * cover_photo_id. A different ID is the avatar, not the cover, and is always
+ * reported as "unavailable"; an avatar is never shown as the cover. If the
+ * server does not expose the cover through that query, the honest result is
+ * "unavailable" and the UI shows its "Cover photo set on your phone" fallback.
+ * No image is fabricated, and this must not be described as a verified cover
+ * download.
  */
 export function GetMyBusinessCoverPhoto(): $CancellablePromise<$models.BusinessCoverPhotoResult> {
     return $Call.ByID(477430427).then(($result: any) => {
