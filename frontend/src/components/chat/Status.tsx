@@ -132,7 +132,7 @@ export function StatusList({ onOpen }: { onOpen: (g: StatusGroup) => void }) {
             aria-label={`View ${g.name}'s status, ${g.items.length} update${
               g.items.length > 1 ? "s" : ""
             }${isNew ? ", new" : ""}`}
-            className={`flex w-full items-center gap-3 rounded-lg p-3 text-left transition-colors hover:bg-gray-100 dark:hover:bg-dark-tertiary ${LIST_FOCUS_RING}`}
+            className={`flex w-full items-center gap-3 rounded-lg p-3 text-left transition-colors hover:bg-light-secondary dark:hover:bg-dark-tertiary ${LIST_FOCUS_RING}`}
           >
             <span
               className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 text-lg font-medium ${
@@ -297,20 +297,20 @@ export function StoryViewer({ group, onClose }: { group: StatusGroup; onClose: (
         </h2>
         <div className="flex gap-1 p-2" role="group" aria-label="Status progress">
           {group.items.map((_, i) => (
-            <div key={i} className="h-0.5 flex-1 overflow-hidden rounded bg-white/30">
+            <div key={i} className="h-0.5 flex-1 overflow-hidden rounded bg-light-bg dark:bg-dark-bg/30">
               {i < idx ? (
-                <div className="h-full w-full bg-white" />
+                <div className="h-full w-full bg-light-bg dark:bg-dark-bg" />
               ) : i === idx && kind !== "video" ? (
                 <div
                   key={`${idx}-${isAdvancing}`}
-                  className="story-active-bar h-full bg-white"
+                  className="story-active-bar h-full bg-light-bg dark:bg-dark-bg"
                   style={{
                     animationDuration: `${STORY_MS}ms`,
                     animationPlayState: isAdvancing ? "running" : "paused",
                   }}
                 />
               ) : i === idx ? (
-                <div className="h-full w-full bg-white/70" />
+                <div className="h-full w-full bg-light-bg dark:bg-dark-bg/70" />
               ) : null}
             </div>
           ))}

@@ -1318,7 +1318,7 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
       : "Voice call"
 
   const roundBtn =
-    "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-gray-100 transition-colors hover:bg-white/20"
+    "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-dark-text transition-colors hover:bg-white/20"
 
   return (
     <div
@@ -1422,7 +1422,7 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
                         {activeCall.contactName.charAt(0).toUpperCase()}
                       </div>
                     )}
-                    <h2 className="mt-2 text-lg font-semibold tracking-tight text-gray-100">
+                    <h2 className="mt-2 text-lg font-semibold tracking-tight text-dark-text">
                       {activeCall.contactName}
                     </h2>
                     {activeCall.isGroup && activeCall.participants > 0 && (
@@ -1527,7 +1527,7 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
         </div>
       )}
       {(reaction || remoteHandRaised || screenShareActive || participantKeys.length > 0) && (
-        <div className="pointer-events-none absolute bottom-24 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 text-xs text-gray-200">
+        <div className="pointer-events-none absolute bottom-24 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 text-xs text-dark-text">
           {reaction && (
             <span
               key={reaction.id}
@@ -1549,27 +1549,27 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
         <div className="absolute bottom-24 left-1/2 z-30 w-full max-w-xs -translate-x-1/2 rounded-xl border border-white/10 bg-call-surface/95 p-3 text-xs text-dark-subtle">
           <div className="flex justify-between">
             <span>Phase</span>
-            <span className="capitalize text-gray-100">
+            <span className="capitalize text-dark-text">
               {String(stats.state).replace(/_/g, " ")}
             </span>
           </div>
           <div className="flex justify-between">
             <span>Duration</span>
-            <span className="text-gray-100">{formatTimer(callDuration)}</span>
+            <span className="text-dark-text">{formatTimer(callDuration)}</span>
           </div>
           <div className="flex justify-between">
             <span>Peer</span>
-            <span className="text-gray-100">{stats.peer_jid.split("@")[0]}</span>
+            <span className="text-dark-text">{stats.peer_jid.split("@")[0]}</span>
           </div>
           {stats.is_group && (
             <>
               <div className="flex justify-between">
                 <span>Group</span>
-                <span className="text-gray-100">{stats.group_jid.split("@")[0]}</span>
+                <span className="text-dark-text">{stats.group_jid.split("@")[0]}</span>
               </div>
               <div className="flex justify-between">
                 <span>Participants</span>
-                <span className="text-gray-100">{stats.participants}</span>
+                <span className="text-dark-text">{stats.participants}</span>
               </div>
             </>
           )}
@@ -1734,7 +1734,7 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
               </button>
               <button
                 onClick={() => setShowReactions(v => !v)}
-                className={`${roundBtn} ${showReactions ? "bg-white/20" : ""}`}
+                className={`${roundBtn} ${showReactions ? "bg-light-bg dark:bg-dark-bg/20" : ""}`}
                 aria-label="Send a reaction"
                 aria-expanded={showReactions}
                 title="Send a reaction"
@@ -1767,7 +1767,7 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
                 </svg>
               </button>
 
-              <span className="mx-1 h-6 w-px bg-white/15" />
+              <span className="mx-1 h-6 w-px bg-light-bg dark:bg-dark-bg/15" />
               <button
                 onClick={handleEnd}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-danger text-white shadow-lg shadow-danger/30 transition-transform hover:scale-105 active:scale-95"
@@ -1787,7 +1787,7 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
             </>
           ) : activeCall.status === "ringing" ? (
             <>
-              <span className="mr-2 text-sm text-gray-200">
+              <span className="mr-2 text-sm text-dark-text">
                 Incoming {activeCall.isGroup ? "group " : ""}
                 {activeCall.isVideo ? "video" : "voice"} call
               </span>
@@ -1826,7 +1826,7 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
             </>
           ) : (
             <>
-              <span className="mr-2 text-sm text-gray-200">{callKindLabel}</span>
+              <span className="mr-2 text-sm text-dark-text">{callKindLabel}</span>
               <button
                 onClick={handleEnd}
                 className="flex h-14 w-14 items-center justify-center rounded-full bg-danger text-white shadow-lg shadow-danger/30 transition-transform hover:scale-105 active:scale-95"
@@ -1860,12 +1860,12 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
             role="dialog"
             aria-modal="true"
             aria-labelledby="add-to-call-title"
-            className="bg-white dark:bg-dark-secondary rounded-2xl w-full max-w-sm mx-4 max-h-[80vh] flex flex-col shadow-xl"
+            className="bg-light-bg dark:bg-dark-secondary rounded-2xl w-full max-w-sm mx-4 max-h-[80vh] flex flex-col shadow-xl"
           >
-            <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+            <div className="p-4 border-b border-light-border dark:border-dark-border">
               <h2
                 id="add-to-call-title"
-                className="text-lg font-semibold text-gray-900 dark:text-gray-100"
+                className="text-lg font-semibold text-light-text dark:text-dark-text"
               >
                 Add to call
               </h2>
@@ -1874,12 +1874,12 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
                 onChange={e => setAddSearch(e.target.value)}
                 placeholder="Search contacts..."
                 autoFocus
-                className="mt-2 w-full px-3 py-2 rounded-lg bg-gray-100 dark:bg-dark-tertiary text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-600 dark:placeholder:text-dark-subtle"
+                className="mt-2 w-full px-3 py-2 rounded-lg bg-light-secondary dark:bg-dark-tertiary text-sm text-light-text dark:text-dark-text placeholder:text-light-muted dark:placeholder:text-dark-subtle"
               />
             </div>
             <div className="flex-1 overflow-y-auto p-2 space-y-1">
               {candidateContacts.length === 0 && (
-                <p className="text-center text-gray-400 dark:text-dark-muted text-sm py-8">
+                <p className="text-center text-light-muted dark:text-dark-muted text-sm py-8">
                   No contacts found
                 </p>
               )}
@@ -1887,9 +1887,9 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
                 <button
                   key={chat.id}
                   onClick={() => handleAddParticipant(chat.id)}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors text-left"
                 >
-                  <div className="w-10 h-10 rounded-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center text-sm font-semibold text-gray-700 dark:text-gray-200 shrink-0">
+                  <div className="w-10 h-10 rounded-full bg-light-tertiary dark:bg-dark-tertiary flex items-center justify-center text-sm font-semibold text-light-muted dark:text-dark-text shrink-0">
                     {chat.avatar ? (
                       <img
                         src={chat.avatar}
@@ -1901,20 +1901,20 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
                     )}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+                    <div className="text-sm font-medium text-light-text dark:text-dark-text truncate">
                       {chat.name}
                     </div>
-                    <div className="text-xs text-gray-600 dark:text-dark-subtle truncate">
+                    <div className="text-xs text-light-muted dark:text-dark-subtle truncate">
                       {chat.type === "group" ? "Group" : formatPhone(phoneFromJID(chat.id))}
                     </div>
                   </div>
                 </button>
               ))}
             </div>
-            <div className="p-3 border-t border-gray-200 dark:border-gray-700 flex justify-end">
+            <div className="p-3 border-t border-light-border dark:border-dark-border flex justify-end">
               <button
                 onClick={() => setShowAddParticipant(false)}
-                className="px-4 py-2 text-sm text-gray-600 dark:text-dark-muted hover:bg-gray-100 dark:hover:bg-dark-tertiary rounded-lg transition-colors"
+                className="px-4 py-2 text-sm text-light-muted dark:text-dark-muted hover:bg-light-secondary dark:hover:bg-dark-tertiary rounded-lg transition-colors"
               >
                 Cancel
               </button>

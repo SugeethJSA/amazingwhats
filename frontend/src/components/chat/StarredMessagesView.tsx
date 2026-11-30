@@ -183,13 +183,13 @@ export function StarredMessagesView({ onClose }: StarredMessagesViewProps) {
   }
 
   return (
-    <div className="flex h-full flex-col bg-white dark:bg-dark-bg" onKeyDown={handleKeyDown}>
-      <div className="flex items-center gap-2 border-b border-gray-200 px-3 py-3 dark:border-white/5">
+    <div className="flex h-full flex-col bg-light-bg dark:bg-dark-bg" onKeyDown={handleKeyDown}>
+      <div className="flex items-center gap-2 border-b border-light-border px-3 py-3 dark:border-white/5">
         <button
           type="button"
           onClick={onClose}
           aria-label="Back"
-          className={clsx("rounded-full p-1.5 hover:bg-gray-100 dark:hover:bg-white/10", focusRing)}
+          className={clsx("rounded-full p-1.5 hover:bg-light-secondary dark:hover:bg-white/10", focusRing)}
         >
           <GoBackIcon />
         </button>
@@ -206,7 +206,7 @@ export function StarredMessagesView({ onClose }: StarredMessagesViewProps) {
         )}
       </div>
 
-      <div className="border-b border-gray-200 px-3 py-2 dark:border-white/5">
+      <div className="border-b border-light-border px-3 py-2 dark:border-white/5">
         <label htmlFor="starred-filter" className="sr-only">
           Filter starred messages
         </label>
@@ -269,7 +269,7 @@ export function StarredMessagesView({ onClose }: StarredMessagesViewProps) {
             onClick={() => openMessage(item)}
             aria-label="Open starred message"
             className={clsx(
-              "flex w-full flex-col items-start gap-1 border-b border-gray-100 px-4 py-3 text-left hover:bg-gray-100 dark:border-white/5 dark:hover:bg-white/5",
+              "flex w-full flex-col items-start gap-1 border-b border-light-border px-4 py-3 text-left hover:bg-light-secondary dark:border-white/5 dark:hover:bg-white/5",
               focusRing,
             )}
           >
@@ -317,7 +317,7 @@ export function StarredMessagesView({ onClose }: StarredMessagesViewProps) {
             type="button"
             onClick={() => void load(true)}
             className={clsx(
-              "w-full py-3 text-sm font-medium text-green-ink-muted hover:bg-gray-50 dark:text-green dark:hover:bg-white/5",
+              "w-full py-3 text-sm font-medium text-green-ink-muted hover:bg-light-secondary dark:text-green dark:hover:bg-white/5",
               focusRing,
             )}
           >

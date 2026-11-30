@@ -68,18 +68,20 @@ const BTN =
 const PRIMARY_BTN = clsx(BTN, "bg-green text-action-ink hover:bg-green-dark")
 const SECONDARY_BTN = clsx(
   BTN,
-  "border border-gray-300 text-light-text hover:bg-gray-100 dark:border-dark-border dark:text-dark-text dark:hover:bg-white/5",
+  "border border-light-border text-light-text hover:bg-light-secondary dark:border-dark-border dark:text-dark-text dark:hover:bg-white/5",
 )
 const DANGER_BTN = clsx(
   BTN,
-  "text-[var(--color-danger-ink)] hover:bg-gray-100 dark:hover:bg-white/5",
+  "text-[var(--color-danger-ink)] hover:bg-light-secondary dark:hover:bg-white/5",
 )
 
 const CheckBox = ({ checked }: { checked: boolean }) => (
   <span
     className={clsx(
       "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
-      checked ? "border-green bg-green text-action-ink" : "border-gray-400 dark:border-gray-500",
+      checked
+        ? "border-green bg-green text-action-ink"
+        : "border-light-border dark:border-dark-border",
     )}
     aria-hidden="true"
   >
@@ -326,9 +328,9 @@ export function ListsView({ mode, presetChatIds, onClose, onOpenChat, onApplied 
           role="dialog"
           aria-modal="true"
           aria-label={isAddMode ? "Add chats to a list" : "Chat lists"}
-          className="flex max-h-[80vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl dark:border-white/10 dark:bg-dark-secondary"
+          className="flex max-h-[80vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-light-border bg-light-bg shadow-xl dark:border-white/10 dark:bg-dark-secondary"
         >
-          <div className="flex items-start justify-between gap-3 border-b border-gray-200 px-5 py-4 dark:border-white/10">
+          <div className="flex items-start justify-between gap-3 border-b border-light-border px-5 py-4 dark:border-white/10">
             <div className="min-w-0">
               <h2 className="text-base font-semibold text-light-text dark:text-dark-text">
                 {isAddMode ? "Add to a list" : "Lists"}
@@ -344,7 +346,7 @@ export function ListsView({ mode, presetChatIds, onClose, onOpenChat, onApplied 
               type="button"
               onClick={onClose}
               aria-label="Close lists"
-              className="shrink-0 rounded-full p-1.5 text-gray-600 transition-colors hover:bg-gray-100 dark:text-dark-muted dark:hover:bg-white/10"
+              className="shrink-0 rounded-full p-1.5 text-light-muted transition-colors hover:bg-light-secondary dark:text-dark-muted dark:hover:bg-white/10"
             >
               <CloseIcon />
             </button>
@@ -353,7 +355,7 @@ export function ListsView({ mode, presetChatIds, onClose, onOpenChat, onApplied 
           <div className="flex-1 overflow-y-auto px-5 py-4">
             {isAddMode && (
               <>
-                <p className="mb-2 text-xs font-medium text-gray-600 dark:text-dark-muted">
+                <p className="mb-2 text-xs font-medium text-light-muted dark:text-dark-muted">
                   Selected chats
                 </p>
                 <div className="mb-5 flex flex-wrap gap-1.5">
@@ -365,7 +367,7 @@ export function ListsView({ mode, presetChatIds, onClose, onOpenChat, onApplied 
                     presetChats.map(chat => (
                       <span
                         key={chat.id}
-                        className="rounded-full bg-gray-100 px-2 py-1 text-xs text-light-text dark:bg-white/5 dark:text-dark-text"
+                        className="rounded-full bg-light-secondary px-2 py-1 text-xs text-light-text dark:bg-white/5 dark:text-dark-text"
                       >
                         {chat.name}
                       </span>
@@ -373,11 +375,11 @@ export function ListsView({ mode, presetChatIds, onClose, onOpenChat, onApplied 
                   )}
                 </div>
 
-                <p className="mb-2 text-xs font-medium text-gray-600 dark:text-dark-muted">
+                <p className="mb-2 text-xs font-medium text-light-muted dark:text-dark-muted">
                   Add to an existing list
                 </p>
                 {lists.length === 0 ? (
-                  <p className="mb-5 rounded-lg bg-gray-100 px-3 py-3 text-xs text-light-muted dark:bg-white/5 dark:text-dark-muted">
+                  <p className="mb-5 rounded-lg bg-light-secondary px-3 py-3 text-xs text-light-muted dark:bg-white/5 dark:text-dark-muted">
                     You have no lists yet — create one below.
                   </p>
                 ) : (
@@ -387,7 +389,7 @@ export function ListsView({ mode, presetChatIds, onClose, onOpenChat, onApplied 
                       return (
                         <li
                           key={list.id}
-                          className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 dark:border-white/10"
+                          className="flex items-center gap-2 rounded-lg border border-light-border px-3 py-2 dark:border-white/10"
                         >
                           <span className="min-w-0 flex-1 truncate text-sm text-light-text dark:text-dark-text">
                             {list.name}
@@ -413,11 +415,11 @@ export function ListsView({ mode, presetChatIds, onClose, onOpenChat, onApplied 
 
             {!isAddMode && (
               <>
-                <p className="mb-2 text-xs font-medium text-gray-600 dark:text-dark-muted">
+                <p className="mb-2 text-xs font-medium text-light-muted dark:text-dark-muted">
                   Your lists
                 </p>
                 {lists.length === 0 ? (
-                  <p className="rounded-lg bg-gray-100 px-3 py-4 text-center text-sm text-light-muted dark:bg-white/5 dark:text-dark-muted">
+                  <p className="rounded-lg bg-light-secondary px-3 py-4 text-center text-sm text-light-muted dark:bg-white/5 dark:text-dark-muted">
                     No lists yet. Create one below to collect chats you want together.
                   </p>
                 ) : (
@@ -429,7 +431,7 @@ export function ListsView({ mode, presetChatIds, onClose, onOpenChat, onApplied 
                       return (
                         <li
                           key={list.id}
-                          className="rounded-xl border border-gray-200 dark:border-white/10"
+                          className="rounded-xl border border-light-border dark:border-white/10"
                         >
                           <div className="flex items-center gap-1 px-3 py-2">
                             <button
@@ -476,7 +478,7 @@ export function ListsView({ mode, presetChatIds, onClose, onOpenChat, onApplied 
                                   if (event.key === "Escape") setRenamingId(null)
                                 }}
                                 aria-label={`Rename ${list.name}`}
-                                className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-transparent px-2 py-1 text-sm text-light-text dark:border-dark-border dark:text-dark-text"
+                                className="min-w-0 flex-1 rounded-lg border border-light-border bg-transparent px-2 py-1 text-sm text-light-text dark:border-dark-border dark:text-dark-text"
                               />
                               <button
                                 type="button"
@@ -497,7 +499,7 @@ export function ListsView({ mode, presetChatIds, onClose, onOpenChat, onApplied 
                           )}
 
                           {expanded && (
-                            <div className="border-t border-gray-200 px-3 py-2 dark:border-white/10">
+                            <div className="border-t border-light-border px-3 py-2 dark:border-white/10">
                               {members.length === 0 ? (
                                 <p className="text-xs text-light-muted dark:text-dark-muted">
                                   This list is empty. Use “Select chats” in the chat-list menu to
@@ -508,7 +510,7 @@ export function ListsView({ mode, presetChatIds, onClose, onOpenChat, onApplied 
                                   {members.map(chat => (
                                     <li
                                       key={chat.id}
-                                      className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-white/5"
+                                      className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-light-secondary dark:hover:bg-white/5"
                                     >
                                       <button
                                         type="button"
@@ -564,8 +566,8 @@ export function ListsView({ mode, presetChatIds, onClose, onOpenChat, onApplied 
             )}
 
             {(isAddMode || creating) && (
-              <div className="mt-5 border-t border-gray-200 pt-4 dark:border-white/10">
-                <p className="mb-2 text-xs font-medium text-gray-600 dark:text-dark-muted">
+              <div className="mt-5 border-t border-light-border pt-4 dark:border-white/10">
+                <p className="mb-2 text-xs font-medium text-light-muted dark:text-dark-muted">
                   {isAddMode ? "Or create a new list with these chats" : "Create a new list"}
                 </p>
                 <div className="flex gap-2">
@@ -579,7 +581,7 @@ export function ListsView({ mode, presetChatIds, onClose, onOpenChat, onApplied 
                     }}
                     placeholder="List name"
                     aria-label="New list name"
-                    className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-transparent px-3 py-1.5 text-sm text-light-text placeholder:text-light-muted dark:border-dark-border dark:text-dark-text dark:placeholder:text-dark-muted"
+                    className="min-w-0 flex-1 rounded-lg border border-light-border bg-transparent px-3 py-1.5 text-sm text-light-text placeholder:text-light-muted dark:border-dark-border dark:text-dark-text dark:placeholder:text-dark-muted"
                   />
                   <button
                     type="button"
@@ -601,9 +603,9 @@ export function ListsView({ mode, presetChatIds, onClose, onOpenChat, onApplied 
                       onChange={event => setChatSearch(event.target.value)}
                       placeholder="Find chats to add"
                       aria-label="Find chats to add"
-                      className="w-full rounded-lg border border-gray-300 bg-transparent px-3 py-1.5 text-sm text-light-text placeholder:text-light-muted dark:border-dark-border dark:text-dark-text dark:placeholder:text-dark-muted"
+                      className="w-full rounded-lg border border-light-border bg-transparent px-3 py-1.5 text-sm text-light-text placeholder:text-light-muted dark:border-dark-border dark:text-dark-text dark:placeholder:text-dark-muted"
                     />
-                    <div className="mt-2 max-h-44 overflow-y-auto rounded-lg border border-gray-200 dark:border-white/10">
+                    <div className="mt-2 max-h-44 overflow-y-auto rounded-lg border border-light-border dark:border-white/10">
                       {filteredAllChats.length === 0 ? (
                         <p className="px-3 py-2 text-xs text-light-muted dark:text-dark-muted">
                           No chats match your search.
@@ -615,7 +617,7 @@ export function ListsView({ mode, presetChatIds, onClose, onOpenChat, onApplied 
                             type="button"
                             onClick={() => toggleDraft(chat.id)}
                             aria-pressed={draftSelection.has(chat.id)}
-                            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-gray-100 dark:hover:bg-white/5"
+                            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-light-secondary dark:hover:bg-white/5"
                           >
                             <CheckBox checked={draftSelection.has(chat.id)} />
                             <span className="min-w-0 flex-1 truncate text-light-text dark:text-dark-text">

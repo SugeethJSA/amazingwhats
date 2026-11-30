@@ -142,7 +142,7 @@ function DirectionGlyph({ incoming, missed }: { incoming: boolean; missed: boole
     <span
       aria-hidden="true"
       className={
-        missed ? "text-red-500 dark:text-red-400" : "text-light-muted dark:text-dark-muted"
+        missed ? "text-danger-ink dark:text-red-400" : "text-light-muted dark:text-dark-muted"
       }
     >
       <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">
@@ -300,7 +300,7 @@ function CallRow({
             ·
           </span>
           <span
-            className={`truncate ${missed ? "font-medium text-red-500 dark:text-red-400" : ""}`}
+            className={`truncate ${missed ? "font-medium text-danger-ink dark:text-red-400" : ""}`}
           >
             {label}
           </span>
@@ -430,7 +430,7 @@ export function CallsScreen({ onOpenChat }: { onOpenChat: (jid: string) => void 
 
   return (
     <div className="flex h-full flex-col bg-light-bg dark:bg-dark-bg">
-      <div className="shrink-0 border-b border-gray-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-bg">
+      <div className="shrink-0 border-b border-light-border bg-light-bg px-4 py-3 dark:border-dark-border dark:bg-dark-bg">
         <div className="mb-3 flex items-center gap-2">
           <span className="text-green-ink dark:text-green-light">
             <PhoneGlyph className="h-5 w-5" />

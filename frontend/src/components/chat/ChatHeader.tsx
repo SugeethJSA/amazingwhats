@@ -133,13 +133,13 @@ export function ChatHeader({
   }
 
   return (
-    <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-white/5 bg-light-secondary dark:bg-dark-bg">
+    <div className="flex items-center justify-between px-4 py-3 border-b border-light-border dark:border-white/5 bg-light-secondary dark:bg-dark-bg">
       <div className="flex items-center gap-3 min-w-0 flex-1">
         {onBack && (
           <button
             onClick={onBack}
             aria-label="Back to chats"
-            className="mr-2 p-1.5 rounded-full transition-colors text-gray-600 dark:text-dark-muted hover:bg-black/5 dark:hover:bg-white/10 md:hidden"
+            className="mr-2 p-1.5 rounded-full transition-colors text-light-muted dark:text-dark-muted hover:bg-black/5 dark:hover:bg-white/10 md:hidden"
           >
             <span aria-hidden="true">
               <GoBackIcon />
@@ -199,7 +199,7 @@ export function ChatHeader({
                 {typingDot("320ms")}
               </div>
             ) : chatSubtitle ? (
-              <div className="text-xs truncate text-gray-600 dark:text-dark-muted">
+              <div className="text-xs truncate text-light-muted dark:text-dark-muted">
                 {chatSubtitle}
               </div>
             ) : null}
@@ -284,7 +284,7 @@ export function ChatHeader({
               id={menuId}
               role="menu"
               aria-label="More chat options"
-              className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-gray-100 bg-white p-2 shadow-xl dark:border-dark-border dark:bg-dark-elevated"
+              className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-light-border bg-light-bg p-2 shadow-xl dark:border-dark-border dark:bg-dark-elevated"
             >
               <button
                 type="button"

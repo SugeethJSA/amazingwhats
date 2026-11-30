@@ -102,14 +102,14 @@ const CloseIcon = () => (
 )
 
 const ROW_BASE =
-  "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-white/5"
+  "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-light-secondary disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-white/5"
 
 const rowClass = (tone: "default" | "danger" = "default") =>
   clsx(
     ROW_BASE,
     tone === "danger"
       ? "text-[var(--color-danger-ink)] hover:bg-[var(--color-danger-tint)]"
-      : "text-gray-800 dark:text-gray-200",
+      : "text-light-text dark:text-dark-text",
   )
 
 interface MenuRowProps {
@@ -297,7 +297,7 @@ export function ContactActionSheet({
     <div
       ref={sheetRef}
       className={clsx(
-        "fixed z-[200] max-h-[min(30rem,calc(100vh-16px))] w-72 overflow-y-auto rounded-xl border border-black/[0.08] bg-white p-2 text-gray-800 shadow-[0_10px_30px_rgba(0,0,0,0.15)] dark:border-white/[0.08] dark:bg-dark-secondary dark:text-gray-200",
+        "fixed z-[200] max-h-[min(30rem,calc(100vh-16px))] w-72 overflow-y-auto rounded-xl border border-black/[0.08] bg-light-bg p-2 text-light-text shadow-[0_10px_30px_rgba(0,0,0,0.15)] dark:border-white/[0.08] dark:bg-dark-secondary dark:text-dark-text",
         "transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none",
         entered ? "translate-y-0 scale-100 opacity-100" : "-translate-y-2 scale-95 opacity-0",
       )}
@@ -309,7 +309,7 @@ export function ContactActionSheet({
       }}
     >
       <div className="flex items-center gap-3 px-2 pb-2 pt-1">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-300 text-gray-500 dark:bg-gray-600 dark:text-dark-muted [&_svg]:h-6 [&_svg]:w-6">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-light-tertiary text-light-muted dark:bg-dark-tertiary dark:text-dark-muted [&_svg]:h-6 [&_svg]:w-6">
           {avatarUrl ? (
             <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
           ) : (
@@ -319,7 +319,7 @@ export function ContactActionSheet({
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{displayName}</p>
           {target.phone && (
-            <p dir="ltr" className="truncate text-xs text-gray-600 dark:text-dark-muted">
+            <p dir="ltr" className="truncate text-xs text-light-muted dark:text-dark-muted">
               {target.phone}
             </p>
           )}
@@ -328,7 +328,7 @@ export function ContactActionSheet({
           type="button"
           aria-label="Close contact actions"
           onClick={closeContactActions}
-          className="rounded-full p-1.5 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
+          className="rounded-full p-1.5 text-light-muted hover:bg-light-secondary dark:text-dark-muted dark:hover:bg-white/5"
         >
           <CloseIcon />
         </button>
@@ -339,27 +339,27 @@ export function ContactActionSheet({
           aria-label="Profile preview"
           className="mx-1 mb-2 rounded-lg bg-light-secondary px-3 py-2 text-xs dark:bg-dark-tertiary"
         >
-          <p className="truncate font-semibold text-gray-900 dark:text-gray-100">{profile.name}</p>
+          <p className="truncate font-semibold text-light-text dark:text-dark-text">{profile.name}</p>
           {profile.phone && (
-            <p dir="ltr" className="mt-0.5 truncate text-gray-600 dark:text-dark-muted">
+            <p dir="ltr" className="mt-0.5 truncate text-light-muted dark:text-dark-muted">
               {profile.phone}
             </p>
           )}
           {profile.about && (
-            <p className="mt-1 break-words text-gray-700 dark:text-gray-300">“{profile.about}”</p>
+            <p className="mt-1 break-words text-light-muted dark:text-dark-muted">“{profile.about}”</p>
           )}
           {profile.verifiedName && (
-            <p className="mt-1 truncate text-gray-700 dark:text-gray-300">{profile.verifiedName}</p>
+            <p className="mt-1 truncate text-light-muted dark:text-dark-muted">{profile.verifiedName}</p>
           )}
           {typeof profile.devices === "number" && (
-            <p className="mt-1 text-gray-600 dark:text-dark-muted">
+            <p className="mt-1 text-light-muted dark:text-dark-muted">
               {profile.devices} device{profile.devices === 1 ? "" : "s"}
             </p>
           )}
         </section>
       )}
       {profileBusy && (
-        <p role="status" className="px-4 pb-1 text-xs text-gray-600 dark:text-dark-muted">
+        <p role="status" className="px-4 pb-1 text-xs text-light-muted dark:text-dark-muted">
           Loading profile…
         </p>
       )}

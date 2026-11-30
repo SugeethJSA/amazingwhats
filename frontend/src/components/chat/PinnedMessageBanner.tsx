@@ -111,7 +111,7 @@ export function PinnedMessageBanner({ chatId, pins, onJump }: PinnedMessageBanne
       type="button"
       onClick={() => onJump(target.message_id)}
       aria-label={label}
-      className="flex w-full items-center gap-2 border-b border-gray-200 bg-light-secondary px-4 py-2 text-left text-sm cursor-pointer hover:bg-gray-100 dark:border-dark-border dark:bg-dark-bg dark:hover:bg-white/5"
+      className="flex w-full items-center gap-2 border-b border-light-border bg-light-secondary px-4 py-2 text-left text-sm cursor-pointer hover:bg-light-secondary dark:border-dark-border dark:bg-dark-bg dark:hover:bg-white/5"
     >
       <svg
         viewBox="0 0 24 24"
@@ -122,13 +122,13 @@ export function PinnedMessageBanner({ chatId, pins, onJump }: PinnedMessageBanne
       >
         <path d="M16 3a1 1 0 0 1 .95 1.31l-.9 2.72 3.42 3.42a1 1 0 0 1-.21 1.57l-3.62 2.07-1.9 4.75a1 1 0 0 1-1.64.33L9 16.07l-4.29 4.3-1.42-1.42 4.3-4.29-3.1-3.1a1 1 0 0 1 .33-1.64l4.75-1.9 2.07-3.62A1 1 0 0 1 12.5 4z" />
       </svg>
-      <span className="min-w-0 flex-1 truncate text-gray-700 dark:text-gray-200">
-        <span className="font-semibold text-gray-800 dark:text-gray-100">{senderName}</span>
+      <span className="min-w-0 flex-1 truncate text-light-muted dark:text-dark-text">
+        <span className="font-semibold text-light-text dark:text-dark-text">{senderName}</span>
         <span className="text-muted-subtle dark:text-dark-muted">: {preview}</span>
       </span>
       {count > 1 && (
         <span
-          className="shrink-0 rounded-full bg-gray-200/70 px-1.5 py-px text-[11px] font-medium text-gray-600 dark:bg-white/10 dark:text-dark-muted"
+          className="shrink-0 rounded-full bg-light-tertiary/70 px-1.5 py-px text-[11px] font-medium text-light-muted dark:bg-white/10 dark:text-dark-muted"
           aria-hidden="true"
         >
           {count}

@@ -94,7 +94,7 @@ export function ContactShareDialog({ chatId, onClose }: { chatId: string; onClos
       onClick={onClose}
     >
       <div
-        className="flex max-h-[70vh] w-[420px] max-w-[90vw] flex-col rounded-xl bg-white p-4 shadow-xl dark:bg-dark-secondary"
+        className="flex max-h-[70vh] w-[420px] max-w-[90vw] flex-col rounded-xl bg-light-bg p-4 shadow-xl dark:bg-dark-secondary"
         onClick={e => e.stopPropagation()}
       >
         <h2 className="mb-3 text-lg font-medium text-light-text dark:text-dark-text">
@@ -103,13 +103,13 @@ export function ContactShareDialog({ chatId, onClose }: { chatId: string; onClos
 
         <input
           autoFocus
-          className={`w-full rounded-lg border border-gray-300 dark:border-white/10 bg-transparent px-3 py-2 text-sm text-light-text dark:text-dark-text placeholder-gray-500 ${FOCUS_RING}`}
+          className={`w-full rounded-lg border border-light-border dark:border-white/10 bg-transparent px-3 py-2 text-sm text-light-text dark:text-dark-text placeholder:text-light-muted dark:placeholder:text-dark-muted ${FOCUS_RING}`}
           placeholder="Search contacts"
           value={search}
           onChange={e => setSearch(e.target.value)}
         />
 
-        {error && <div className="mt-2 text-xs text-red-500">{error}</div>}
+        {error && <div className="mt-2 text-xs text-danger-ink">{error}</div>}
 
         <div className="mt-3 flex-1 overflow-y-auto">
           {loading ? (
@@ -117,7 +117,7 @@ export function ContactShareDialog({ chatId, onClose }: { chatId: string; onClos
               <div className="h-6 w-6 animate-spin rounded-full border-2 border-green border-t-transparent" />
             </div>
           ) : contacts.length === 0 ? (
-            <div className="py-6 text-center text-sm text-gray-500 dark:text-dark-muted">
+            <div className="py-6 text-center text-sm text-light-muted dark:text-dark-muted">
               No contacts found
             </div>
           ) : (
@@ -126,13 +126,13 @@ export function ContactShareDialog({ chatId, onClose }: { chatId: string; onClos
                 key={c.jid}
                 onClick={() => share(c)}
                 disabled={!!sendingJid}
-                className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-gray-100 disabled:opacity-50 dark:hover:bg-white/5 ${FOCUS_RING}`}
+                className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-light-secondary disabled:opacity-50 dark:hover:bg-white/5 ${FOCUS_RING}`}
               >
                 <div className="flex-1 min-w-0">
                   <div className="truncate text-sm text-light-text dark:text-dark-text">
                     {c.full_name || c.push_name || c.phno}
                   </div>
-                  <div className="truncate text-xs text-gray-500 dark:text-dark-muted">
+                  <div className="truncate text-xs text-light-muted dark:text-dark-muted">
                     {c.phno}
                   </div>
                 </div>

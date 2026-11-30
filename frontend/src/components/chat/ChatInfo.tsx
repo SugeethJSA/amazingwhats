@@ -97,11 +97,11 @@ function SettingsSwitch({
       disabled={disabled}
       onClick={onChange}
       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green ${
-        checked ? "bg-green" : "bg-gray-300 dark:bg-gray-600"
+        checked ? "bg-green" : "bg-light-tertiary dark:bg-dark-tertiary"
       }`}
     >
       <span
-        className={`pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+        className={`pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-light-bg shadow transition-transform ${
           checked ? "translate-x-5" : ""
         }`}
       />
@@ -114,7 +114,7 @@ function UnsupportedHint({ children }: { children: ReactNode }) {
   return (
     <p
       role="note"
-      className="px-4 pb-3 -mt-1 text-xs leading-relaxed text-gray-600 dark:text-dark-muted"
+      className="px-4 pb-3 -mt-1 text-xs leading-relaxed text-light-muted dark:text-dark-muted"
     >
       {children}
     </p>
@@ -931,19 +931,19 @@ export function ChatInfo({
       <div
         role="complementary"
         aria-label={chatType === "group" ? "Group info" : "Contact info"}
-        className="fixed inset-y-0 right-0 z-40 flex h-full w-full max-w-[400px] flex-col overflow-hidden border-l border-gray-200 bg-white shadow-xl dark:border-white/5 dark:bg-dark-secondary lg:static lg:z-auto lg:w-[400px] lg:max-w-none lg:shadow-none"
+        className="fixed inset-y-0 right-0 z-40 flex h-full w-full max-w-[400px] flex-col overflow-hidden border-l border-light-border bg-light-bg shadow-xl dark:border-white/5 dark:bg-dark-secondary lg:static lg:z-auto lg:w-[400px] lg:max-w-none lg:shadow-none"
       >
         {/* Header — Escape is handled by the parent ChatDetail, which closes
             this panel through onClose; keep the close control reachable. */}
         <div className="flex items-center gap-3 p-4 bg-light-secondary dark:bg-dark-secondary">
           <button
             onClick={onClose}
-            className="p-2 rounded-full transition-colors hover:bg-gray-200 dark:hover:bg-dark-tertiary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
+            className="p-2 rounded-full transition-colors hover:bg-light-tertiary dark:hover:bg-dark-tertiary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
             aria-label="Close"
           >
             <GoBackIcon />
           </button>
-          <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">
+          <h2 className="text-lg font-semibold text-light-text dark:text-dark-text">
             {chatType === "group" ? "Group info" : "Contact info"}
           </h2>
         </div>
@@ -962,7 +962,7 @@ export function ChatInfo({
                   className={
                     announcement
                       ? "relative w-36 h-36 mb-4 group"
-                      : "relative w-36 h-36 rounded-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center text-white font-bold text-4xl mb-4 group"
+                      : "relative w-36 h-36 rounded-full bg-light-tertiary dark:bg-dark-tertiary flex items-center justify-center text-white font-bold text-4xl mb-4 group"
                   }
                 >
                   {/* Real photo → a real button into the shared lightbox.
@@ -1063,7 +1063,7 @@ export function ChatInfo({
                   )}
                 </div>
                 {!hasHeaderPhoto && (
-                  <p role="note" className="mt-2 text-xs text-gray-600 dark:text-dark-muted">
+                  <p role="note" className="mt-2 text-xs text-light-muted dark:text-dark-muted">
                     No photo set
                   </p>
                 )}
@@ -1073,7 +1073,7 @@ export function ChatInfo({
                   <div className="w-full flex flex-col gap-2">
                     <input
                       autoFocus
-                      className="w-full rounded-lg border border-gray-300 dark:border-white/10 bg-transparent px-3 py-2 text-sm text-center text-light-text dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-green"
+                      className="w-full rounded-lg border border-light-border dark:border-white/10 bg-transparent px-3 py-2 text-sm text-center text-light-text dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-green"
                       value={subjectDraft}
                       onChange={e => setSubjectDraft(e.target.value)}
                       onKeyDown={e => {
@@ -1086,7 +1086,7 @@ export function ChatInfo({
                       <button
                         type="button"
                         onClick={() => setSubjectEdit(false)}
-                        className="rounded-md px-3 py-1 text-sm text-light-muted dark:text-dark-muted hover:bg-gray-100 dark:hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                        className="rounded-md px-3 py-1 text-sm text-light-muted dark:text-dark-muted hover:bg-light-secondary dark:hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                       >
                         Cancel
                       </button>
@@ -1111,13 +1111,13 @@ export function ChatInfo({
                     aria-label={chatType === "group" ? "Edit group subject" : undefined}
                     className="group/subject max-w-full flex items-center gap-2 rounded-md px-2 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green disabled:cursor-default"
                   >
-                    <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100 truncate">
+                    <h3 className="text-xl font-semibold text-light-text dark:text-dark-text truncate">
                       {chatType === "group"
                         ? groupInfo?.group_name || chatName
                         : contactInfo?.full_name || "~ " + contactInfo?.push_name || chatName}
                     </h3>
                     {chatType === "group" && isAdmin && (
-                      <span className="text-gray-500 dark:text-dark-muted opacity-60 group-hover/subject:opacity-100">
+                      <span className="text-light-muted dark:text-dark-muted opacity-60 group-hover/subject:opacity-100">
                         <EditIcon />
                       </span>
                     )}
@@ -1125,10 +1125,10 @@ export function ChatInfo({
                 )}
 
                 {chatType === "contact" && contactInfo && (
-                  <p className="text-sm text-gray-600 dark:text-dark-muted">{contactInfo.phno}</p>
+                  <p className="text-sm text-light-muted dark:text-dark-muted">{contactInfo.phno}</p>
                 )}
                 {chatType === "group" && groupInfo && (
-                  <p className="text-sm text-gray-600 dark:text-dark-muted">
+                  <p className="text-sm text-light-muted dark:text-dark-muted">
                     Group · {groupInfo.participant_count} members
                   </p>
                 )}
@@ -1141,7 +1141,7 @@ export function ChatInfo({
                       onClick={handleShare}
                       disabled={inviteBusy}
                       aria-label="Share group invite link"
-                      className="flex flex-col items-center gap-1 rounded-lg px-4 py-2 text-sm text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                      className="flex flex-col items-center gap-1 rounded-lg px-4 py-2 text-sm text-light-text dark:text-dark-text hover:bg-light-secondary dark:hover:bg-white/5 transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                     >
                       <svg
                         viewBox="0 0 24 24"
@@ -1158,7 +1158,7 @@ export function ChatInfo({
                       type="button"
                       onClick={handleSearch}
                       aria-label="Search messages"
-                      className="flex flex-col items-center gap-1 rounded-lg px-4 py-2 text-sm text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                      className="flex flex-col items-center gap-1 rounded-lg px-4 py-2 text-sm text-light-text dark:text-dark-text hover:bg-light-secondary dark:hover:bg-white/5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                     >
                       <SearchIcon />
                       Search
@@ -1168,7 +1168,7 @@ export function ChatInfo({
                 {(shareStatus || searchNote) && (
                   <p
                     role="status"
-                    className="mt-2 text-center text-xs text-gray-600 dark:text-dark-muted"
+                    className="mt-2 text-center text-xs text-light-muted dark:text-dark-muted"
                   >
                     {shareStatus || searchNote}
                   </p>
@@ -1177,12 +1177,12 @@ export function ChatInfo({
 
               {/* Community row — a single button covers the entire row. */}
               {chatType === "group" && parentJid && (
-                <div className="mx-3 border-b border-gray-200 dark:border-dark-tertiary">
+                <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                   <button
                     type="button"
                     onClick={handleOpenCommunity}
                     aria-label={`Open community ${communityName}`}
-                    className="w-full p-4 flex items-center gap-3 text-left hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                    className="w-full p-4 flex items-center gap-3 text-left hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                   >
                     <div
                       className="w-10 h-10 rounded-[10px] shrink-0 overflow-hidden flex items-center justify-center"
@@ -1195,16 +1195,16 @@ export function ChatInfo({
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+                      <p className="text-sm font-medium text-light-text dark:text-dark-text truncate">
                         {communityName}
                       </p>
-                      <p className="text-sm text-gray-600 dark:text-dark-muted truncate">
+                      <p className="text-sm text-light-muted dark:text-dark-muted truncate">
                         {communityGroupCount !== null
                           ? `${communityGroupCount} group${communityGroupCount === 1 ? "" : "s"}`
                           : "Community"}
                       </p>
                     </div>
-                    <span className="shrink-0 text-gray-500 dark:text-dark-muted">
+                    <span className="shrink-0 text-light-muted dark:text-dark-muted">
                       <ChevronRightGlyph />
                     </span>
                   </button>
@@ -1213,10 +1213,10 @@ export function ChatInfo({
 
               {/* Group description */}
               {chatType === "group" && groupInfo && (
-                <div className="mx-3 border-b border-gray-200 dark:border-dark-tertiary">
+                <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                   <div className="p-4">
                     <div className="flex items-center justify-between mb-1">
-                      <p className="text-sm text-gray-600 dark:text-dark-muted">Description</p>
+                      <p className="text-sm text-light-muted dark:text-dark-muted">Description</p>
                       {isAdmin && !topicEdit && (
                         <button
                           type="button"
@@ -1225,7 +1225,7 @@ export function ChatInfo({
                             setTopicEdit(true)
                           }}
                           aria-label="Edit group description"
-                          className="rounded px-2 py-1 text-xs text-blue-600 dark:text-green hover:bg-gray-100 dark:hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                          className="rounded px-2 py-1 text-xs text-link-ink dark:text-green hover:bg-light-secondary dark:hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                         >
                           Edit
                         </button>
@@ -1235,7 +1235,7 @@ export function ChatInfo({
                       <div className="flex flex-col gap-2">
                         <textarea
                           autoFocus
-                          className="w-full rounded-lg border border-gray-300 dark:border-dark-border bg-transparent px-3 py-2 text-sm text-light-text dark:text-dark-text resize-none focus:outline-none focus:ring-2 focus:ring-green"
+                          className="w-full rounded-lg border border-light-border dark:border-dark-border bg-transparent px-3 py-2 text-sm text-light-text dark:text-dark-text resize-none focus:outline-none focus:ring-2 focus:ring-green"
                           rows={3}
                           value={topicDraft}
                           onChange={e => setTopicDraft(e.target.value)}
@@ -1246,7 +1246,7 @@ export function ChatInfo({
                           <button
                             type="button"
                             onClick={() => setTopicEdit(false)}
-                            className="rounded-md px-3 py-1 text-sm text-light-muted dark:text-dark-muted hover:bg-gray-100 dark:hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                            className="rounded-md px-3 py-1 text-sm text-light-muted dark:text-dark-muted hover:bg-light-secondary dark:hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                           >
                             Cancel
                           </button>
@@ -1261,7 +1261,7 @@ export function ChatInfo({
                         </div>
                       </div>
                     ) : (
-                      <p className="text-gray-900 dark:text-dark-text text-md break-words whitespace-pre-wrap">
+                      <p className="text-light-text dark:text-dark-text text-md break-words whitespace-pre-wrap">
                         {groupInfo.group_topic || "No group description."}
                       </p>
                     )}
@@ -1271,10 +1271,10 @@ export function ChatInfo({
 
               {/* About Section for Contacts */}
               {chatType === "contact" && contactInfo && (
-                <div className="mx-3 border-b border-gray-200 dark:border-dark-tertiary">
+                <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                   <div className="p-4">
-                    <p className="text-sm text-gray-600 dark:text-dark-muted mb-1">About</p>
-                    <p className="text-gray-900 dark:text-gray-100">
+                    <p className="text-sm text-light-muted dark:text-dark-muted mb-1">About</p>
+                    <p className="text-light-text dark:text-dark-text">
                       {(contactInfo as { status?: string }).status || "No about info"}
                     </p>
                   </div>
@@ -1283,21 +1283,21 @@ export function ChatInfo({
 
               {/* User Info from server */}
               {chatType === "contact" && contactInfo && (
-                <div className="mx-3 border-b border-gray-200 dark:border-dark-tertiary">
+                <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                   <div className="p-4 flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-gray-600 dark:text-dark-muted mb-1">Info</p>
+                      <p className="text-sm text-light-muted dark:text-dark-muted mb-1">Info</p>
                       {userInfo ? (
-                        <p className="text-gray-900 dark:text-gray-100 text-sm">
+                        <p className="text-light-text dark:text-dark-text text-sm">
                           {userInfo.status ? `"${userInfo.status}"` : "No status"}
                           {userInfo.devices?.length
                             ? ` · ${userInfo.devices.length} device${userInfo.devices.length !== 1 ? "s" : ""}`
                             : ""}
                         </p>
                       ) : userInfoBusy ? (
-                        <p className="text-sm text-gray-600">Loading…</p>
+                        <p className="text-sm text-light-muted dark:text-dark-muted">Loading…</p>
                       ) : (
-                        <p className="text-sm text-gray-600">Unknown</p>
+                        <p className="text-sm text-light-muted dark:text-dark-muted">Unknown</p>
                       )}
                     </div>
                     <button
@@ -1324,7 +1324,7 @@ export function ChatInfo({
                         }
                       }}
                       disabled={userInfoBusy}
-                      className="rounded-lg border border-gray-300 dark:border-dark-border px-3 py-1 text-xs hover:bg-gray-100 dark:hover:bg-dark-tertiary disabled:opacity-50 text-gray-600 dark:text-dark-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                      className="rounded-lg border border-light-border dark:border-dark-border px-3 py-1 text-xs hover:bg-light-secondary dark:hover:bg-dark-tertiary disabled:opacity-50 text-light-muted dark:text-dark-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                     >
                       {userInfoBusy ? "Fetching…" : "Fetch"}
                     </button>
@@ -1334,10 +1334,10 @@ export function ChatInfo({
 
               {/* Phone Number for Contacts */}
               {chatType === "contact" && contactInfo && (
-                <div className="mx-3 border-b border-gray-200 dark:border-dark-tertiary">
+                <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                   <div className="p-4">
-                    <p className="text-sm text-gray-600 dark:text-dark-muted mb-1">Phone</p>
-                    <p className="text-gray-900 dark:text-gray-100">{contactInfo.phno}</p>
+                    <p className="text-sm text-light-muted dark:text-dark-muted mb-1">Phone</p>
+                    <p className="text-light-text dark:text-dark-text">{contactInfo.phno}</p>
                     <button
                       onClick={async () => {
                         const phone = (contactInfo.phno || "").trim()
@@ -1361,7 +1361,7 @@ export function ChatInfo({
                         }
                       }}
                       disabled={checkBusy}
-                      className="mt-2 rounded-lg border border-gray-300 dark:border-dark-border px-3 py-1 text-xs hover:bg-gray-100 dark:hover:bg-dark-tertiary disabled:opacity-50 text-gray-600 dark:text-dark-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                      className="mt-2 rounded-lg border border-light-border dark:border-dark-border px-3 py-1 text-xs hover:bg-light-secondary dark:hover:bg-dark-tertiary disabled:opacity-50 text-light-muted dark:text-dark-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                     >
                       {checkBusy
                         ? "Checking…"
@@ -1468,11 +1468,11 @@ export function ChatInfo({
                   }
 
                   return (
-                    <div className="mx-3 border-b border-gray-200 dark:border-dark-tertiary">
+                    <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                       <div className="p-4">
-                        <p className="text-sm text-gray-600 dark:text-dark-muted mb-2">Business</p>
+                        <p className="text-sm text-light-muted dark:text-dark-muted mb-2">Business</p>
                         {description && (
-                          <p className="text-sm text-gray-900 dark:text-gray-100 mb-1 break-words">
+                          <p className="text-sm text-light-text dark:text-dark-text mb-1 break-words">
                             {description}
                           </p>
                         )}
@@ -1484,7 +1484,7 @@ export function ChatInfo({
                                 href={url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="block break-all text-sm text-blue-500 hover:underline"
+                                className="block break-all text-sm text-link-ink hover:underline"
                               >
                                 {url}
                               </a>
@@ -1492,31 +1492,31 @@ export function ChatInfo({
                           </div>
                         )}
                         {email && (
-                          <p className="text-sm text-gray-600 dark:text-dark-muted mb-1">
-                            <a href={`mailto:${email}`} className="text-blue-500 hover:underline">
+                          <p className="text-sm text-light-muted dark:text-dark-muted mb-1">
+                            <a href={`mailto:${email}`} className="text-link-ink hover:underline">
                               {email}
                             </a>
                           </p>
                         )}
                         {categories.length > 0 && (
-                          <p className="text-sm text-gray-600 dark:text-dark-muted mb-1">
+                          <p className="text-sm text-light-muted dark:text-dark-muted mb-1">
                             {categories.join(", ")}
                           </p>
                         )}
                         {address && (
-                          <p className="text-sm text-gray-600 dark:text-dark-muted break-words">
+                          <p className="text-sm text-light-muted dark:text-dark-muted break-words">
                             {address}
                           </p>
                         )}
                         {(hourLines.length > 0 || timezone) && (
                           <div className="mt-2">
-                            <p className="text-sm text-gray-600 dark:text-dark-muted mb-1">Hours</p>
+                            <p className="text-sm text-light-muted dark:text-dark-muted mb-1">Hours</p>
                             {hourLines.length > 0 && (
                               <ul className="space-y-0.5">
                                 {hourLines.map((line, i) => (
                                   <li
                                     key={`${line}-${i}`}
-                                    className="text-sm text-gray-900 dark:text-gray-100"
+                                    className="text-sm text-light-text dark:text-dark-text"
                                   >
                                     {line}
                                   </li>
@@ -1524,7 +1524,7 @@ export function ChatInfo({
                               </ul>
                             )}
                             {timezone && (
-                              <p className="mt-1 text-xs text-gray-500 dark:text-dark-muted">
+                              <p className="mt-1 text-xs text-light-muted dark:text-dark-muted">
                                 Timezone: {timezone}
                               </p>
                             )}
@@ -1537,9 +1537,9 @@ export function ChatInfo({
 
               {/* Participants — admin tag, self marker, search, add and view all */}
               {chatType === "group" && groupInfo && (
-                <div className="mx-3 border-b border-gray-200 dark:border-dark-tertiary">
+                <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                   <div className="p-4 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 text-gray-900 dark:text-gray-100 font-medium">
+                    <div className="flex items-center gap-3 text-light-text dark:text-dark-text font-medium">
                       <PeopleGlyph />
                       <span>Participants ({groupInfo.participant_count})</span>
                     </div>
@@ -1547,7 +1547,7 @@ export function ChatInfo({
 
                   {/* Add member (admin only, real AddGroupParticipants flow) */}
                   {isAdmin && (
-                    <div className="border-t border-gray-200 dark:border-dark-tertiary">
+                    <div className="border-t border-light-border dark:border-dark-tertiary">
                       <button
                         onClick={async () => {
                           setShowAddParticipant(!showAddParticipant)
@@ -1561,18 +1561,18 @@ export function ChatInfo({
                           }
                         }}
                         aria-label="Add member"
-                        className="w-full p-4 flex items-center gap-3 hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                        className="w-full p-4 flex items-center gap-3 hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                       >
-                        <span className="text-blue-600 dark:text-green">
+                        <span className="text-link-ink dark:text-green">
                           <AddMemberGlyph />
                         </span>
-                        <span className="text-blue-600 dark:text-green">Add member</span>
+                        <span className="text-link-ink dark:text-green">Add member</span>
                       </button>
                       {showAddParticipant && (
                         <div className="mx-4 mb-3">
                           <input
                             autoFocus
-                            className="w-full rounded-lg border border-gray-300 dark:border-dark-border bg-transparent px-3 py-2 text-sm placeholder:text-gray-600 dark:placeholder:text-dark-subtle text-light-text dark:text-dark-text mb-2 focus:outline-none focus:ring-2 focus:ring-green"
+                            className="w-full rounded-lg border border-light-border dark:border-dark-border bg-transparent px-3 py-2 text-sm placeholder:text-light-muted dark:placeholder:text-dark-subtle text-light-text dark:text-dark-text mb-2 focus:outline-none focus:ring-2 focus:ring-green"
                             value={addSearch}
                             onChange={e => {
                               const q = e.target.value
@@ -1596,9 +1596,9 @@ export function ChatInfo({
                             placeholder="Search contacts..."
                             aria-label="Search contacts to add"
                           />
-                          <div className="max-h-40 overflow-y-auto rounded-lg border border-gray-200 dark:border-dark-border">
+                          <div className="max-h-40 overflow-y-auto rounded-lg border border-light-border dark:border-dark-border">
                             {addResults.length === 0 && (
-                              <p className="p-3 text-sm text-gray-600 dark:text-dark-muted">
+                              <p className="p-3 text-sm text-light-muted dark:text-dark-muted">
                                 No contacts to add
                               </p>
                             )}
@@ -1620,7 +1620,7 @@ export function ChatInfo({
                                   }
                                 }}
                                 disabled={addBusy}
-                                className="w-full px-3 py-2 text-left text-sm text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-dark-tertiary disabled:opacity-50 border-b border-gray-100 dark:border-dark-tertiary last:border-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                                className="w-full px-3 py-2 text-left text-sm text-light-text dark:text-dark-text hover:bg-light-secondary dark:hover:bg-dark-tertiary disabled:opacity-50 border-b border-light-border dark:border-dark-tertiary last:border-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                               >
                                 {c.full_name || c.push_name || c.phno || c.jid}
                               </button>
@@ -1639,7 +1639,7 @@ export function ChatInfo({
                       onChange={e => setMemberSearch(e.target.value)}
                       placeholder="Search members"
                       aria-label="Search members"
-                      className="w-full rounded-lg border border-gray-300 dark:border-dark-border bg-transparent px-3 py-2 text-sm placeholder:text-gray-600 dark:placeholder:text-dark-subtle text-light-text dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-green"
+                      className="w-full rounded-lg border border-light-border dark:border-dark-border bg-transparent px-3 py-2 text-sm placeholder:text-light-muted dark:placeholder:text-dark-subtle text-light-text dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-green"
                     />
                   </div>
 
@@ -1672,13 +1672,13 @@ export function ChatInfo({
                       return (
                         <div
                           key={participant.contact.jid}
-                          className="flex items-center gap-3 p-3 rounded-xl m-2 hover:bg-gray-100 dark:hover:bg-dark-tertiary"
+                          className="flex items-center gap-3 p-3 rounded-xl m-2 hover:bg-light-secondary dark:hover:bg-dark-tertiary"
                         >
                           <button
                             type="button"
                             onClick={event => openActions(event.currentTarget)}
                             aria-label={`Contact actions for ${participantName}`}
-                            className="w-10 h-10 shrink-0 rounded-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center text-white font-bold overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                            className="w-10 h-10 shrink-0 rounded-full bg-light-tertiary dark:bg-dark-tertiary flex items-center justify-center text-white font-bold overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                           >
                             {participant.contact.avatar_url ? (
                               <img
@@ -1696,22 +1696,22 @@ export function ChatInfo({
                               type="button"
                               onClick={event => openActions(event.currentTarget)}
                               aria-label={`Contact actions for ${participantName}`}
-                              className="max-w-full truncate text-left text-gray-900 dark:text-gray-100 font-medium hover:underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                              className="max-w-full truncate text-left text-light-text dark:text-dark-text font-medium hover:underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                             >
                               {participantName}
                             </button>
-                            <p className="text-sm text-gray-600 dark:text-dark-muted">
+                            <p className="text-sm text-light-muted dark:text-dark-muted">
                               {participant.contact.phno}
                             </p>
                           </div>
 
                           {participant.is_admin && (
-                            <span className="text-xs px-3 py-1 rounded-full bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-tint shrink-0">
+                            <span className="text-xs px-3 py-1 rounded-full bg-green-muted text-green-ink dark:bg-green-900/30 dark:text-green-tint shrink-0">
                               Admin
                             </span>
                           )}
                           {isMe && (
-                            <span className="text-xs px-2 py-1 rounded-full bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-dark-muted shrink-0">
+                            <span className="text-xs px-2 py-1 rounded-full bg-light-secondary text-light-muted dark:bg-white/10 dark:text-dark-muted shrink-0">
                               You
                             </span>
                           )}
@@ -1751,7 +1751,7 @@ export function ChatInfo({
                                       }
                                     }}
                                     disabled={participantBusy === actionJid}
-                                    className="text-xs px-2 py-1 rounded bg-blue-100 text-blue-700 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-400 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                                    className="text-xs px-2 py-1 rounded bg-blue-100 text-link-ink hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-400 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                                   >
                                     Promote
                                   </button>
@@ -1774,7 +1774,7 @@ export function ChatInfo({
                                       }
                                     }}
                                     disabled={participantBusy === actionJid}
-                                    className="text-xs px-2 py-1 rounded bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                                    className="text-xs px-2 py-1 rounded bg-danger-tint text-danger-ink hover:bg-danger/20 dark:bg-red-900/30 dark:text-red-400 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                                   >
                                     Remove
                                   </button>
@@ -1790,7 +1790,7 @@ export function ChatInfo({
                       <button
                         onClick={() => setShowAllParticipants(true)}
                         aria-label={`View all members, ${groupInfo.participant_count - MAX_VISIBLE} more`}
-                        className="w-full p-3 flex items-center gap-3 text-sm font-medium text-blue-600 dark:text-green hover:bg-gray-100 dark:hover:bg-dark-tertiary focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                        className="w-full p-3 flex items-center gap-3 text-sm font-medium text-link-ink dark:text-green hover:bg-light-secondary dark:hover:bg-dark-tertiary focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                       >
                         <PeopleGlyph />
                         <span>
@@ -1799,7 +1799,7 @@ export function ChatInfo({
                       </button>
                     )}
                     {memberTerm && filteredParticipants.length === 0 && (
-                      <p className="p-4 text-sm text-gray-600 dark:text-dark-muted">
+                      <p className="p-4 text-sm text-light-muted dark:text-dark-muted">
                         No members match “{memberSearch.trim()}”.
                       </p>
                     )}
@@ -1809,9 +1809,9 @@ export function ChatInfo({
 
               {/* Member updates — no dedicated history binding; honest note */}
               {chatType === "group" && (
-                <div className="mx-3 border-b border-gray-200 dark:border-dark-tertiary">
+                <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                   <div className="p-4 pb-1">
-                    <p className="text-sm text-gray-600 dark:text-dark-muted">Member updates</p>
+                    <p className="text-sm text-light-muted dark:text-dark-muted">Member updates</p>
                   </div>
                   <UnsupportedHint>
                     A separate member-update feed isn't available in this build. Admins can review
@@ -1822,11 +1822,11 @@ export function ChatInfo({
 
               {/* Newsletter Info */}
               {chatId.endsWith("@newsletter") && newsletterInfo && (
-                <div className="mx-3 border-b border-gray-200 dark:border-dark-tertiary">
+                <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                   <div className="p-4 space-y-3">
-                    <p className="text-sm text-gray-600 dark:text-dark-muted mb-1">Channel Info</p>
+                    <p className="text-sm text-light-muted dark:text-dark-muted mb-1">Channel Info</p>
                     {newsletterInfo.description && (
-                      <p className="text-gray-900 dark:text-gray-100 text-sm">
+                      <p className="text-light-text dark:text-dark-text text-sm">
                         {newsletterInfo.description}
                       </p>
                     )}
@@ -1839,7 +1839,7 @@ export function ChatInfo({
                           console.error("Failed to toggle newsletter mute:", e)
                         }
                       }}
-                      className="text-sm text-blue-600 dark:text-green hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                      className="text-sm text-link-ink dark:text-green hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                     >
                       {newsletterMuted ? "Unmute notifications" : "Mute notifications"}
                     </button>
@@ -1848,22 +1848,22 @@ export function ChatInfo({
               )}
 
               {/* Media, links, and docs — opens the combined hub */}
-              <div className="mx-3 border-b border-gray-200 dark:border-dark-tertiary">
+              <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                 <button
                   type="button"
                   onClick={useMediaHubStore.getState().openHub}
-                  className="w-full p-4 flex items-center gap-3 text-left hover:bg-gray-100 dark:hover:bg-white/5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                  className="w-full p-4 flex items-center gap-3 text-left hover:bg-light-secondary dark:hover:bg-white/5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                   aria-label="Open media, links and docs"
                 >
                   <Mediaicon />
-                  <span className="text-gray-900 dark:text-gray-100">Media, links and docs</span>
+                  <span className="text-light-text dark:text-dark-text">Media, links and docs</span>
                 </button>
               </div>
 
               {/* Starred messages — no group-scoped starred view is wired here */}
-              <div className="mx-3 border-b border-gray-200 dark:border-dark-tertiary">
+              <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                 <div className="p-4 pb-1">
-                  <p className="text-sm text-gray-600 dark:text-dark-muted">Starred messages</p>
+                  <p className="text-sm text-light-muted dark:text-dark-muted">Starred messages</p>
                 </div>
                 <UnsupportedHint>
                   The starred-messages view isn't available in this group drawer yet.
@@ -1871,16 +1871,16 @@ export function ChatInfo({
               </div>
 
               {/* Mute notifications / notification settings */}
-              <div className="mx-3 border-b border-gray-200 dark:border-dark-tertiary">
+              <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                 <button
                   onClick={handleToggleMute}
                   disabled={muteBusy}
                   aria-label="Notification settings — mute this chat"
-                  className="w-full p-4 flex items-center rounded-xl m-2 justify-between hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                  className="w-full p-4 flex items-center rounded-xl m-2 justify-between hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                 >
                   <div className="flex items-center gap-3">
                     <MuteIcon />
-                    <span className="text-gray-900 dark:text-gray-100">Notifications</span>
+                    <span className="text-light-text dark:text-dark-text">Notifications</span>
                   </div>
                   <div onClick={e => e.stopPropagation()}>
                     <ToggleButton isEnabled={muted} onToggle={handleToggleMute} />
@@ -1899,26 +1899,26 @@ export function ChatInfo({
                       onClick={() => setShowDisappearPicker(!showDisappearPicker)}
                       aria-label="Disappearing messages"
                       aria-expanded={showDisappearPicker}
-                      className="w-full p-4 flex items-center rounded-xl m-2 justify-between hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                      className="w-full p-4 flex items-center rounded-xl m-2 justify-between hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                     >
                       <div className="flex items-center gap-3">
                         <DisappearingMessagesIcon />
                         <div className="flex-1 text-left">
-                          <p className="text-gray-900 dark:text-gray-100">Disappearing messages</p>
-                          <p className="text-sm text-gray-600 dark:text-dark-muted">
+                          <p className="text-light-text dark:text-dark-text">Disappearing messages</p>
+                          <p className="text-sm text-light-muted dark:text-dark-muted">
                             {DISAPPEAR_LABEL[disappearTimer] || "Off"}
                           </p>
                         </div>
                       </div>
                     </button>
                     {showDisappearPicker && (
-                      <div className="mx-4 mb-2 flex flex-col gap-1 rounded-lg border border-gray-200 dark:border-dark-border bg-white p-2 shadow-lg dark:border-white/10 dark:bg-dark-secondary">
+                      <div className="mx-4 mb-2 flex flex-col gap-1 rounded-lg border border-light-border dark:border-dark-border bg-light-bg p-2 shadow-lg dark:bg-dark-secondary">
                         {DISAPPEAR_OPTIONS.map(opt => (
                           <button
                             key={opt.value}
                             onClick={() => handleDisappearChange(opt.value)}
                             disabled={actionBusy}
-                            className={`w-full rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-gray-100 dark:hover:bg-white/5 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green ${
+                            className={`w-full rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-light-secondary dark:hover:bg-white/5 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green ${
                               disappearTimer === opt.value
                                 ? "font-medium text-green"
                                 : "text-light-text dark:text-dark-text"
@@ -1935,10 +1935,10 @@ export function ChatInfo({
 
               {/* Real group permission settings — visible read-only to members */}
               {chatType === "group" && (
-                <div className="mx-3 border-b border-gray-200 dark:border-dark-tertiary">
+                <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                   {/* Group announce toggle */}
-                  <div className="flex items-center justify-between px-4 py-3 hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors">
-                    <span className="text-sm text-gray-900 dark:text-gray-100">Send Messages</span>
+                  <div className="flex items-center justify-between px-4 py-3 hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors">
+                    <span className="text-sm text-light-text dark:text-dark-text">Send Messages</span>
                     <SettingsSwitch
                       checked={groupAnnounce}
                       disabled={!isAdmin}
@@ -1955,15 +1955,15 @@ export function ChatInfo({
                       }}
                     />
                   </div>
-                  <p className="px-4 pb-3 -mt-2 text-xs text-gray-600 dark:text-dark-muted">
+                  <p className="px-4 pb-3 -mt-2 text-xs text-light-muted dark:text-dark-muted">
                     {groupAnnounce
                       ? "Only admins can send messages"
                       : "All participants can send messages"}
                   </p>
 
                   {/* Group locked toggle */}
-                  <div className="flex items-center justify-between px-4 py-3 hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors">
-                    <span className="text-sm text-gray-900 dark:text-gray-100">Lock Group</span>
+                  <div className="flex items-center justify-between px-4 py-3 hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors">
+                    <span className="text-sm text-light-text dark:text-dark-text">Lock Group</span>
                     <SettingsSwitch
                       checked={groupLocked}
                       disabled={!isAdmin}
@@ -1980,7 +1980,7 @@ export function ChatInfo({
                       }}
                     />
                   </div>
-                  <p className="px-4 pb-3 -mt-2 text-xs text-gray-600 dark:text-dark-muted">
+                  <p className="px-4 pb-3 -mt-2 text-xs text-light-muted dark:text-dark-muted">
                     {groupLocked ? "Group info locked by admins" : "Anyone can edit group info"}
                   </p>
                 </div>
@@ -1988,10 +1988,10 @@ export function ChatInfo({
 
               {/* Admin-only group settings */}
               {chatType === "group" && isAdmin && (
-                <div className="mx-3 border-b border-gray-200 dark:border-dark-tertiary">
+                <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                   {/* Member add mode */}
-                  <div className="flex items-center justify-between px-4 py-3 hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors">
-                    <span className="text-sm text-gray-900 dark:text-gray-100">
+                  <div className="flex items-center justify-between px-4 py-3 hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors">
+                    <span className="text-sm text-light-text dark:text-dark-text">
                       Member Add Mode
                     </span>
                     <SettingsSwitch
@@ -2000,60 +2000,60 @@ export function ChatInfo({
                       onChange={handleToggleMemberAddMode}
                     />
                   </div>
-                  <p className="px-4 pb-3 -mt-2 text-xs text-gray-600 dark:text-dark-muted">
+                  <p className="px-4 pb-3 -mt-2 text-xs text-light-muted dark:text-dark-muted">
                     {memberAddMode === "admin_add"
                       ? "Only admins can add members"
                       : "All participants can add members"}
                   </p>
 
                   {/* Join approval mode */}
-                  <div className="flex items-center justify-between px-4 py-3 hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors">
-                    <span className="text-sm text-gray-900 dark:text-gray-100">Join Approval</span>
+                  <div className="flex items-center justify-between px-4 py-3 hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors">
+                    <span className="text-sm text-light-text dark:text-dark-text">Join Approval</span>
                     <SettingsSwitch
                       checked={joinApproval}
                       label="Require admin approval to join"
                       onChange={handleToggleJoinApproval}
                     />
                   </div>
-                  <p className="px-4 pb-3 -mt-2 text-xs text-gray-600 dark:text-dark-muted">
+                  <p className="px-4 pb-3 -mt-2 text-xs text-light-muted dark:text-dark-muted">
                     {joinApproval
                       ? "Join requests require admin approval"
                       : "Anyone can join freely"}
                   </p>
 
                   {/* Join requests */}
-                  <div className="border-t border-gray-200 dark:border-dark-tertiary">
+                  <div className="border-t border-light-border dark:border-dark-tertiary">
                     <button
                       onClick={handleLoadJoinRequests}
                       disabled={joinReqBusy}
                       aria-label={`View join requests, ${joinRequests.length} pending`}
-                      className="w-full p-4 flex items-center gap-3 hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                      className="w-full p-4 flex items-center gap-3 hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                     >
                       <JoinRequestsGlyph />
-                      <span className="text-gray-900 dark:text-gray-100">
+                      <span className="text-light-text dark:text-dark-text">
                         {joinReqBusy ? "Loading…" : `Join Requests (${joinRequests.length})`}
                       </span>
                     </button>
                     {showJoinRequests && joinRequests.length > 0 && (
-                      <div className="mx-4 mb-3 rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-secondary overflow-hidden">
+                      <div className="mx-4 mb-3 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-secondary overflow-hidden">
                         {joinRequests.map(req => (
                           <div
                             key={req.jid}
-                            className="flex items-center justify-between px-3 py-2 border-b border-gray-100 dark:border-dark-tertiary last:border-0"
+                            className="flex items-center justify-between px-3 py-2 border-b border-light-border dark:border-dark-tertiary last:border-0"
                           >
-                            <span className="text-sm text-gray-900 dark:text-gray-100 truncate flex-1">
+                            <span className="text-sm text-light-text dark:text-dark-text truncate flex-1">
                               {req.requester}
                             </span>
                             <div className="flex gap-2 shrink-0">
                               <button
                                 onClick={() => handleApproveJoinRequest(req.jid)}
-                                className="text-xs px-2 py-1 rounded bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                                className="text-xs px-2 py-1 rounded bg-green-muted text-green-ink hover:bg-green/20 dark:bg-green-900/30 dark:text-green-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                               >
                                 Approve
                               </button>
                               <button
                                 onClick={() => handleRejectJoinRequest(req.jid)}
-                                className="text-xs px-2 py-1 rounded bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                                className="text-xs px-2 py-1 rounded bg-danger-tint text-danger-ink hover:bg-danger/20 dark:bg-red-900/30 dark:text-red-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                               >
                                 Reject
                               </button>
@@ -2063,26 +2063,26 @@ export function ChatInfo({
                       </div>
                     )}
                     {showJoinRequests && joinRequests.length === 0 && !joinReqBusy && (
-                      <p className="px-4 pb-3 text-xs text-gray-600 dark:text-dark-muted">
+                      <p className="px-4 pb-3 text-xs text-light-muted dark:text-dark-muted">
                         No pending requests
                       </p>
                     )}
                   </div>
 
                   {/* Link / Unlink community */}
-                  <div className="border-t border-gray-200 dark:border-dark-tertiary">
+                  <div className="border-t border-light-border dark:border-dark-tertiary">
                     {groupInfo?.parent_jid ? (
                       <div>
                         <button
                           onClick={() => handleUnlinkCommunity(groupInfo!.parent_jid!)}
                           disabled={linkBusy}
                           aria-label="Unlink group from community"
-                          className="w-full p-4 flex items-center gap-3 hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors text-orange-600 dark:text-orange-400 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                          className="w-full p-4 flex items-center gap-3 hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors text-orange-600 dark:text-orange-400 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                         >
                           <CommunityGlyph />
                           <span>Unlink from community</span>
                         </button>
-                        {linkError && <p className="px-4 pb-2 text-xs text-red-500">{linkError}</p>}
+                        {linkError && <p className="px-4 pb-2 text-xs text-danger-ink">{linkError}</p>}
                       </div>
                     ) : (
                       <div>
@@ -2096,17 +2096,17 @@ export function ChatInfo({
                             }
                           }}
                           aria-label="Link group to community"
-                          className="w-full p-4 flex items-center gap-3 hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                          className="w-full p-4 flex items-center gap-3 hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                         >
                           <CommunityGlyph />
-                          <span className="text-gray-900 dark:text-gray-100">
+                          <span className="text-light-text dark:text-dark-text">
                             Link to community
                           </span>
                         </button>
                         {showLinkCommunity && (
-                          <div className="mx-4 mb-3 rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-secondary max-h-40 overflow-y-auto">
+                          <div className="mx-4 mb-3 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-secondary max-h-40 overflow-y-auto">
                             {communities.length === 0 && (
-                              <p className="p-3 text-sm text-gray-600 dark:text-dark-muted">
+                              <p className="p-3 text-sm text-light-muted dark:text-dark-muted">
                                 No communities available
                               </p>
                             )}
@@ -2115,14 +2115,14 @@ export function ChatInfo({
                                 key={c.jid}
                                 onClick={() => handleLinkCommunity(c.jid)}
                                 disabled={linkBusy}
-                                className="w-full px-3 py-2 text-left text-sm text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-dark-tertiary disabled:opacity-50 border-b border-gray-100 dark:border-dark-tertiary last:border-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                                className="w-full px-3 py-2 text-left text-sm text-light-text dark:text-dark-text hover:bg-light-secondary dark:hover:bg-dark-tertiary disabled:opacity-50 border-b border-light-border dark:border-dark-tertiary last:border-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                               >
                                 {c.name || "Community"}
                               </button>
                             ))}
                           </div>
                         )}
-                        {linkError && <p className="px-4 pb-2 text-xs text-red-500">{linkError}</p>}
+                        {linkError && <p className="px-4 pb-2 text-xs text-danger-ink">{linkError}</p>}
                       </div>
                     )}
                   </div>
@@ -2131,19 +2131,19 @@ export function ChatInfo({
 
               {/* Related actions */}
               {chatType === "group" && (
-                <div className="mx-3 border-b border-gray-200 dark:border-dark-tertiary">
+                <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                   {/* Add to favourites → real pin toggle (app's honest equivalent) */}
                   <button
                     onClick={handleTogglePin}
                     disabled={pinBusy}
                     aria-label={pinned ? "Unpin group from favourites" : "Add group to favourites"}
-                    className="w-full p-4 flex items-center justify-between hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                    className="w-full p-4 flex items-center justify-between hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                   >
-                    <span className="flex items-center gap-3 text-gray-900 dark:text-gray-100">
+                    <span className="flex items-center gap-3 text-light-text dark:text-dark-text">
                       <PinGlyph />
                       <span>{pinned ? "Remove from favourites" : "Add to favourites"}</span>
                     </span>
-                    <span className="text-xs text-gray-600 dark:text-dark-muted">
+                    <span className="text-xs text-light-muted dark:text-dark-muted">
                       {pinned ? "Pinned" : "Pin to top"}
                     </span>
                   </button>
@@ -2153,13 +2153,13 @@ export function ChatInfo({
                     onClick={() => setShowAddToList(!showAddToList)}
                     aria-expanded={showAddToList}
                     aria-label="Add group to list"
-                    className="w-full p-4 flex items-center gap-3 hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                    className="w-full p-4 flex items-center gap-3 hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                   >
                     <ListGlyph />
-                    <span className="text-gray-900 dark:text-gray-100">Add to list</span>
+                    <span className="text-light-text dark:text-dark-text">Add to list</span>
                   </button>
                   {showAddToList && (
-                    <div className="mx-4 mb-3 rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-secondary">
+                    <div className="mx-4 mb-3 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-secondary">
                       {Object.keys(savedLabels).length === 0 ? (
                         <UnsupportedHint>
                           Name a label from a message first, then add this group to it here.
@@ -2170,13 +2170,13 @@ export function ChatInfo({
                             key={id}
                             onClick={() => handleAddToLabel(id)}
                             disabled={labelBusy}
-                            className="w-full px-3 py-2 text-left text-sm text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-dark-tertiary disabled:opacity-50 border-b border-gray-100 dark:border-dark-tertiary last:border-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                            className="w-full px-3 py-2 text-left text-sm text-light-text dark:text-dark-text hover:bg-light-secondary dark:hover:bg-dark-tertiary disabled:opacity-50 border-b border-light-border dark:border-dark-tertiary last:border-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                           >
                             {name || id}
                           </button>
                         ))
                       )}
-                      {labelError && <p className="px-3 pb-2 text-xs text-red-500">{labelError}</p>}
+                      {labelError && <p className="px-3 pb-2 text-xs text-danger-ink">{labelError}</p>}
                     </div>
                   )}
 
@@ -2188,17 +2188,17 @@ export function ChatInfo({
                         onClick={handleExport}
                         disabled={exportBusy}
                         aria-label="Export chat transcript"
-                        className="w-full p-4 flex items-center gap-3 text-left hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                        className="w-full p-4 flex items-center gap-3 text-left hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                       >
                         <DownloadIcon />
-                        <span className="text-gray-900 dark:text-gray-100">
+                        <span className="text-light-text dark:text-dark-text">
                           {exportBusy ? "Exporting…" : "Export chat"}
                         </span>
                       </button>
                       {exportStatus && (
                         <p
                           role="status"
-                          className="px-4 pb-3 -mt-1 text-xs leading-relaxed text-gray-600 dark:text-dark-muted"
+                          className="px-4 pb-3 -mt-1 text-xs leading-relaxed text-light-muted dark:text-dark-muted"
                         >
                           {exportStatus}
                         </p>
@@ -2206,7 +2206,7 @@ export function ChatInfo({
                     </>
                   ) : (
                     <>
-                      <div className="p-4 pb-0 flex items-center gap-3 text-gray-900 dark:text-gray-100">
+                      <div className="p-4 pb-0 flex items-center gap-3 text-light-text dark:text-dark-text">
                         <DownloadIcon />
                         <p className="text-sm">Export chat</p>
                       </div>
@@ -2227,18 +2227,18 @@ export function ChatInfo({
                         aria-label="Report group"
                         aria-haspopup="menu"
                         aria-expanded={reportOpen}
-                        className="w-full p-4 flex items-center gap-3 text-left hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                        className="w-full p-4 flex items-center gap-3 text-left hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                       >
-                        <span className="text-red-600 dark:text-red-400">
+                        <span className="text-danger-ink dark:text-red-400">
                           <ReportIcon />
                         </span>
-                        <span className="text-gray-900 dark:text-gray-100">
+                        <span className="text-light-text dark:text-dark-text">
                           {reportBusy ? "Reporting…" : "Report group"}
                         </span>
                       </button>
                     ) : (
                       <>
-                        <div className="p-4 pb-0 flex items-center gap-3 text-gray-900 dark:text-gray-100">
+                        <div className="p-4 pb-0 flex items-center gap-3 text-light-text dark:text-dark-text">
                           <ReportIcon />
                           <p className="text-sm">Report group</p>
                         </div>
@@ -2251,7 +2251,7 @@ export function ChatInfo({
                       <div
                         role="menu"
                         aria-label="Reason for reporting this group"
-                        className="mx-3 mb-3 rounded-lg border border-gray-200 dark:border-dark-border bg-white p-2 shadow-lg dark:bg-dark-secondary"
+                        className="mx-3 mb-3 rounded-lg border border-light-border dark:border-dark-border bg-light-bg p-2 shadow-lg dark:bg-dark-secondary"
                       >
                         {REPORT_REASONS.map(reason => (
                           <button
@@ -2259,7 +2259,7 @@ export function ChatInfo({
                             type="button"
                             role="menuitem"
                             onClick={() => void handleReport(reason)}
-                            className="w-full rounded-md px-3 py-2 text-left text-sm text-gray-900 hover:bg-gray-100 focus-visible:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green dark:text-gray-100 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
+                            className="w-full rounded-md px-3 py-2 text-left text-sm text-light-text hover:bg-light-secondary focus-visible:bg-light-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-green dark:text-dark-text dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
                           >
                             {reason}
                           </button>
@@ -2269,7 +2269,7 @@ export function ChatInfo({
                     {reportStatus && (
                       <p
                         role="status"
-                        className="px-4 pb-3 -mt-1 text-xs leading-relaxed text-gray-600 dark:text-dark-muted"
+                        className="px-4 pb-3 -mt-1 text-xs leading-relaxed text-light-muted dark:text-dark-muted"
                       >
                         {reportStatus}
                       </p>
@@ -2279,7 +2279,7 @@ export function ChatInfo({
               )}
 
               {/* Clear chat (real) */}
-              <div className="mx-3 border-b border-gray-200 dark:border-dark-tertiary">
+              <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                 <button
                   onClick={async () => {
                     if (!confirm("Clear all messages in this chat?")) return
@@ -2291,16 +2291,16 @@ export function ChatInfo({
                     }
                   }}
                   aria-label="Clear chat"
-                  className="w-full p-4 flex items-center gap-3 hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                  className="w-full p-4 flex items-center gap-3 hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                 >
                   <TrashGlyph />
-                  <span className="text-gray-900 dark:text-gray-100">Clear chat</span>
+                  <span className="text-light-text dark:text-dark-text">Clear chat</span>
                 </button>
               </div>
 
               {/* Block/Report (for contacts) */}
               {chatType === "contact" && (
-                <div className="mx-3 border-b border-gray-200 dark:border-dark-tertiary">
+                <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                   <button
                     onClick={async () => {
                       setActionBusy(true)
@@ -2318,7 +2318,7 @@ export function ChatInfo({
                       }
                     }}
                     disabled={actionBusy}
-                    className="w-full p-4 flex items-center gap-3 hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors text-red-600 dark:text-red-400 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                    className="w-full p-4 flex items-center gap-3 hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors text-danger-ink dark:text-red-400 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                   >
                     <BlockIcon />
                     <span>
@@ -2327,11 +2327,11 @@ export function ChatInfo({
                     </span>
                   </button>
                   {/* No report binding: read-only, never a dead button. */}
-                  <div className="p-4 flex items-start gap-3 text-red-600 dark:text-red-400">
+                  <div className="p-4 flex items-start gap-3 text-danger-ink dark:text-red-400">
                     <ReportIcon />
                     <div>
                       <p>Report contact</p>
-                      <p className="text-xs text-gray-600 dark:text-dark-muted mt-1">
+                      <p className="text-xs text-light-muted dark:text-dark-muted mt-1">
                         Reporting isn't available in this build.
                       </p>
                     </div>
@@ -2341,7 +2341,7 @@ export function ChatInfo({
 
               {/* Exit group (for groups) */}
               {chatType === "group" && (
-                <div className="mx-3 border-b border-gray-200 dark:border-dark-tertiary">
+                <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                   <button
                     onClick={async () => {
                       setActionBusy(true)
@@ -2356,7 +2356,7 @@ export function ChatInfo({
                     }}
                     disabled={actionBusy}
                     aria-label="Exit group"
-                    className="w-full p-4 flex items-center gap-3 hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors text-red-600 dark:text-red-400 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                    className="w-full p-4 flex items-center gap-3 hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors text-danger-ink dark:text-red-400 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                   >
                     <ExitGroupIcon />
                     <span>Exit group</span>
@@ -2367,7 +2367,7 @@ export function ChatInfo({
               {/* Created-by footer — real group_owner + group_created_at */}
               {chatType === "group" && groupInfo && (
                 <div className="p-4 pb-6">
-                  <p className="text-xs text-gray-600 dark:text-dark-muted">
+                  <p className="text-xs text-light-muted dark:text-dark-muted">
                     Group created by{" "}
                     {groupInfo.group_owner.full_name ||
                       groupInfo.group_owner.push_name ||
@@ -2382,14 +2382,14 @@ export function ChatInfo({
               )}
 
               {/* Join Group by Link (always available) */}
-              <div className="mx-3 border-b border-gray-200 dark:border-dark-tertiary">
+              <div className="mx-3 border-b border-light-border dark:border-dark-tertiary">
                 <button
                   onClick={() => setShowJoinDialog(true)}
                   aria-label="Join group by link"
-                  className="w-full p-4 flex items-center gap-3 hover:bg-gray-100 dark:hover:bg-dark-tertiary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
+                  className="w-full p-4 flex items-center gap-3 hover:bg-light-secondary dark:hover:bg-dark-tertiary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-green"
                 >
                   <LinkGlyph />
-                  <span className="text-gray-900 dark:text-gray-100">Join Group by Link</span>
+                  <span className="text-light-text dark:text-dark-text">Join Group by Link</span>
                 </button>
               </div>
             </>
