@@ -92,6 +92,12 @@ Checked directly against the module source (`%USERPROFILE%\go\pkg\mod\github.com
 | D-RAILBOTTOM-001 | Move Health, Profile and Settings into a bottom settings-related group in the vertical rail; keep chat destinations at top. | `frontend/src/components/NavRail.tsx` | FIXED (gate_W21FINAL GREEN) |
 | D-STARRED-001 | Fix Starred rail tab: connect the DOM open-event to ChatScreen and make the starred view work end to end. | `frontend/src/screens/ChatScreen.tsx`, `frontend/src/components/chat/StarredMessagesView.tsx`, new `frontend/src/components/chat/StarredMessagesView.test.tsx` | FIXED (gate_W21FINAL GREEN) |
 
+| D-HEALTHUX-001 | Redesign the Health panel and alert detail with unslop: clearer hierarchy, calmer spacing, honest status and no decorative slop. | `frontend/src/components/HealthPanel.tsx`, `frontend/src/components/AlertDetail.tsx` | FIXED (gate_HEALTHUX GREEN) |
+
+| D-HEALTHUX-001 | Redesign the Health panel and alert detail with unslop: clearer hierarchy, calmer spacing, honest status and no decorative slop. | `frontend/src/components/HealthPanel.tsx`, `frontend/src/components/AlertDetail.tsx` | FIXED (gate_HEALTHUX GREEN) |
+
+| D-AUTOLOGINRESTORE-001 | When internet is restored and no signed-in session exists, retry sign-in and bind the websocket automatically. | `frontend/src/App.tsx`, new `frontend/src/lib/autoLoginRestore.ts`, new `frontend/src/lib/autoLoginRestore.test.ts` | OPEN |
+
 ## Rules
 
 - One worker per D-ID (tight cluster allowed for D-SELECTLIST-001).

@@ -1,7 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react"
 import {
   TONE_CLASS,
-  TONE_GLYPH,
   TONE_LABEL,
   restoreHealthAlertFocus,
   restoreAppLogEntryFocus,
@@ -29,9 +28,6 @@ export function AlertDetail() {
     notifications.find(n => n.id === selectedAlertId && n.kind === "status") ?? null
   const detailRef = useRef<HTMLElement | null>(null)
 
-  // Focus only when an alert is actually selected — entering the Health view
-  // must leave focus on the list so a row can be chosen with the keyboard. In
-  // log mode LogFeed focuses its own labelled surface instead.
   useEffect(() => {
     if (!isLogs && selectedAlertId !== null) detailRef.current?.focus()
   }, [isLogs, selectedAlertId])
@@ -43,9 +39,6 @@ export function AlertDetail() {
   }
 
   const backFromLogs = () => {
-    // An alert selected before the log view was opened is still in the store,
-    // so closing the log restores that alert detail. With no prior selection
-    // the list returns and focus goes to the App log entry that opened it.
     if (selectedAlertId !== null) {
       setHealthDetailMode("alert")
       requestAnimationFrame(() => detailRef.current?.focus())
@@ -56,7 +49,6 @@ export function AlertDetail() {
   }
 
   const dismissAlert = (id: number) => {
-    // Removing the selected alert clears selectedAlertId in the store.
     removeNotification(id)
     restoreHealthAlertFocus(id)
   }
@@ -79,30 +71,44 @@ export function AlertDetail() {
       className="flex h-full w-full min-w-0 flex-col bg-light-bg outline-none dark:bg-dark-bg"
       style={{ fontFamily: "Inter, system-ui, sans-serif" }}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-light-border px-4 py-3 dark:border-dark-border">
-        <h2 className="text-sm font-semibold text-light-text dark:text-dark-text">
+      <div className="flex items-center justify-between gap-3 border-b border-light-border px-4 py-3 dark:border-dark-border">
+        <h2 className="text-[15px] font-semibold text-light-text dark:text-dark-text">
           {isLogs ? "App log" : "Alert details"}
         </h2>
         {isLogs ? (
           <button
             type="button"
-            className="rounded-full p-2 text-light-muted hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
+            className="shrink-0 rounded-md p-1.5 text-light-muted hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
             aria-label="Close app log"
             title="Back to health"
             onClick={backFromLogs}
           >
-            ✕
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M4 4l8 8M12 4l-8 8"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
+            </svg>
           </button>
         ) : (
           selectedAlertId !== null && (
             <button
               type="button"
-              className="rounded-full p-2 text-light-muted hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
+              className="shrink-0 rounded-md p-1.5 text-light-muted hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
               aria-label="Close alert details"
               title="Back to alerts"
               onClick={backToAlerts}
             >
-              ✕
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path
+                  d="M4 4l8 8M12 4l-8 8"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+              </svg>
             </button>
           )
         )}
@@ -122,22 +128,35 @@ export function AlertDetail() {
               </p>
               <button
                 type="button"
-                className="mt-4 rounded-lg px-3 py-2 text-left text-[12px] text-light-muted hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
+                className="mt-4 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[12px] text-light-muted hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
                 onClick={backToAlerts}
               >
-                ← Back to alerts
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                  <path
+                    d="M9 3L5 7l4 4"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                Back to alerts
               </button>
             </>
           ) : (
             <>
-              <p className="flex items-center gap-2 font-semibold">
-                <span className={TONE_CLASS[selectedAlert.tone]} aria-hidden="true">
-                  {TONE_GLYPH[selectedAlert.tone]}
+              <div className="flex items-center gap-2">
+                <span
+                  className={`h-2.5 w-2.5 shrink-0 rounded-full ${TONE_CLASS[selectedAlert.tone]}`}
+                  style={{ backgroundColor: "currentColor" }}
+                  aria-hidden="true"
+                />
+                <span className={`text-[13px] font-semibold ${TONE_CLASS[selectedAlert.tone]}`}>
+                  {TONE_LABEL[selectedAlert.tone]}
                 </span>
-                {TONE_LABEL[selectedAlert.tone]}
-              </p>
+              </div>
               <p className="mt-3 leading-relaxed">{selectedAlert.message}</p>
-              <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px]">
+              <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[12px]">
                 <dt className="font-medium text-light-muted dark:text-dark-muted">Severity</dt>
                 <dd>{TONE_LABEL[selectedAlert.tone]}</dd>
                 <dt className="font-medium text-light-muted dark:text-dark-muted">Received</dt>
@@ -147,7 +166,7 @@ export function AlertDetail() {
                 {selectedAlert.action && (
                   <button
                     type="button"
-                    className="rounded-lg bg-[var(--color-green)] px-3 py-2 text-[12px] font-semibold text-white"
+                    className="rounded-md bg-[var(--color-green)] px-3 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-[var(--color-green-dark)]"
                     onClick={() => {
                       selectedAlert.action?.onClick()
                       dismissAlert(selectedAlert.id)
@@ -158,17 +177,26 @@ export function AlertDetail() {
                 )}
                 <button
                   type="button"
-                  className="rounded-lg border border-light-border px-3 py-2 text-[12px] font-medium hover:bg-black/5 dark:border-dark-border dark:hover:bg-white/10"
+                  className="rounded-md border border-light-border px-3 py-2 text-[12px] font-medium hover:bg-black/5 dark:border-dark-border dark:hover:bg-white/10"
                   onClick={() => dismissAlert(selectedAlert.id)}
                 >
                   Dismiss alert
                 </button>
                 <button
                   type="button"
-                  className="rounded-lg px-3 py-2 text-left text-[12px] text-light-muted hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
+                  className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-[12px] text-light-muted hover:bg-black/5 dark:text-dark-muted dark:hover:bg-white/10"
                   onClick={backToAlerts}
                 >
-                  ← Back to alerts
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                    <path
+                      d="M9 3L5 7l4 4"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  Back to alerts
                 </button>
               </div>
             </>
