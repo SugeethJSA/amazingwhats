@@ -15,6 +15,7 @@ import QRCode from "qrcode"
 import { LoginScreen } from "./screens/LoginScreen"
 import { initSelf, resetSelf } from "./lib/self"
 import { shouldEnterChatsOffline } from "./lib/offlineStart"
+import { shouldRetryLoginOnOnline } from "./lib/autoLoginRestore"
 import { Lightbox } from "./components/Lightbox"
 import { LockScreen } from "./components/LockScreen"
 import { NavRail } from "./components/NavRail"
@@ -177,8 +178,10 @@ function App() {
   const setScreen = useUIStore(state => state.setScreen)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const loginStartedRef = useRef(false)
+  const loginInFlightRef = useRef(false)
   const offlineStartCheckedRef = useRef(false)
   const [status, setStatus] = useState<string>("waiting")
+  const statusRef = useRef(status)
   const [historySync, setHistorySync] = useState<HistorySyncView>({ phase: "idle" })
 
   const theme = useAppSettingsStore(state => state.theme)
@@ -206,6 +209,10 @@ function App() {
       applyThemeClass(theme)
     }
   }, [theme, loaded])
+
+  useEffect(() => {
+    statusRef.current = status
+  }, [status])
 
   // D-OFFLINESTART-001: open straight into cached chats when credentials are
   // stored on disk, even with no internet. IsLoggedIn() is a live-socket flag
@@ -575,9 +582,14 @@ function App() {
     // can complete quickly enough to otherwise lose the "logged_in" event.
     if (!loginStartedRef.current) {
       loginStartedRef.current = true
+      loginInFlightRef.current = true
       // Never render a raw backend error: it can contain proxy URLs with credentials
       // or filesystem paths. Details stay in the backend logs only.
-      void Login().catch(() => setStatus("error: Unable to sign in. Please try again."))
+      void Login()
+        .catch(() => setStatus("error: Unable to sign in. Please try again."))
+        .finally(() => {
+          loginInFlightRef.current = false
+        })
     }
 
     const unsubHistory = EventsOn(
@@ -637,6 +649,38 @@ function App() {
       unsubHistory()
     }
   }, [addNotification, clearStatusNotifications, setHealthPanelOpen])
+
+  // D-AUTOLOGINRESTORE-001: when the browser reports the network is back online
+  // and no session is stored/in flight, retry the existing Login flow. The
+  // decision is pure; this effect only wires the browser event.
+  useEffect(() => {
+    const onOnline = () => {
+      const sessionPromise = hasStoredSessionBinding
+        ? hasStoredSessionBinding().catch(() => false)
+        : Promise.resolve(false)
+      void sessionPromise.then(present => {
+        if (
+          !shouldRetryLoginOnOnline(
+            present === true,
+            loginInFlightRef.current,
+            statusRef.current,
+          )
+        ) {
+          return
+        }
+        if (loginInFlightRef.current) return
+        loginInFlightRef.current = true
+        setStatus("connecting")
+        void Login()
+          .catch(() => setStatus("error: Unable to sign in. Please try again."))
+          .finally(() => {
+            loginInFlightRef.current = false
+          })
+      })
+    }
+    window.addEventListener("online", onOnline)
+    return () => window.removeEventListener("online", onOnline)
+  }, [])
 
   // Periodically evict stale entries from transient UI caches and cap message stores
   useEffect(() => {

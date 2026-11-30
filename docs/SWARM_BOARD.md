@@ -45,3 +45,5 @@ Gate results are appended by the mother after each worker report.
 **[20 | 2026-11-30] DONE_VERIFIED -> mother - swarm (D-PROFILEPANE-001, D-BIZCOVER-001, D-TOKENS-CHAT-001, D-TOKENS-MSG-001, D-TOKENS-SHELL-001, D-TOKENS-SETTINGS-001: gate_W20FINAL2 GREEN). Issues #96-#101 closed with commit references. Fixes during gate: duplicate dark-border classes, wrong dark border token, Starred-from-Profile no-op, missing light-border token, App.tsx missed border site, stale binding doc. Live checks: profile pane and photo-over-cover, business cover fetch, light/dark tokens.**
 
 **[22 | 2026-11-30] DONE_VERIFIED -> mother - swarm (D-OFFLINESTART-001, D-RAILBOTTOM-001, D-STARRED-001: gate_W21FINAL GREEN). Issues #102-#104 closed with commit references. Live checks: offline entry from stored session, rail bottom group, starred tab opening and view.**
+
+**[23 | 2026-11-30] DONE_VERIFIED -> mother - swarm (D-AUTOLOGINRESTORE-001: gate_AUTORESTORE GREEN). Issue #107 closed with commit reference. Live check: start offline with no session, restore network, confirm retry signs in and shows QR.**

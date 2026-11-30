@@ -96,7 +96,9 @@ Checked directly against the module source (`%USERPROFILE%\go\pkg\mod\github.com
 
 | D-HEALTHUX-001 | Redesign the Health panel and alert detail with unslop: clearer hierarchy, calmer spacing, honest status and no decorative slop. | `frontend/src/components/HealthPanel.tsx`, `frontend/src/components/AlertDetail.tsx` | FIXED (gate_HEALTHUX GREEN) |
 
-| D-AUTOLOGINRESTORE-001 | When internet is restored and no signed-in session exists, retry sign-in and bind the websocket automatically. | `frontend/src/App.tsx`, new `frontend/src/lib/autoLoginRestore.ts`, new `frontend/src/lib/autoLoginRestore.test.ts` | OPEN |
+| D-AUTOLOGINRESTORE-001 | When internet is restored and no signed-in session exists, retry sign-in and bind the websocket automatically. | `frontend/src/App.tsx`, new `frontend/src/lib/autoLoginRestore.ts`, new `frontend/src/lib/autoLoginRestore.test.ts` | FIXED (gate_AUTORESTORE GREEN) |
+
+| D-AUTOLOGINRESTORE-001 | When internet returns and no signed-in session exists, retry sign-in and bind the websocket instead of staying on the QR/login screen. | `frontend/src/App.tsx`, new `frontend/src/lib/autoLoginRestore.ts`, new `frontend/src/lib/autoLoginRestore.test.ts` | OPEN |
 
 ## Rules
 
