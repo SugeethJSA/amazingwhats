@@ -209,9 +209,7 @@ export function NavRail() {
             <span
               aria-hidden="true"
               className={`absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white ${
-                healthTone === "offline"
-                  ? "bg-[var(--color-danger)]"
-                  : "bg-[var(--color-warning)]"
+                healthTone === "offline" ? "bg-[var(--color-danger)]" : "bg-[var(--color-warning)]"
               }`}
             >
               {statusAlertCount > 9 ? "9+" : statusAlertCount}
@@ -230,9 +228,7 @@ export function NavRail() {
             <span className="mt-0.5 block text-light-muted dark:text-dark-muted">
               {connection.detail}
             </span>
-            <span className="mt-0.5 block text-light-muted dark:text-dark-muted">
-              {alertLine}
-            </span>
+            <span className="mt-0.5 block text-light-muted dark:text-dark-muted">{alertLine}</span>
           </div>
         )}
       </div>

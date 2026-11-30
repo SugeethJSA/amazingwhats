@@ -49,7 +49,7 @@ let root: Root
 
 async function flush() {
   await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await new Promise(resolve => setTimeout(resolve, 0))
   })
 }
 
@@ -91,7 +91,9 @@ describe("StarredMessagesView", () => {
   })
 
   it("shows friendly error and retry on failure", async () => {
-    ;(ListStarredMessages as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("boom"))
+    ;(ListStarredMessages as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(
+      new Error("boom"),
+    )
     act(() => {
       root.render(<StarredMessagesView onClose={vi.fn()} />)
     })
