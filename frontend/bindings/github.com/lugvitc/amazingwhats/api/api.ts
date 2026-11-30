@@ -749,6 +749,17 @@ export function GetVideoThumbnail(messageID: string): $CancellablePromise<string
 }
 
 /**
+ * HasStoredSession reports whether locally stored WhatsApp credentials exist,
+ * independent of the network. Unlike IsLoggedIn() (a live socket flag, false
+ * while offline), this stays true when the app is opened without internet, so
+ * the UI can enter the cached chats screen instead of the QR pairing screen.
+ * It performs no I/O and never touches the network.
+ */
+export function HasStoredSession(): $CancellablePromise<boolean> {
+    return $Call.ByID(15608219);
+}
+
+/**
  * IsChatMuted reports whether a chat is currently muted (locally persisted
  * state, including mutes synced from the phone).
  */
