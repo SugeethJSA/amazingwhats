@@ -657,7 +657,11 @@ export function GetPollVotes(chatJID: string, pollMessageID: string): $Cancellab
 }
 
 /**
- * GetPrivacySettings fetches the user's current privacy settings from the server.
+ * GetPrivacySettings fetches the user's current privacy settings from the
+ * server. It reads a fresh private copy (privacySettingsCopy), never
+ * HyperMeow's shared cache, so a concurrent privacy notification cannot hand
+ * back a half-rewritten struct. A logout racing the call surfaces as an error
+ * instead of zero values.
  */
 export function GetPrivacySettings(): $CancellablePromise<$models.PrivacySettingsResponse> {
     return $Call.ByID(502605871).then(($result: any) => {
@@ -1261,6 +1265,10 @@ export function SetNotificationsEnabled(enabled: boolean): $CancellablePromise<v
  * SetPrivacySetting updates a single privacy setting on the server.
  * settingType: "groupadd", "last", "status", "profile", "readreceipts", "online", "calladd", "defense"
  * value: "all", "contacts", "contact_blacklist", "none", "match_last_seen", "known", "on_standard" (defense on), "off" (defense off)
+ * 
+ * The read-receipts category goes through setReadReceiptsCAS: it is written
+ * only against a value just read from the server, so a save (or a rollback)
+ * can never turn receipts on from an unknown/default state.
  */
 export function SetPrivacySetting(settingType: string, value: string): $CancellablePromise<void> {
     return $Call.ByID(2730144514, settingType, value);
@@ -1415,7 +1423,9 @@ export function ToggleMessageLabel(jidStr: string, messageID: string, labelID: s
 
 /**
  * TryFetchPrivacySettings fetches the user's privacy settings, either from
- * the in-memory cache or from the server if ignoreCache is true.
+ * the in-memory cache or from the server if ignoreCache is true. Either way
+ * the reply is a private copy taken at once: HyperMeow's cached struct is
+ * rewritten in place by its notification handler.
  */
 export function TryFetchPrivacySettings(ignoreCache: boolean): $CancellablePromise<$models.PrivacySettingsResponse> {
     return $Call.ByID(3316594262, ignoreCache).then(($result: any) => {

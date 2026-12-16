@@ -49,3 +49,5 @@ Gate results are appended by the mother after each worker report.
 **[23 | 2026-11-30] DONE_VERIFIED -> mother - swarm (D-AUTOLOGINRESTORE-001: gate_AUTORESTORE GREEN). Issue #107 closed with commit reference. Live check: start offline with no session, restore network, confirm retry signs in and shows QR.**
 
 **[22 | 2026-12-16] DONE_VERIFIED -> mother - swarm (D-AUDIOJIT-001, D-SENDGUARD-002, D-DBPERM-001, D-CONTACTSAN-001, D-HISTORE-001; gate_W22A/gate_W22B GREEN, Critic PASS each).**
+
+**[23 | 2026-12-16] DONE_VERIFIED -> mother - swarm (Wave 23: D-DEPSEC-001, D-LOGOUTRACE-001, D-PRIVRACE-001, D-GROUPMEMBER-001, D-INSTLOCK-001, D-TICKS-001, D-TICKS-002; gate_W23A/gate_W23C GREEN after one RED fix).**

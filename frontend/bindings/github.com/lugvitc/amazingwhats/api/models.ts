@@ -831,6 +831,19 @@ export class Group {
     "participant_count": number;
     "group_participants": GroupParticipant[];
 
+    /**
+     * SelfMembership records what this response proves about our own account:
+     * "member", "not_member", or "unknown" when a partial participant list
+     * omitted us and no earlier observation confirmed membership. Only a
+     * roster that lists us, a complete roster, the joined-groups list or an
+     * explicit not-in-group/leave result ever changes it. SelfIsMember and
+     * SelfIsAdmin are conveniences for callers; admin is only ever set from a
+     * roster that actually lists us as an admin.
+     */
+    "self_membership": string;
+    "self_is_member": boolean;
+    "self_is_admin": boolean;
+
     /** Creates a new Group instance. */
     constructor($$source: Partial<Group> = {}) {
         if (!("group_name" in $$source)) {
@@ -859,6 +872,15 @@ export class Group {
         }
         if (!("group_participants" in $$source)) {
             this["group_participants"] = [];
+        }
+        if (!("self_membership" in $$source)) {
+            this["self_membership"] = "";
+        }
+        if (!("self_is_member" in $$source)) {
+            this["self_is_member"] = false;
+        }
+        if (!("self_is_admin" in $$source)) {
+            this["self_is_admin"] = false;
         }
 
         Object.assign(this, $$source);
