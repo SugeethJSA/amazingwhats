@@ -65,8 +65,10 @@ func migrateLegacyConfig(newDir string) error {
 	}
 
 	// ConfigDir is normally created at package init, but it may be overridden
-	// (tests, embedded builds); make sure the destination exists before copying.
-	if err := os.MkdirAll(newDir, configDirPerm); err != nil {
+	// (tests, embedded builds); make sure the destination exists before
+	// copying. EnsurePrivateDir also tightens a broader mode an older version
+	// or an embedder may have left on the destination.
+	if err := EnsurePrivateDir(newDir); err != nil {
 		return fmt.Errorf("migrate legacy config: create %s: %w", AppName, err)
 	}
 
@@ -120,7 +122,7 @@ func copyLegacyTree(srcDir, dstDir string, stats *migrationStats) error {
 		switch {
 		case info.IsDir():
 			// Create writable first so a legacy read-only directory does not
-			// block copying its own children; restore the stored mode afterwards.
+			// block copying its own children; the mode is tightened afterwards.
 			if err := os.Mkdir(dst, configDirPerm); err != nil {
 				return fmt.Errorf("migrate legacy config: create directory %s: %w", entry.Name(), err)
 			}
@@ -128,9 +130,10 @@ func copyLegacyTree(srcDir, dstDir string, stats *migrationStats) error {
 			if err := copyLegacyTree(src, dst, stats); err != nil {
 				return err
 			}
-			// Mkdir applies the process umask, so restore the stored mode.
-			if err := os.Chmod(dst, info.Mode().Perm()); err != nil {
-				return fmt.Errorf("migrate legacy config: chmod directory %s: %w", entry.Name(), err)
+			// Mkdir applies the process umask and the legacy tree was often
+			// 0755: never restore a broader legacy mode, end up owner-only.
+			if err := EnsurePrivateDir(dst); err != nil {
+				return fmt.Errorf("migrate legacy config: restrict directory %s: %w", entry.Name(), err)
 			}
 		case info.Mode()&os.ModeSymlink != 0:
 			target, err := os.Readlink(src)

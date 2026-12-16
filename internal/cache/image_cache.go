@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/lugvitc/amazingwhats/internal/misc"
 	"github.com/lugvitc/amazingwhats/internal/query"
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -46,14 +47,19 @@ func NewImageCache() (*ImageCache, error) {
 
 	baseDir := filepath.Join(cacheDir, "whats4linux")
 	imagesDir := filepath.Join(baseDir, "images")
-	if err := os.MkdirAll(imagesDir, 0755); err != nil {
+	// Cached media is private chat data: keep the directories owner-only,
+	// tightening a broader mode left by an older version.
+	if err := misc.EnsurePrivateDir(imagesDir); err != nil {
 		return nil, fmt.Errorf("failed to create images directory: %v", err)
 	}
+	// Images cached by older versions were written 0644. They are media
+	// files, not databases, so only the file itself is restricted.
+	tightenCachedImages(imagesDir)
 
 	dbPath := filepath.Join(baseDir, "idxdb")
-	if err := os.MkdirAll(filepath.Dir(dbPath), 0755); err != nil {
-		return nil, fmt.Errorf("failed to create idxdb directory: %v", err)
-	}
+	// idxdb is a SQLite database: secure it (0600, including any existing
+	// -wal/-shm/-journal) before the driver creates or opens it.
+	misc.SecureDatabaseFile(dbPath)
 
 	db, err := sql.Open("sqlite3", dbPath)
 	if err != nil {
@@ -104,9 +110,13 @@ func (ic *ImageCache) SaveImage(messageID string, data []byte, mime string, widt
 	path := filepath.Join(ic.imagesDir, hashStr+ext)
 
 	if _, err := os.Stat(path); os.IsNotExist(err) {
-		if err := os.WriteFile(path, data, 0644); err != nil {
+		if err := os.WriteFile(path, data, misc.PrivateFileMode); err != nil {
 			return "", fmt.Errorf("failed to write image file: %v", err)
 		}
+	} else {
+		// Tighten an image cached 0644 by an older version. It is not a
+		// database, so only the file itself needs restricting.
+		misc.RestrictFile(path)
 	}
 
 	_, err := ic.saveStmt.Exec(messageID, hashStr, mime, width, height, time.Now().Unix())
@@ -347,6 +357,23 @@ func (ic *ImageCache) Close() error {
 		_ = ic.saveStmt.Close()
 	}
 	return ic.db.Close()
+}
+
+// tightenCachedImages best-effort restricts files cached by older versions,
+// which were written world-readable. RestrictFile is the right helper here:
+// these are image files, not SQLite databases, so there are no sidecars.
+func tightenCachedImages(dir string) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		log.Println("image cache: list cached images for permission tightening:", err)
+		return
+	}
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		misc.RestrictFile(filepath.Join(dir, entry.Name()))
+	}
 }
 
 func mimeToExt(mime string) string {
