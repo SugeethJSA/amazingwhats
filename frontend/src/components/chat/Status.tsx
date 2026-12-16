@@ -391,7 +391,7 @@ export function StoryViewer({ group, onClose }: { group: StatusGroup; onClose: (
           )}
           {kind === "image" &&
             (mediaSrc ? (
-              <img src={mediaSrc} alt="" className="max-h-full max-w-full object-contain" />
+              <img src={mediaSrc} alt="" className="max-h-full max-w-full object-contain" loading="lazy" decoding="async" />
             ) : (
               <Spinner />
             ))}

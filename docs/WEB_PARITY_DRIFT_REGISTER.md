@@ -102,6 +102,7 @@ Checked directly against the module source (`%USERPROFILE%\go\pkg\mod\github.com
 | D-CONTACTSAN-001 | Strip bidi/control chars and invalid UTF-8 from remote contact and chat names (upstream 18fbf49, 07ef80e). | `api/contact.go`, `api/chat.go`, new `api/sanitize_test.go` | FIXED (gate_W22B GREEN, Critic PASS + remediation; sibling name surfaces deferred) |
 | D-SENDGUARD-002 | Canonicalize counterpart JIDs before blocklist matching and test the PN/LID fallback (Critic remediation of D-SENDGUARD-001). | `api/send_guard.go`, `api/send_guard_test.go` | FIXED (gate_W22A GREEN, Critic PASS; test-hardening minor deferred) |
 | D-HISTORE-001 | Advertise on-demand history-sync capabilities before pairing and stop old sync messages overwriting newer chat previews (upstream 5502e19 parts). | `internal/wa/client.go`, `internal/store/message.go` | FIXED (gate_W22B GREEN, Critic PASS + remediation) |
+| D-WEBPERF-001 | Reduce webview compositor pressure: lazy/async image decode at img sites and remove backdrop blur from active overlays. | `frontend/src` (18 img sites; ChatDetail, Lightbox, MediaHub, CallOverlay, BackfillProgress) | FIXED (gate_WEBPERF GREEN) |
 
 ## Rules
 

@@ -311,7 +311,7 @@ export function ContactActionSheet({
       <div className="flex items-center gap-3 px-2 pb-2 pt-1">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-light-tertiary text-light-muted dark:bg-dark-tertiary dark:text-dark-muted [&_svg]:h-6 [&_svg]:w-6">
           {avatarUrl ? (
-            <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+            <img src={avatarUrl} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
           ) : (
             <UserAvatar />
           )}

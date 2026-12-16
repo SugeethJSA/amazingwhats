@@ -137,7 +137,7 @@ export function AnnouncementAvatar({
         style={{ width: badge, height: badge, backgroundColor: communityColor }}
       >
         {communityAvatar ? (
-          <img src={communityAvatar} alt="" className="h-full w-full object-cover" />
+          <img src={communityAvatar} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
         ) : (
           <CommunityPeopleGlyph size={Math.round(badge * 0.55)} color={AVATAR_ICON_COLOR} />
         )}
@@ -152,7 +152,7 @@ export function AnnouncementAvatar({
         }}
       >
         {announcementAvatar ? (
-          <img src={announcementAvatar} alt="" className="h-full w-full object-cover" />
+          <img src={announcementAvatar} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
         ) : (
           <AnnouncementIcon size={Math.round(group * 0.6)} color={AVATAR_ICON_COLOR} />
         )}

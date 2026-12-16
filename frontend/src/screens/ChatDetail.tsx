@@ -1741,7 +1741,7 @@ export function ChatDetail({ chatId, chatName, chatAvatar, onBack }: ChatDetailP
               <button
                 type="button"
                 onClick={() => void requestOlderFromPhone()}
-                className="absolute left-1/2 top-2 z-20 -translate-x-1/2 rounded-full border border-white/10 bg-black/60 px-3 py-1.5 text-xs text-gray-200 backdrop-blur transition-colors hover:bg-black/80"
+                className="absolute left-1/2 top-2 z-20 -translate-x-1/2 rounded-full border border-white/10 bg-black/60 px-3 py-1.5 text-xs text-gray-200 transition-colors hover:bg-black/80"
                 aria-label="Load older messages from your phone"
                 title="Load older messages from your phone"
               >

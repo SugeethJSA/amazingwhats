@@ -396,7 +396,7 @@ export function MediaHub() {
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-[9998] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[9998] flex items-center justify-center bg-black/70 p-4"
       onClick={event => {
         if (event.target === event.currentTarget && !forwardFor) close()
       }}

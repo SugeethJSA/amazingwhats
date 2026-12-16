@@ -198,7 +198,7 @@ function NavArrow({
         onClick()
       }}
       className={clsx(
-        "absolute top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white/90 ring-1 ring-white/15 backdrop-blur-sm transition-colors hover:bg-black/75 hover:text-white disabled:cursor-not-allowed disabled:opacity-25",
+        "absolute top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white/90 ring-1 ring-white/15 transition-colors hover:bg-black/75 hover:text-white disabled:cursor-not-allowed disabled:opacity-25",
         direction === "prev" ? "left-3" : "right-3",
       )}
     >
@@ -586,7 +586,7 @@ export function Lightbox() {
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-[9999] flex flex-col overflow-hidden bg-black/95 text-white backdrop-blur-sm"
+      className="fixed inset-0 z-[9999] flex flex-col overflow-hidden bg-black/95 text-white"
       // ForwardDialog portals to document.body at z-50; drop below it only
       // while that dialog is open so it can actually be seen and used.
       style={forwardOpen ? { zIndex: 40 } : undefined}
@@ -710,7 +710,7 @@ export function Lightbox() {
         className="absolute inset-x-0 bottom-0 z-20 flex justify-center px-3 pb-4"
         onClick={event => event.stopPropagation()}
       >
-        <div className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-2xl bg-neutral-900/90 p-1.5 shadow-2xl ring-1 ring-white/10 backdrop-blur-md">
+        <div className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-2xl bg-neutral-900/90 p-1.5 shadow-2xl ring-1 ring-white/10">
           {displayKind === "image" && (
             <>
               <ActionButton
@@ -819,7 +819,7 @@ export function Lightbox() {
           role="group"
           aria-label="Choose a reaction"
           onClick={event => event.stopPropagation()}
-          className="absolute bottom-20 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-2xl bg-neutral-900/95 p-2 shadow-2xl ring-1 ring-white/10 backdrop-blur-md"
+          className="absolute bottom-20 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-2xl bg-neutral-900/95 p-2 shadow-2xl ring-1 ring-white/10"
         >
           {QUICK_REACTIONS.map(emoji => (
             <button
@@ -841,7 +841,7 @@ export function Lightbox() {
           role="menu"
           aria-label="More actions"
           onClick={event => event.stopPropagation()}
-          className="absolute bottom-20 right-4 z-30 w-52 overflow-hidden rounded-xl bg-neutral-900/95 py-1 shadow-2xl ring-1 ring-white/10 backdrop-blur-md"
+          className="absolute bottom-20 right-4 z-30 w-52 overflow-hidden rounded-xl bg-neutral-900/95 py-1 shadow-2xl ring-1 ring-white/10"
         >
           <button
             type="button"
@@ -885,7 +885,7 @@ export function Lightbox() {
           role="alertdialog"
           aria-label="Confirm deletion"
           onClick={event => event.stopPropagation()}
-          className="absolute bottom-20 left-1/2 z-30 w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 rounded-xl bg-neutral-900/95 p-4 shadow-2xl ring-1 ring-white/10 backdrop-blur-md"
+          className="absolute bottom-20 left-1/2 z-30 w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 rounded-xl bg-neutral-900/95 p-4 shadow-2xl ring-1 ring-white/10"
         >
           <p className="text-sm text-white/90">
             {confirmAction === "revoke"

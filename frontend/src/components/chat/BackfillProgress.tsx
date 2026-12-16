@@ -72,7 +72,7 @@ export function BackfillProgress({ state }: { state: BackfillIndicatorState }) {
       <div
         role="status"
         aria-live="polite"
-        className="absolute left-1/2 top-2 z-20 w-[17rem] max-w-[90%] -translate-x-1/2 rounded-xl border border-white/10 bg-black/70 px-3 py-2 text-xs text-gray-200 shadow-lg backdrop-blur"
+        className="absolute left-1/2 top-2 z-20 w-[17rem] max-w-[90%] -translate-x-1/2 rounded-xl border border-white/10 bg-black/70 px-3 py-2 text-xs text-gray-200 shadow-lg"
       >
         <div className="flex items-center gap-2">
           <span
@@ -101,7 +101,7 @@ export function BackfillProgress({ state }: { state: BackfillIndicatorState }) {
     <div
       role="status"
       aria-live="polite"
-      className="absolute left-1/2 top-2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/10 bg-black/70 px-3 py-1.5 text-xs text-gray-200 shadow-lg backdrop-blur"
+      className="absolute left-1/2 top-2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/10 bg-black/70 px-3 py-1.5 text-xs text-gray-200 shadow-lg"
     >
       <StatusGlyph kind={state.kind} />
       <span className="whitespace-nowrap">{TERMINAL_COPY[state.kind]}</span>

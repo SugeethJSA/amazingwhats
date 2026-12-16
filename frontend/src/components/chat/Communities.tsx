@@ -61,7 +61,7 @@ const CommunityAvatar = ({
         : "w-12 h-12 rounded-[12px]"
 
   if (avatar) {
-    return <img src={avatar} alt={name} className={clsx(sizeClass, "object-cover shrink-0")} />
+    return <img src={avatar} alt={name} className={clsx(sizeClass, "object-cover shrink-0")} loading="lazy" decoding="async" />
   }
 
   const bg = getAvatarColor(jid || name, dark)
@@ -464,7 +464,7 @@ export function CommunityHome({
                         src={announcement.avatar_url}
                         alt=""
                         className="w-full h-full object-cover"
-                      />
+                      loading="lazy" decoding="async" />
                     ) : (
                       <svg
                         viewBox="0 0 24 24"
@@ -526,7 +526,7 @@ export function CommunityHome({
                       }
                     >
                       {g.avatar_url ? (
-                        <img src={g.avatar_url} alt="" className="w-full h-full object-cover" />
+                        <img src={g.avatar_url} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
                       ) : (
                         <svg
                           viewBox="0 0 24 24"

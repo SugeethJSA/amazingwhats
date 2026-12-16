@@ -234,7 +234,7 @@ function SenderAvatar({
       aria-label={`Contact actions for ${name}`}
       className="w-7 h-7 ml-3 rounded-full overflow-hidden bg-light-tertiary dark:bg-gray-600 shrink-0 self-start flex items-center justify-center text-light-muted dark:text-dark-muted [&_svg]:w-5 [&_svg]:h-5"
     >
-      {url ? <img src={url} alt="" className="w-full h-full object-cover" /> : <UserAvatar />}
+      {url ? <img src={url} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" /> : <UserAvatar />}
     </button>
   )
 }

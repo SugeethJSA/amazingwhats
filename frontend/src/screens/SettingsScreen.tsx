@@ -525,7 +525,7 @@ function ProfileCard({ profile, avatar }: { profile: api.Contact | null; avatar?
       <div className="-mt-8 flex items-end gap-3 px-4 pb-3.5">
         <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-light-tertiary ring-4 ring-white dark:bg-dark-elevated dark:ring-dark-secondary">
           {avatarSrc ? (
-            <img src={avatarSrc} alt="Profile" className="h-full w-full object-cover" />
+            <img src={avatarSrc} alt="Profile" className="h-full w-full object-cover" loading="lazy" decoding="async" />
           ) : (
             <UserIcon />
           )}

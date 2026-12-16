@@ -988,7 +988,7 @@ export function ChatInfo({
                           src={headerPhotoSrc}
                           alt={chatName}
                           className="h-full w-full object-cover"
-                        />
+                        loading="lazy" decoding="async" />
                       )}
                     </button>
                   ) : announcement ? (
@@ -1191,7 +1191,7 @@ export function ChatInfo({
                       style={{ backgroundColor: getAvatarColor(parentJid, dark) }}
                     >
                       {communityAvatar ? (
-                        <img src={communityAvatar} alt="" className="w-full h-full object-cover" />
+                        <img src={communityAvatar} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
                       ) : (
                         <CommunityAvatarGlyph />
                       )}
@@ -1691,7 +1691,7 @@ export function ChatInfo({
                                 src={participant.contact.avatar_url}
                                 alt=""
                                 className="w-full h-full object-cover"
-                              />
+                              loading="lazy" decoding="async" />
                             ) : (
                               <UserAvatar />
                             )}

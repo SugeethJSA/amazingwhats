@@ -1587,7 +1587,7 @@ export function CallOverlayContent({ standalone = false }: { standalone?: boolea
             {showStats ? "Hide details" : "Show details"}
           </button>
         )}
-        <div className="flex items-center gap-2 rounded-full bg-call-surface/95 px-3 py-2 shadow-2xl ring-1 ring-white/10 backdrop-blur">
+        <div className="flex items-center gap-2 rounded-full bg-call-surface/95 px-3 py-2 shadow-2xl ring-1 ring-white/10">
           {activeCall.status === "active" ? (
             <>
               <button

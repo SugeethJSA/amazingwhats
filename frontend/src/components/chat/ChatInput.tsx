@@ -326,7 +326,7 @@ interface ImagePreviewProps {
 
 const ImagePreview = ({ imageSrc, onRemove }: ImagePreviewProps) => (
   <div className="mb-2 relative inline-block">
-    <img src={imageSrc} alt="Pasted" className="max-h-40 rounded-lg" />
+    <img src={imageSrc} alt="Pasted" className="max-h-40 rounded-lg" loading="lazy" decoding="async" />
     <button
       type="button"
       onClick={onRemove}
@@ -1438,7 +1438,7 @@ export function ChatInput({
                             src={avatar}
                             alt={contact.full_name || contact.push_name || contact.short}
                             className="w-full h-full object-cover"
-                          />
+                          loading="lazy" decoding="async" />
                         ) : (
                           <UserAvatar />
                         )}
