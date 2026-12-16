@@ -60,14 +60,37 @@ const FOCUS_RING =
 // whatsmeow receipt types arrive as strings on message.receiptStatus. One
 // resolver drives both the drawn glyph and the accessible label, so the two
 // can never disagree about which state the message is in.
-const READ_RECEIPTS = new Set(["read", "reads", "read-self", "read_self", "played"])
+//
+// Self-categories ("read-self", "played-self", ...) are our own other device
+// syncing, never a peer reading. useMessageStore.applyReceipt drops them for
+// the same reason; they are kept in their own set so they can never paint blue.
+const READ_RECEIPTS = new Set(["read", "reads", "played"])
+const SELF_RECEIPTS = new Set(["read-self", "read_self", "played-self", "played_self"])
 const DELIVERED_RECEIPTS = new Set(["delivered", "delivery", "received"])
+
+/** A receipt that proves a *peer* read the message (never our own device). */
+const isPeerRead = (status: string) =>
+  READ_RECEIPTS.has(status) && !SELF_RECEIPTS.has(status)
 
 type ReceiptState = "sending" | "sent" | "delivered" | "read"
 
-// Phone-number part of a JID, ignoring device and server suffixes. Readers and
-// roster entries may arrive in different JID forms; compare on this part.
+// Phone-number part of a JID, ignoring device and server suffixes. Lossy by
+// design: only the member-role fallback uses it, and only behind a length guard.
 const jidKey = (jid: string) => (jid || "").split("@")[0].split(":")[0]
+
+// Canonical identity for receipt matching: lowercased user@server with the
+// device suffix dropped. The server is kept on purpose: a LID ("1234@lid") and
+// a phone JID ("1234@s.whatsapp.net") can share digits while being different
+// people, so conflating them would paint false blue ticks.
+const canonicalJid = (jid: string): string => {
+  const raw = (jid || "").trim().toLowerCase()
+  if (!raw) return ""
+  const at = raw.indexOf("@")
+  const user = (at < 0 ? raw : raw.slice(0, at)).split(":")[0]
+  if (!user) return ""
+  const server = at < 0 ? "" : raw.slice(at + 1)
+  return server ? `${user}@${server}` : user
+}
 
 /** A role we can prove from GetGroupInfo — never inferred or fabricated. */
 export type MemberRole = "owner" | "admin"
@@ -126,33 +149,43 @@ export const useMemberRoleStore = create<MemberRoleStore>(set => ({
  * status string. In a group we only paint blue once *every* known peer has a
  * read receipt; without a roster we stay double-gray rather than claim an
  * "all read" we cannot prove.
+ *
+ * Known limitation: WhatsApp addresses one person as a phone JID (PN) or a LID,
+ * and the frontend has no LID<->PN mapping (group metadata on the backend
+ * does). Matching is exact canonical form only, so when the roster and the
+ * reader use different forms for one person ticks stay gray instead of
+ * guessing from digits. A backend-provided mapping would remove this.
  */
 function receiptState(message: Message, chatId: string, participantJIDs?: string[]): ReceiptState {
   if (message.isPending) return "sending"
   const status = (message.receiptStatus ?? "").toLowerCase()
-  const readBy = message.readBy ?? []
+  // Our own other-device sync proves nothing about a peer reading it.
+  const peerRead = isPeerRead(status)
+  const readBy = (message.readBy ?? []).filter(jid => !!jid && !isMe(jid))
   const delivered = DELIVERED_RECEIPTS.has(status) || (message.deliveredTo?.length ?? 0) > 0
 
   if (chatId.endsWith("@g.us")) {
+    // Dedupe by canonical identity: the roster repeating one person (casing,
+    // device suffix) must not make "everyone read" unsatisfiable.
     const peers = Array.from(
       new Set(
         (participantJIDs ?? [])
           .filter(jid => !!jid && !isMe(jid))
-          .map(jidKey)
+          .map(canonicalJid)
           .filter(Boolean),
       ),
     )
     if (peers.length === 0 || readBy.length === 0) {
       // No roster or no receipts: gray double tick, never a guessed blue.
-      return READ_RECEIPTS.has(status) || delivered ? "delivered" : "sent"
+      return peerRead || delivered ? "delivered" : "sent"
     }
-    const readers = new Set(readBy.map(jidKey))
+    const readers = new Set(readBy.map(canonicalJid))
     return peers.every(peer => readers.has(peer)) ? "read" : "delivered"
   }
 
   // 1:1: the peer's read receipt is the only thing that turns ticks blue.
-  if (readBy.some(jid => !!jid && !isMe(jid))) return "read"
-  if (READ_RECEIPTS.has(status)) return "read"
+  if (readBy.length > 0) return "read"
+  if (peerRead) return "read"
   return delivered ? "delivered" : "sent"
 }
 

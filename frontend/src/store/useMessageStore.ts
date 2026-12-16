@@ -187,63 +187,72 @@ export const useMessageStore = create<MessageStore>()(
 
     // Legacy single-status path, kept for compatibility with any caller that
     // still uses it. The event bridge below uses applyReceipt instead.
-    updateMessageReceipt: (chatId, messageId, status) =>
-      set(state => {
-        const msgs = state.messages[chatId]
-        if (!msgs) return
-        const idx = msgs.findIndex(m => m.Info?.ID === messageId)
-        if (idx < 0) return
-        msgs[idx] = { ...msgs[idx], receiptStatus: status }
-      }),
+    //
+    // Both receipt actions replace the message object, the chat's array and
+    // the messages map entry instead of mutating fields in place: components
+    // subscribe with `s => s.messages[chatId]` and rows are memoized on the
+    // message object, so only fresh references can re-render the tick UI.
+    updateMessageReceipt: (chatId, messageId, status) => {
+      const msgs = get().messages[chatId]
+      if (!msgs) return
+      const idx = msgs.findIndex(m => m.Info?.ID === messageId)
+      if (idx < 0) return
+      const next = msgs.slice()
+      next[idx] = { ...msgs[idx], receiptStatus: status }
+      set({ messages: { ...get().messages, [chatId]: next } })
+    },
 
-    applyReceipt: (chatId, messageIDs, status, senderJID, myJID) =>
-      set(state => {
-        const msgs = state.messages[chatId]
-        if (!msgs || !Array.isArray(messageIDs) || messageIDs.length === 0) return
-        const sender = typeof senderJID === "string" ? senderJID : ""
-        const mine = typeof myJID === "string" ? myJID : ""
-        // A read ack from our own phone is a second-device sync, not a reader.
-        const fromSelf =
-          !!sender &&
-          ((!!mine && (sender === mine || jidKey(sender) === jidKey(mine))) || isMe(sender))
-        if (fromSelf) return
+    applyReceipt: (chatId, messageIDs, status, senderJID, myJID) => {
+      const msgs = get().messages[chatId]
+      if (!msgs || !Array.isArray(messageIDs) || messageIDs.length === 0) return
+      const sender = typeof senderJID === "string" ? senderJID : ""
+      const mine = typeof myJID === "string" ? myJID : ""
+      // A read ack from our own phone is a second-device sync, not a reader.
+      const fromSelf =
+        !!sender &&
+        ((!!mine && (sender === mine || jidKey(sender) === jidKey(mine))) || isMe(sender))
+      if (fromSelf) return
 
-        const normalized = (status || "").toLowerCase()
-        // Self-categories mean "our other device", never another reader — skip
-        // regardless of which JID form the backend attached to the receipt.
-        if (SELF_TYPES.has(normalized)) return
-        const isRead = READ_RECEIPTS.has(normalized)
-        const isDelivered = DELIVERED_RECEIPTS.has(normalized)
-        if (!isRead && !isDelivered) return
+      const normalized = (status || "").toLowerCase()
+      // Self-categories mean "our other device", never another reader — skip
+      // regardless of which JID form the backend attached to the receipt.
+      if (SELF_TYPES.has(normalized)) return
+      const isRead = READ_RECEIPTS.has(normalized)
+      const isDelivered = DELIVERED_RECEIPTS.has(normalized)
+      if (!isRead && !isDelivered) return
 
-        for (const id of messageIDs) {
-          if (!id) continue
-          const idx = msgs.findIndex(m => m?.Info?.ID === id)
-          if (idx < 0) continue
-          const msg = msgs[idx]
-          // Only messages we sent can have readers.
-          if (!msg?.Info?.IsFromMe) continue
+      const ids = new Set(messageIDs.filter(Boolean))
+      if (ids.size === 0) return
 
-          if (isRead) {
-            if (sender) {
-              if (!msg.readBy) msg.readBy = []
-              if (!msg.readBy.some(j => jidKey(j) === jidKey(sender))) msg.readBy.push(sender)
-            }
-            msg.receiptStatus = "read"
-          } else {
-            if (sender) {
-              if (!msg.deliveredTo) msg.deliveredTo = []
-              if (!msg.deliveredTo.some(j => jidKey(j) === jidKey(sender))) {
-                msg.deliveredTo.push(sender)
-              }
-            }
-            // A later delivery ack must not drag a read message back to gray.
-            if (!READ_RECEIPTS.has((msg.receiptStatus ?? "").toLowerCase())) {
-              msg.receiptStatus = "delivered"
-            }
-          }
+      let changed = false
+      const next = msgs.map(msg => {
+        if (!msg?.Info?.ID || !ids.has(msg.Info.ID)) return msg
+        // Only messages we sent can have readers.
+        if (!msg.Info.IsFromMe) return msg
+
+        if (isRead) {
+          const readBy = msg.readBy ?? []
+          const known = !!sender && readBy.some(j => jidKey(j) === jidKey(sender))
+          const nextReadBy = sender && !known ? [...readBy, sender] : readBy
+          if (nextReadBy === readBy && msg.receiptStatus === "read") return msg
+          changed = true
+          return { ...msg, readBy: nextReadBy, receiptStatus: "read" }
         }
-      }),
+
+        const deliveredTo = msg.deliveredTo ?? []
+        const known = !!sender && deliveredTo.some(j => jidKey(j) === jidKey(sender))
+        const nextDeliveredTo = sender && !known ? [...deliveredTo, sender] : deliveredTo
+        // A later delivery ack must not drag a read message back to gray.
+        const keepStatus = READ_RECEIPTS.has((msg.receiptStatus ?? "").toLowerCase())
+        const nextStatus = keepStatus ? msg.receiptStatus : "delivered"
+        if (nextDeliveredTo === deliveredTo && nextStatus === msg.receiptStatus) return msg
+        changed = true
+        return { ...msg, deliveredTo: nextDeliveredTo, receiptStatus: nextStatus }
+      })
+
+      if (!changed) return
+      set({ messages: { ...get().messages, [chatId]: next } })
+    },
 
     setMessageReaders: (chatId, messageId, rows) =>
       set(state => {
