@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -54,12 +55,36 @@ type BlockedContact struct {
 	Name string `json:"name"`
 }
 
-// GetPrivacySettings fetches the user's current privacy settings from the server.
-func (a *Api) GetPrivacySettings() (PrivacySettingsResponse, error) {
-	if a.waClient.Store.ID == nil {
-		return PrivacySettingsResponse{}, fmt.Errorf("not logged in")
+// privacyFetcher is the part of the WhatsApp client the privacy helpers
+// need; *whatsmeow.Client implements it, and tests use a fake.
+type privacyFetcher interface {
+	TryFetchPrivacySettings(ctx context.Context, ignoreCache bool) (*types.PrivacySettings, error)
+}
+
+// privacySettingsCopy reads the client's privacy settings into a private
+// value. HyperMeow keeps them in an atomic cache and its notification handler
+// rewrites the cached struct IN PLACE on the event goroutine
+// (parsePrivacySettings on the pointer TryFetchPrivacySettings returns), so
+// fields must never be read off the shared pointer: the struct is copied
+// once, immediately, and only the copy is used afterwards. ignoreCache forces
+// a fresh reply from the server (it becomes the cache too, so the copy is
+// still taken at once).
+func privacySettingsCopy(client privacyFetcher, ctx context.Context, ignoreCache bool) (types.PrivacySettings, error) {
+	if client == nil {
+		return types.PrivacySettings{}, fmt.Errorf("WhatsApp client is not ready")
 	}
-	settings := a.waClient.GetPrivacySettings(a.ctx)
+	p, err := client.TryFetchPrivacySettings(ctx, ignoreCache)
+	if err != nil {
+		return types.PrivacySettings{}, err
+	}
+	if p == nil {
+		return types.PrivacySettings{}, fmt.Errorf("the server returned no privacy settings")
+	}
+	return *p, nil
+}
+
+// privacyResponse maps a copied settings value to the wire DTO.
+func privacyResponse(settings types.PrivacySettings) PrivacySettingsResponse {
 	return PrivacySettingsResponse{
 		GroupAdd:     string(settings.GroupAdd),
 		LastSeen:     string(settings.LastSeen),
@@ -69,23 +94,120 @@ func (a *Api) GetPrivacySettings() (PrivacySettingsResponse, error) {
 		Online:       string(settings.Online),
 		CallAdd:      string(settings.CallAdd),
 		Defense:      string(settings.Defense),
-	}, nil
+	}
+}
+
+// readReceiptsKnown reports whether v is a meaningful read-receipts value
+// and, if so, whether receipts are on. Only "all" and "none" are meaningful;
+// anything else (including the empty value of a failed fetch) is unknown.
+func readReceiptsKnown(v types.PrivacySetting) (on, known bool) {
+	switch v {
+	case types.PrivacySettingAll:
+		return true, true
+	case types.PrivacySettingNone:
+		return false, true
+	default:
+		return false, false
+	}
+}
+
+// readReceiptDecision reports whether a read receipt may be sent, given the
+// server's read-receipts value and the error (if any) of resolving it. It
+// fails closed: only a successfully read "all" allows the receipt. "none",
+// a malformed/unrecognised value and an unavailable setting all suppress it,
+// because a read receipt discloses that the message was read.
+func readReceiptDecision(v types.PrivacySetting, err error) bool {
+	if err != nil {
+		return false
+	}
+	on, known := readReceiptsKnown(v)
+	return known && on
+}
+
+// resolveReadReceipts reads the server's current read-receipts value for a
+// receipt decision: a fresh private copy (privacySettingsCopy), never the
+// shared cache. Any failure leaves the value unknown.
+func (a *Api) resolveReadReceipts() (types.PrivacySetting, error) {
+	client := a.waClient
+	if client == nil {
+		return "", fmt.Errorf("WhatsApp client is not ready")
+	}
+	p, err := privacySettingsCopy(client, a.ctx, true)
+	if err != nil {
+		return "", err
+	}
+	return p.ReadReceipts, nil
+}
+
+// GetPrivacySettings fetches the user's current privacy settings from the
+// server. It reads a fresh private copy (privacySettingsCopy), never
+// HyperMeow's shared cache, so a concurrent privacy notification cannot hand
+// back a half-rewritten struct. A logout racing the call surfaces as an error
+// instead of zero values.
+func (a *Api) GetPrivacySettings() (PrivacySettingsResponse, error) {
+	client := a.waClient
+	if client == nil || client.Store == nil || client.Store.ID == nil {
+		return PrivacySettingsResponse{}, fmt.Errorf("not logged in")
+	}
+	settings, err := privacySettingsCopy(client, a.ctx, true)
+	if err != nil {
+		return PrivacySettingsResponse{}, err
+	}
+	return privacyResponse(settings), nil
 }
 
 // SetPrivacySetting updates a single privacy setting on the server.
 // settingType: "groupadd", "last", "status", "profile", "readreceipts", "online", "calladd", "defense"
 // value: "all", "contacts", "contact_blacklist", "none", "match_last_seen", "known", "on_standard" (defense on), "off" (defense off)
+//
+// The read-receipts category goes through setReadReceiptsCAS: it is written
+// only against a value just read from the server, so a save (or a rollback)
+// can never turn receipts on from an unknown/default state.
 func (a *Api) SetPrivacySetting(settingType, value string) error {
-	if a.waClient.Store.ID == nil {
-		return fmt.Errorf("not logged in")
-	}
 	st := types.PrivacySettingType(settingType)
 	val := types.PrivacySetting(value)
-	_, err := a.waClient.SetPrivacySetting(a.ctx, st, val)
-	if err != nil {
+	if st == types.PrivacySettingTypeReadReceipts {
+		return a.setReadReceiptsCAS(val)
+	}
+	client := a.waClient
+	if client == nil || client.Store == nil || client.Store.ID == nil {
+		return fmt.Errorf("not logged in")
+	}
+	if _, err := client.SetPrivacySetting(a.ctx, st, val); err != nil {
 		return err
 	}
 	slog.Info(fmt.Sprintf("Set %s → %s", settingType, value), "source", "privacy")
+	return nil
+}
+
+// setReadReceiptsCAS writes the read-receipts privacy category as a
+// compare-and-set: the server's current value is read first (a fresh private
+// copy), an equal value is a no-op, and turning receipts ON is refused while
+// that value is unknown. Turning them on is the one direction that discloses
+// reading, so it must never be the implicit result of a save or rollback over
+// a default ("on") that was only assumed. loginMu (held by Logout and Login)
+// keeps a logout from swapping the session between the read and the write.
+func (a *Api) setReadReceiptsCAS(val types.PrivacySetting) error {
+	a.loginMu.Lock()
+	defer a.loginMu.Unlock()
+	client := a.waClient
+	if client == nil || client.Store == nil || client.Store.ID == nil {
+		return fmt.Errorf("not logged in")
+	}
+	cur, err := privacySettingsCopy(client, a.ctx, true)
+	if err != nil {
+		return fmt.Errorf("read the current read-receipt setting: %w", err)
+	}
+	if cur.ReadReceipts == val {
+		return nil
+	}
+	if _, known := readReceiptsKnown(cur.ReadReceipts); !known && val == types.PrivacySettingAll {
+		return fmt.Errorf("read receipts not changed: the server's current value is unknown")
+	}
+	if _, err := client.SetPrivacySetting(a.ctx, types.PrivacySettingTypeReadReceipts, val); err != nil {
+		return err
+	}
+	slog.Info(fmt.Sprintf("Set readreceipts → %s", val), "source", "privacy")
 	return nil
 }
 
@@ -204,11 +326,11 @@ func (a *Api) GetDisappearingTimer(chatJID string) (int64, error) {
 }
 
 func (a *Api) SetStatusPrivacy(value string) error {
-	if a.waClient.Store.ID == nil {
+	client := a.waClient
+	if client == nil || client.Store == nil || client.Store.ID == nil {
 		return fmt.Errorf("not logged in")
 	}
-	_, err := a.waClient.SetPrivacySetting(a.ctx, types.PrivacySettingTypeStatus, types.PrivacySetting(value))
-	if err != nil {
+	if _, err := client.SetPrivacySetting(a.ctx, types.PrivacySettingTypeStatus, types.PrivacySetting(value)); err != nil {
 		return err
 	}
 	slog.Info(fmt.Sprintf("Set status privacy → %s", value), "source", "privacy")
@@ -216,25 +338,19 @@ func (a *Api) SetStatusPrivacy(value string) error {
 }
 
 // TryFetchPrivacySettings fetches the user's privacy settings, either from
-// the in-memory cache or from the server if ignoreCache is true.
+// the in-memory cache or from the server if ignoreCache is true. Either way
+// the reply is a private copy taken at once: HyperMeow's cached struct is
+// rewritten in place by its notification handler.
 func (a *Api) TryFetchPrivacySettings(ignoreCache bool) (PrivacySettingsResponse, error) {
-	if a.waClient == nil {
+	client := a.waClient
+	if client == nil {
 		return PrivacySettingsResponse{}, fmt.Errorf("WhatsApp client is not ready")
 	}
-	settings, err := a.waClient.TryFetchPrivacySettings(a.ctx, ignoreCache)
+	settings, err := privacySettingsCopy(client, a.ctx, ignoreCache)
 	if err != nil {
 		return PrivacySettingsResponse{}, err
 	}
-	return PrivacySettingsResponse{
-		GroupAdd:     string(settings.GroupAdd),
-		LastSeen:     string(settings.LastSeen),
-		Status:       string(settings.Status),
-		Profile:      string(settings.Profile),
-		ReadReceipts: string(settings.ReadReceipts),
-		Online:       string(settings.Online),
-		CallAdd:      string(settings.CallAdd),
-		Defense:      string(settings.Defense),
-	}, nil
+	return privacyResponse(settings), nil
 }
 
 // handleBlocklistEvent processes a blocklist mutation from app state sync.

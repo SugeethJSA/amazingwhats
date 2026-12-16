@@ -921,6 +921,18 @@ func (a *Api) MarkRead(chatJID string, messageIDs []string, Type string) error {
 		return err
 	}
 	if Type == "read-msg" {
+		// A read receipt discloses that the message was read, so it is sent
+		// only when the server's read-receipt setting is known to be "all".
+		// Resolving it explicitly (fresh copy) and failing closed here stops
+		// HyperMeow's own MarkRead from consulting GetPrivacySettings, whose
+		// zero value on a failed fetch sends a real "read". The local read
+		// state is the frontend's (unreadCount); nothing in the backend marks
+		// messages read, so a suppressed receipt changes nothing local.
+		rr, rrErr := a.resolveReadReceipts()
+		if !readReceiptDecision(rr, rrErr) {
+			slog.Debug("Read receipt suppressed", "source", "message", "reason", "read receipts are off or unknown")
+			return nil
+		}
 		for _, msgID := range messageIDs {
 			// Optimistic temp IDs are local-only bubbles: no store row and no
 			// WhatsApp message to acknowledge yet. Skipping them here is what
@@ -942,7 +954,7 @@ func (a *Api) MarkRead(chatJID string, messageIDs []string, Type string) error {
 			}
 			senderJID := msg.Info.Sender
 			ids := []types.MessageID{msgID}
-			err = a.waClient.MarkRead(a.ctx, ids, time.Now(), parsedChatJID, senderJID)
+			err = a.waClient.MarkRead(a.ctx, ids, time.Now(), parsedChatJID, senderJID, types.ReceiptTypeRead)
 			if err != nil {
 				log.Printf("MarkRead error for message %s: %v", msgID, err)
 			}
