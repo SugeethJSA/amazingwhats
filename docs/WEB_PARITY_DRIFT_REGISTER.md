@@ -98,10 +98,10 @@ Checked directly against the module source (`%USERPROFILE%\go\pkg\mod\github.com
 
 | D-SENDGUARD-001 | Refuse forwards, media and contact cards to blocked or left chats (port of upstream b81749b). | `api/message.go`, `api/media.go`, `api/privacy.go`, new `api/send_guard.go`, new `api/send_guard_test.go` | FIXED (gate_SENDGUARD GREEN, Critic PASS) |
 | D-AUDIOJIT-001 | Cap the playback jitter buffer and move it to a lock-free SPSC PCM ring (upstream cd56ddc, 1eed1ba). | `api/audio_bridge.go`, `api/audio_bridge_test.go` | FIXED (gate_W22A GREEN, Critic PASS) |
-| D-DBPERM-001 | Restrict session/data DB files to 0600 and dirs to 0700, tightening legacy modes (upstream 3e4325d). | `internal/misc/misc.go`, `internal/wa/db.go`, `internal/store/db.go` | OPEN |
-| D-CONTACTSAN-001 | Strip bidi/control chars and invalid UTF-8 from remote contact and chat names (upstream 18fbf49, 07ef80e). | `api/contact.go`, `api/chat.go`, new `api/sanitize_test.go` | OPEN |
+| D-DBPERM-001 | Restrict session/data DB files to 0600 and dirs to 0700, tightening legacy modes (upstream 3e4325d). | `internal/misc/misc.go`, `internal/wa/db.go`, `internal/store/db.go` | FIXED (gate_W22B GREEN, Critic PASS + remediation) |
+| D-CONTACTSAN-001 | Strip bidi/control chars and invalid UTF-8 from remote contact and chat names (upstream 18fbf49, 07ef80e). | `api/contact.go`, `api/chat.go`, new `api/sanitize_test.go` | FIXED (gate_W22B GREEN, Critic PASS + remediation; sibling name surfaces deferred) |
 | D-SENDGUARD-002 | Canonicalize counterpart JIDs before blocklist matching and test the PN/LID fallback (Critic remediation of D-SENDGUARD-001). | `api/send_guard.go`, `api/send_guard_test.go` | FIXED (gate_W22A GREEN, Critic PASS; test-hardening minor deferred) |
-| D-HISTORE-001 | Advertise on-demand history-sync capabilities before pairing and stop old sync messages overwriting newer chat previews (upstream 5502e19 parts). | `internal/wa/client.go`, `internal/store/message.go` | OPEN |
+| D-HISTORE-001 | Advertise on-demand history-sync capabilities before pairing and stop old sync messages overwriting newer chat previews (upstream 5502e19 parts). | `internal/wa/client.go`, `internal/store/message.go` | FIXED (gate_W22B GREEN, Critic PASS + remediation) |
 
 ## Rules
 

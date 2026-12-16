@@ -233,7 +233,16 @@ func (ms *MessageStore) ProcessMessageEvent(ctx context.Context, sd store.LIDSto
 		IsFromMe:    msg.Info.IsFromMe,
 	}
 
-	ms.chatListMap.Set(chat, chatMsg)
+	// History syncs (especially on-demand backfills) contain old messages and
+	// may arrive newest-first. Never let one of those replace a newer chat-list
+	// preview that is already cached. The check-and-set holds the map's own
+	// mutex so concurrent events cannot both read the same stale preview.
+	previewMap, previewMu := ms.chatListMap.GetMapWithMutex()
+	previewMu.Lock()
+	if current, ok := previewMap[chat]; !ok || chatMsg.MessageTime >= current.MessageTime {
+		previewMap[chat] = chatMsg
+	}
+	previewMu.Unlock()
 
 	err := ms.InsertMessage(&msg.Info, msg.Message, parsedHTML)
 	if err != nil {

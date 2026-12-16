@@ -8,9 +8,12 @@ import (
 
 	"github.com/lugvitc/amazingwhats/internal/misc"
 	_ "github.com/mattn/go-sqlite3"
+	"github.com/polymorfa/hypermeow/proto/waCompanionReg"
+	waStore "github.com/polymorfa/hypermeow/store"
 	"github.com/polymorfa/hypermeow/store/sqlstore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 )
 
 // newTestContainer builds a real, fully upgraded whatsmeow store against a
@@ -115,4 +118,76 @@ func TestNewClient_AutoReconnectHook(t *testing.T) {
 			assert.Equal(t, tt.want, hook(tt.err))
 		})
 	}
+}
+
+// preserveDeviceProps snapshots the global pairing template and restores it
+// after the test. waStore.DeviceProps is package-level mutable state in
+// hypermeow, so tests that change it must not leak into each other.
+func preserveDeviceProps(t *testing.T) {
+	t.Helper()
+	original := proto.Clone(waStore.DeviceProps)
+	t.Cleanup(func() { waStore.DeviceProps = original.(*waCompanionReg.DeviceProps) })
+}
+
+func TestConfigureHistorySync_OnDemandFlags(t *testing.T) {
+	preserveDeviceProps(t)
+	waStore.DeviceProps.HistorySyncConfig = nil
+
+	configureHistorySync()
+
+	config := waStore.DeviceProps.GetHistorySyncConfig()
+	require.NotNil(t, config)
+	assert.True(t, config.GetOnDemandReady(), "on-demand history must be advertised")
+	assert.True(t, config.GetCompleteOnDemandReady(), "complete on-demand history must be advertised")
+}
+
+func TestConfigureHistorySync_PreservesRequireFullSync(t *testing.T) {
+	preserveDeviceProps(t)
+
+	tests := []struct {
+		name  string
+		prior bool
+	}{
+		{"default false stays false", false},
+		{"opt-in true stays true", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// applyFullHistoryRelink (api/auth.go) flips this before pairing and
+			// restores it afterwards; configureHistorySync must never clobber it.
+			waStore.DeviceProps.RequireFullSync = proto.Bool(tt.prior)
+
+			configureHistorySync()
+
+			require.NotNil(t, waStore.DeviceProps.RequireFullSync)
+			assert.Equal(t, tt.prior, waStore.DeviceProps.GetRequireFullSync())
+		})
+	}
+}
+
+func TestConfigureHistorySync_Limits(t *testing.T) {
+	preserveDeviceProps(t)
+
+	configureHistorySync()
+
+	config := waStore.DeviceProps.GetHistorySyncConfig()
+	require.NotNil(t, config)
+	assert.Equal(t, uint32(365), config.GetFullSyncDaysLimit())
+	assert.Equal(t, uint32(1024), config.GetFullSyncSizeMbLimit())
+	assert.Equal(t, uint32(10240), config.GetStorageQuotaMb())
+	assert.Equal(t, uint32(30), config.GetRecentSyncDaysLimit())
+	assert.Equal(t, uint32(100), config.GetInitialSyncMaxMessagesPerChat())
+}
+
+func TestConfigureHistorySync_Idempotent(t *testing.T) {
+	preserveDeviceProps(t)
+
+	configureHistorySync()
+	first := proto.Clone(waStore.DeviceProps.GetHistorySyncConfig())
+	require.NotNil(t, first)
+
+	configureHistorySync()
+
+	assert.True(t, proto.Equal(first, waStore.DeviceProps.GetHistorySyncConfig()),
+		"a second call must not change the advertised config")
 }
