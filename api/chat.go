@@ -107,11 +107,11 @@ func (a *Api) GetChatList() ([]ChatElement, error) {
 			jidString := cm.JID.String()
 			name := ""
 			if g, ok := groupMeta.byJID[jidString]; ok {
-				name = g.Name
+				name = sanitizeRemoteName(g.Name)
 				parentJID = g.ParentJID
-				parentName = g.ParentName
+				parentName = sanitizeRemoteName(g.ParentName)
 				if parentName == "" && parentJID != "" {
-					parentName = groupMeta.parentName(parentJID)
+					parentName = sanitizeRemoteName(groupMeta.parentName(parentJID))
 				}
 				isCommunityGroup = parentJID != ""
 				isCommunityParent = g.IsParent
@@ -132,7 +132,7 @@ func (a *Api) GetChatList() ([]ChatElement, error) {
 			}
 			fc = Contact{
 				JID:      cm.JID.String(),
-				FullName: name,
+				FullName: sanitizeRemoteName(name),
 			}
 		} else {
 			contact, err := a.waClient.Store.Contacts.GetContact(a.ctx, cm.JID.ToNonAD())
@@ -142,15 +142,15 @@ func (a *Api) GetChatList() ([]ChatElement, error) {
 				log.Println("GetChatList: contact lookup failed, using fallback:", cm.JID.String(), err)
 				fc = Contact{
 					JID:      cm.JID.String(),
-					PushName: cm.JID.User,
+					PushName: sanitizeRemoteName(cm.JID.User),
 					Phno:     phone,
 				}
 			} else {
 				fc = Contact{
 					JID:        cm.JID.String(),
-					Short:      contact.FirstName,
-					FullName:   contact.FullName,
-					PushName:   contact.PushName,
+					Short:      sanitizeRemoteName(contact.FirstName),
+					FullName:   sanitizeRemoteName(contact.FullName),
+					PushName:   sanitizeRemoteName(contact.PushName),
 					Phno:       phone,
 					IsBusiness: contact.BusinessName != "",
 				}
@@ -186,22 +186,24 @@ func (a *Api) chatListSenderName(cm store.ChatMessage) string {
 	}
 	jid, err := types.ParseJID(cm.Sender)
 	if err != nil {
-		return cm.Sender
+		return sanitizeRemoteName(cm.Sender)
 	}
 	contact, err := a.waClient.Store.Contacts.GetContact(a.ctx, jid.ToNonAD())
 	if err != nil {
-		return jid.User
+		return sanitizeRemoteName(jid.User)
 	}
-	if contact.FullName != "" {
-		return contact.FullName
+	// Sanitize before the emptiness check: a name of only control or bidi
+	// characters must fall through to the next candidate, not render blank.
+	if name := sanitizeRemoteName(contact.FullName); name != "" {
+		return name
 	}
-	if contact.PushName != "" {
-		return contact.PushName
+	if name := sanitizeRemoteName(contact.PushName); name != "" {
+		return name
 	}
 	if num, perr := phonenumbers.Parse("+"+jid.User, ""); perr == nil {
 		return phonenumbers.Format(num, phonenumbers.INTERNATIONAL)
 	}
-	return jid.User
+	return sanitizeRemoteName(jid.User)
 }
 
 // GetChannelList returns the followed Channels (newsletter feeds), named via
@@ -210,9 +212,11 @@ func (a *Api) GetChannelList() ([]ChatElement, error) {
 	cmList := a.messageStore.GetChannelList()
 	ce := make([]ChatElement, len(cmList))
 	for i, cm := range cmList {
-		name := cm.JID.User
-		if info, err := a.waClient.GetNewsletterInfo(a.ctx, cm.JID); err == nil && info != nil && info.ThreadMeta.Name.Text != "" {
-			name = info.ThreadMeta.Name.Text
+		name := sanitizeRemoteName(cm.JID.User)
+		if info, err := a.waClient.GetNewsletterInfo(a.ctx, cm.JID); err == nil && info != nil {
+			if cleaned := sanitizeRemoteName(info.ThreadMeta.Name.Text); cleaned != "" {
+				name = cleaned
+			}
 		}
 		ce[i] = ChatElement{
 			LatestMessage: cm.MessageText,
@@ -292,7 +296,7 @@ func (a *Api) SearchNewsletters(query string) ([]ChatElement, error) {
 	info, err := a.waClient.GetNewsletterInfoWithInvite(a.ctx, query)
 	if err == nil {
 		out = append(out, ChatElement{
-			Contact: Contact{JID: info.ID.String(), FullName: info.ThreadMeta.Name.Text},
+			Contact: Contact{JID: info.ID.String(), FullName: sanitizeRemoteName(info.ThreadMeta.Name.Text)},
 		})
 		return out, nil
 	}
@@ -300,7 +304,7 @@ func (a *Api) SearchNewsletters(query string) ([]ChatElement, error) {
 		info, err = a.waClient.GetNewsletterInfo(a.ctx, jid)
 		if err == nil {
 			out = append(out, ChatElement{
-				Contact: Contact{JID: info.ID.String(), FullName: info.ThreadMeta.Name.Text},
+				Contact: Contact{JID: info.ID.String(), FullName: sanitizeRemoteName(info.ThreadMeta.Name.Text)},
 			})
 		}
 	}

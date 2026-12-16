@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/nyaruka/phonenumbers"
 	"github.com/polymorfa/hypermeow"
@@ -19,6 +21,69 @@ type Contact struct {
 	PushName   string `json:"push_name"`
 	IsBusiness bool   `json:"is_business"`
 	AvatarURL  string `json:"avatar_url"`
+}
+
+// remoteNameMax caps one remote-supplied display name. Names are rendered in
+// single-line widgets and cross the IPC boundary, so a crafted payload must
+// not make one unbounded. Upstream caps a whole contact card at 256 entries;
+// 128 runes is already far beyond any real WhatsApp push name, contact name,
+// group subject or channel title.
+const remoteNameMax = 128
+
+// sanitizeRemoteName makes a name received from WhatsApp (push name, contact
+// name, group subject, channel title) safe to put in a UI model:
+//   - invalid UTF-8 is replaced with utf8.RuneError: GTK/Pango reject invalid
+//     text outright, so nothing downstream may see it;
+//   - Unicode format characters (Cf) are dropped: bidi controls
+//     (LRM/RLM/ALM, embeddings/overrides U+202A..U+202E, isolates
+//     U+2066..U+2069) can visually reorder a name around its phone number,
+//     and zero-width spaces, BOM and soft hyphen are invisible noise.
+//     ZWJ and ZWNJ are kept: emoji sequences and complex scripts need them;
+//   - control characters (Cc) and line/paragraph separators are collapsed to
+//     one space (a line break in a received card separates name from phone);
+//   - the result is trimmed to a fixed point (trailing spaces and joiners
+//     are removed until none remain: a joiner would attach to whatever the
+//     UI renders next) and capped at remoteNameMax runes.
+func sanitizeRemoteName(s string) string {
+	s = strings.ToValidUTF8(s, string(utf8.RuneError))
+	var sb strings.Builder
+	sb.Grow(min(len(s), remoteNameMax*utf8.UTFMax))
+	space := false
+	written := 0
+	for _, r := range s {
+		switch {
+		case r == '\u200c' || r == '\u200d': // ZWNJ, ZWJ
+			if written < remoteNameMax {
+				sb.WriteRune(r)
+				written++
+			}
+			space = false
+		case unicode.Is(unicode.Cf, r):
+			continue
+		case unicode.IsControl(r) || r == '\u2028' || r == '\u2029':
+			if !space && written < remoteNameMax {
+				sb.WriteByte(' ')
+				written++
+			}
+			space = true
+		default:
+			if written < remoteNameMax {
+				sb.WriteRune(r)
+				written++
+			}
+			space = false
+		}
+	}
+	// Trim to a fixed point: removing a joiner can expose a trailing space
+	// and vice versa, so one ordered pass could leave "Ada " for "Ada \u200d".
+	out := sb.String()
+	for {
+		trimmed := strings.TrimRight(strings.TrimSpace(out), "\u200c\u200d")
+		if trimmed == out {
+			return out
+		}
+		out = trimmed
+	}
 }
 
 // isUserJIDServer reports whether a server can host a 1:1 user identity.
@@ -125,17 +190,22 @@ func (a *Api) GetContact(jid types.JID) (*Contact, error) {
 
 	// An empty stub is a normal, expected result (e.g. an unknown sender).
 	// Return a minimal contact so callers fall back to push name / phone
-	// naturally instead of surfacing a binding error.
-	if contact.FirstName == "" && contact.FullName == "" && contact.PushName == "" && contact.BusinessName == "" {
+	// naturally instead of surfacing a binding error. Names are sanitized
+	// first, so a name made only of control or bidi characters counts as
+	// no name at all.
+	fullName := sanitizeRemoteName(contact.FullName)
+	firstName := sanitizeRemoteName(contact.FirstName)
+	pushName := sanitizeRemoteName(contact.PushName)
+	if firstName == "" && fullName == "" && pushName == "" && contact.BusinessName == "" {
 		return &Contact{Phno: formattedPhone, JID: jid.String()}, nil
 	}
 
 	return &Contact{
 		Phno:       formattedPhone,
 		JID:        jid.String(),
-		FullName:   contact.FullName,
-		Short:      contact.FirstName,
-		PushName:   contact.PushName,
+		FullName:   fullName,
+		Short:      firstName,
+		PushName:   pushName,
 		IsBusiness: contact.BusinessName != "",
 	}, nil
 }
@@ -176,17 +246,21 @@ func (a *Api) FetchContacts() ([]Contact, error) {
 		if err != nil || !phonenumbers.IsValidNumber(num) {
 			continue
 		}
-		// Skip empty stubs that have no name data at all
-		if c.FirstName == "" && c.FullName == "" && c.PushName == "" && c.BusinessName == "" {
+		fullName := sanitizeRemoteName(c.FullName)
+		firstName := sanitizeRemoteName(c.FirstName)
+		pushName := sanitizeRemoteName(c.PushName)
+		// Skip empty stubs that have no name data at all (after cleanup: a
+		// name made only of control or bidi characters counts as none).
+		if firstName == "" && fullName == "" && pushName == "" && c.BusinessName == "" {
 			continue
 		}
 
 		contacts = append(contacts, Contact{
 			Phno:       phonenumbers.Format(num, phonenumbers.INTERNATIONAL),
 			JID:        jid.String(),
-			FullName:   c.FullName,
-			Short:      c.FirstName,
-			PushName:   c.PushName,
+			FullName:   fullName,
+			Short:      firstName,
+			PushName:   pushName,
 			IsBusiness: c.BusinessName != "",
 		})
 	}
