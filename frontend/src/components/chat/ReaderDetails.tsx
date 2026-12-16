@@ -138,7 +138,13 @@ function ReaderRow({ row }: { row: MessageReceiptRow }) {
     <div className="flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-dark-tertiary">
       <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-300 text-gray-500 dark:bg-gray-600 dark:text-gray-400 [&_svg]:h-5 [&_svg]:w-5">
         {avatar ? (
-          <img src={avatar} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
+          <img
+            src={avatar}
+            alt=""
+            className="h-full w-full object-cover"
+            loading="lazy"
+            decoding="async"
+          />
         ) : (
           <UserAvatar />
         )}

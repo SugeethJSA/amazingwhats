@@ -134,7 +134,13 @@ export function ForwardDialog({ sourceJID, messageID, onClose }: ForwardDialogPr
               >
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-light-tertiary text-sm font-semibold text-light-muted dark:bg-gray-600 dark:text-gray-200">
                   {chat.avatar ? (
-                    <img src={chat.avatar} className="h-10 w-10 rounded-full object-cover" alt="" loading="lazy" decoding="async" />
+                    <img
+                      src={chat.avatar}
+                      className="h-10 w-10 rounded-full object-cover"
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
                   ) : (
                     (chat.name || "?").charAt(0).toUpperCase()
                   )}

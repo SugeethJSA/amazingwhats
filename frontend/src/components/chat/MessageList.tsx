@@ -79,7 +79,15 @@ function TypingAvatar({ jid, name }: { jid: string; name: string }) {
     }
   }, [jid])
   if (src) {
-    return <img src={src} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" loading="lazy" decoding="async" />
+    return (
+      <img
+        src={src}
+        alt=""
+        className="h-8 w-8 shrink-0 rounded-full object-cover"
+        loading="lazy"
+        decoding="async"
+      />
+    )
   }
   return (
     <div

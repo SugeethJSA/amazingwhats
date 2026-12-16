@@ -435,7 +435,15 @@ const MemoizedChatAvatar = memo(
     dark?: boolean
   }) => {
     if (avatar) {
-      return <img src={avatar} alt={name} className="w-full h-full object-cover" loading="lazy" decoding="async" />
+      return (
+        <img
+          src={avatar}
+          alt={name}
+          className="w-full h-full object-cover"
+          loading="lazy"
+          decoding="async"
+        />
+      )
     }
     const bg = getAvatarColor(jid || name, dark)
     return (
@@ -556,7 +564,13 @@ const CommunityStackedAvatar = memo(
           style={{ backgroundColor: communityBg }}
         >
           {communityAvatar ? (
-            <img src={communityAvatar} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
+            <img
+              src={communityAvatar}
+              alt=""
+              className="w-full h-full object-cover"
+              loading="lazy"
+              decoding="async"
+            />
           ) : (
             <PeopleIcon size={18} color={AVATAR_ICON_COLOR} />
           )}
@@ -568,7 +582,13 @@ const CommunityStackedAvatar = memo(
           )}
         >
           {groupAvatar ? (
-            <img src={groupAvatar} alt={groupName} className="w-full h-full object-cover" loading="lazy" decoding="async" />
+            <img
+              src={groupAvatar}
+              alt={groupName}
+              className="w-full h-full object-cover"
+              loading="lazy"
+              decoding="async"
+            />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-light-text dark:bg-dropdown-dark-hover-bg">
               <PeopleIcon size={16} color={AVATAR_ICON_ON_DARK} />

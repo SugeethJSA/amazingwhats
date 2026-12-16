@@ -72,7 +72,15 @@ function CommunitiesIcon() {
     inline person silhouette. Never fabricates an image. */
 function ProfileGlyph({ avatar }: { avatar?: string }) {
   if (avatar) {
-    return <img src={avatar} alt="" className="h-6 w-6 rounded-full object-cover" loading="lazy" decoding="async" />
+    return (
+      <img
+        src={avatar}
+        alt=""
+        className="h-6 w-6 rounded-full object-cover"
+        loading="lazy"
+        decoding="async"
+      />
+    )
   }
   return (
     <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor" aria-hidden="true">

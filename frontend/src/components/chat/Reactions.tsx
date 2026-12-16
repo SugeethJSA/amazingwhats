@@ -100,7 +100,13 @@ function ReactorRow({ jid }: ReactorRowProps) {
     <div className="flex items-center gap-3 py-1.5 px-2 rounded-lg hover:bg-light-secondary dark:hover:bg-dark-tertiary">
       <div className="w-8 h-8 rounded-full overflow-hidden bg-light-tertiary dark:bg-gray-600 shrink-0 flex items-center justify-center text-light-muted dark:text-gray-400 [&_svg]:w-5 [&_svg]:h-5">
         {avatar ? (
-          <img src={avatar} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
+          <img
+            src={avatar}
+            alt=""
+            className="w-full h-full object-cover"
+            loading="lazy"
+            decoding="async"
+          />
         ) : (
           <UserAvatar />
         )}

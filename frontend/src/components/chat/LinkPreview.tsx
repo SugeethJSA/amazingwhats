@@ -123,7 +123,15 @@ export function LinkPreview({ messageId, preview, composer = false, onDismiss }:
           when it decodes, which shakes the virtualized list. */}
       {hasImageArea && (
         <div ref={posterAreaRef} className="w-full h-40 bg-black/20">
-          {image && <img src={image} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />}
+          {image && (
+            <img
+              src={image}
+              alt=""
+              className="w-full h-full object-cover"
+              loading="lazy"
+              decoding="async"
+            />
+          )}
         </div>
       )}
       <div className="flex items-start gap-2 p-2">

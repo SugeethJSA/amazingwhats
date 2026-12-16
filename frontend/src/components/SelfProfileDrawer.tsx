@@ -268,7 +268,9 @@ export function SelfProfileDrawer() {
                   src={coverURL}
                   alt="Business cover photo"
                   className="h-full w-full object-cover"
-                loading="lazy" decoding="async" />
+                  loading="lazy"
+                  decoding="async"
+                />
               </div>
             ) : (
               <div
@@ -285,7 +287,13 @@ export function SelfProfileDrawer() {
             <div className="relative z-10 -mt-12 px-5">
               <div className="h-24 w-24 overflow-hidden rounded-full border-4 border-light-bg bg-light-tertiary dark:border-dark-bg dark:bg-dark-tertiary">
                 {avatar ? (
-                  <img src={avatar} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
+                  <img
+                    src={avatar}
+                    alt=""
+                    className="h-full w-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                  />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-3xl font-semibold text-light-muted dark:text-dark-muted">
                     {displayName.charAt(0).toUpperCase()}

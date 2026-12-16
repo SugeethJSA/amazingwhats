@@ -167,7 +167,13 @@ export function ChatHeader({
                 }}
               >
                 {chatAvatar ? (
-                  <img src={chatAvatar} alt={chatName} className="w-full h-full object-cover" loading="lazy" decoding="async" />
+                  <img
+                    src={chatAvatar}
+                    alt={chatName}
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                  />
                 ) : (
                   <span style={{ fontSize: 16 }}>{chatName.charAt(0).toUpperCase()}</span>
                 )}
