@@ -88,12 +88,14 @@ func (a *Api) isBlockedChat(ctx context.Context, chat types.JID) (bool, error) {
 		return true, nil
 	}
 	// The entry may carry only the other addressing form of the same contact.
+	// IsBlocked compares JIDs exactly, so the resolved counterpart is stripped
+	// of its device suffix in both directions before matching.
 	if a != nil && a.waClient != nil {
 		if jid.Server == types.HiddenUserServer {
 			if pn, err := a.waClient.Store.LIDs.GetPNForLID(ctx, jid); err == nil && !pn.IsEmpty() && list.IsBlocked(pn.ToNonAD()) {
 				return true, nil
 			}
-		} else if lid, err := a.waClient.Store.LIDs.GetLIDForPN(ctx, jid); err == nil && !lid.IsEmpty() && list.IsBlocked(lid) {
+		} else if lid, err := a.waClient.Store.LIDs.GetLIDForPN(ctx, jid); err == nil && !lid.IsEmpty() && list.IsBlocked(lid.ToNonAD()) {
 			return true, nil
 		}
 	}
