@@ -141,6 +141,13 @@ type Api struct {
 	workerWg       sync.WaitGroup
 	healthCheckCtx context.CancelFunc
 	healthCheckWg  sync.WaitGroup
+
+	// sess is the current account session (see session). Logout ends it,
+	// drains the work registered with it, and only then installs a fresh one.
+	sess atomic.Pointer[session]
+	// eventHandlerSess is the session the registered event handler is bound
+	// to. A handler bound to an ended session is replaced on the next Login.
+	eventHandlerSess *session
 }
 
 // repairGroupNames heals amazingwhats_groups rows that are missing or were
@@ -342,8 +349,13 @@ func (a *Api) reconnectLoop() {
 	clientAtStart := a.waClient
 	loggedOut := clientAtStart == nil || clientAtStart.Store.ID == nil
 	a.lifecycleMu.Unlock()
-	if loggedOut || a.isShuttingDown() {
+	sess := a.curSession()
+	if loggedOut || sess.isClosed() || a.isShuttingDown() {
 		return
+	}
+	var sessDone <-chan struct{}
+	if sess.ctx != nil {
+		sessDone = sess.ctx.Done()
 	}
 
 	loopCtx, gen, cancel, ok := a.beginReconnectLoop()
@@ -353,6 +365,11 @@ func (a *Api) reconnectLoop() {
 	outcome := reconnectAborted
 	defer func() { a.finishReconnectLoop(gen, cancel, outcome) }()
 
+	// The session may have ended while this loop claimed its slot: never
+	// announce or retry a reconnect for it.
+	if sess.isClosed() || a.isShuttingDown() {
+		return
+	}
 	// The task waited in the worker queue; whatsmeow may have reconnected in
 	// the meantime. Don't announce or retry a reconnect that isn't needed.
 	if a.clientIsConnected() {
@@ -376,13 +393,24 @@ func (a *Api) reconnectLoop() {
 			return
 		case <-a.ctx.Done():
 			return
+		case <-sessDone:
+			return
 		case <-time.After(backoff):
 		}
 		if a.isShuttingDown() {
 			return
 		}
 		slog.Info(fmt.Sprintf("Attempt %d/8...", i+1), "source", "reconnect")
-		a.loginMu.Lock()
+		// Never wait for the pairing lock: Login and Logout hold it and a
+		// draining Logout waits for this loop, so waiting here could deadlock
+		// both. whatsmeow still auto-reconnects in the meantime.
+		if !a.loginMu.TryLock() {
+			return
+		}
+		if sess.isClosed() || a.isShuttingDown() {
+			a.loginMu.Unlock()
+			return
+		}
 		client := a.waClient
 		if client == nil || client.Store.ID == nil {
 			a.loginMu.Unlock()
@@ -898,17 +926,31 @@ func (a *Api) startBackground(task func()) bool {
 	if task == nil {
 		return false
 	}
+	// Register the task with the current session: Logout refuses new work
+	// once it ended the session and waits for the queued/running tasks
+	// before it installs the next one.
+	_, done, err := a.op(context.Background())
+	if err != nil {
+		return false
+	}
+	wrapped := func() {
+		defer done()
+		task()
+	}
+	// Checked and sent under taskMu: ServiceShutdown closes taskCh under the
+	// same lock, so a task can never be sent on a closed channel.
 	a.taskMu.Lock()
-	shuttingDown := a.shuttingDown
-	a.taskMu.Unlock()
-	if shuttingDown {
+	defer a.taskMu.Unlock()
+	if a.shuttingDown {
+		done()
 		return false
 	}
 	select {
-	case a.taskCh <- task:
+	case a.taskCh <- wrapped:
 		return true
 	default:
 		// Queue full — drop the task to avoid blocking the event loop.
+		done()
 		log.Println("[bg] worker queue full, dropping task")
 		return false
 	}
@@ -920,6 +962,203 @@ func (a *Api) isShuttingDown() bool {
 	return a.shuttingDown
 }
 
+// session is one account epoch: the state of everything that runs while one
+// WhatsApp account is (or is being) logged in. Logout ends it - new operations
+// are refused and blocked ones are cancelled - drains the work registered with
+// it, and only then installs a fresh one, so a stale call of the old account
+// can never act in the new session.
+type session struct {
+	ctx    context.Context    // cancelled by end (nil before the app context exists)
+	cancel context.CancelFunc //
+	mu     sync.Mutex         // guards closed, stuck and ops.Add
+	closed bool
+	stuck  bool           // a drain gave up: restart needed, never drain again
+	ops    sync.WaitGroup // registered operations
+}
+
+// noSession stands in before the first session is opened (and in tests). It is
+// never ended: there is nothing to tear down yet.
+var noSession = &session{}
+
+// curSession is the current session (never nil).
+func (a *Api) curSession() *session {
+	if s := a.sess.Load(); s != nil {
+		return s
+	}
+	return noSession
+}
+
+// beginSession installs a fresh, open session. Callers replace the current one
+// only after it was ended and drained (Logout) or when none exists yet.
+func (a *Api) beginSession() *session {
+	parent := a.ctx
+	if parent == nil {
+		parent = context.Background()
+	}
+	ctx, cancel := context.WithCancel(parent)
+	s := &session{ctx: ctx, cancel: cancel}
+	a.sess.Store(s)
+	return s
+}
+
+// isClosed reports whether end was called.
+func (s *session) isClosed() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.closed
+}
+
+// end marks the session closed and cancels the contexts of its operations.
+func (s *session) end() {
+	s.mu.Lock()
+	s.closed = true
+	s.mu.Unlock()
+	if s.cancel != nil {
+		s.cancel()
+	}
+}
+
+// markStuck records that a drain gave up with operations still running.
+func (s *session) markStuck() {
+	s.mu.Lock()
+	s.stuck = true
+	s.mu.Unlock()
+}
+
+// isStuck reports whether a drain already gave up on this session.
+func (s *session) isStuck() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.stuck
+}
+
+// errSessionEnded is returned by operations started after Logout ended their
+// session.
+var errSessionEnded = errors.New("session ended (logged out)")
+
+// errOpsStuck is why a Logout did not open the next session: operations of the
+// old one were still running after drainGiveUpAfter.
+var errOpsStuck = errors.New("operations of the old session still running")
+
+// errRestartNeeded is shown when logging out could not finish: the ended
+// session stays current and only a restart can log in again.
+const errRestartNeeded = "Logging out could not finish. Restart the app to log in again."
+
+// op registers an operation with the current session. The returned context
+// ends with ctx or when Logout ends the session; done must be called when the
+// operation returns. Nested operations register again (the count allows it),
+// so an operation may call another.
+func (a *Api) op(ctx context.Context) (context.Context, func(), error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return ctx, func() {}, err
+	}
+	s := a.sess.Load()
+	if s == nil {
+		// No session opened yet (startup, tests): nothing to register with.
+		return ctx, func() {}, nil
+	}
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		return ctx, func() {}, errSessionEnded
+	}
+	// Added under s.mu: end sets closed under the same lock, so no Add can
+	// race a drain's Wait (WaitGroup misuse).
+	s.ops.Add(1)
+	s.mu.Unlock()
+	if s.ctx == nil {
+		return ctx, s.ops.Done, nil
+	}
+	octx, cancel := context.WithCancel(ctx)
+	stop := context.AfterFunc(s.ctx, cancel)
+	return octx, func() {
+		stop()
+		cancel()
+		s.ops.Done()
+	}, nil
+}
+
+// drainWarnAfter is how long a drain waits before logging that operations are
+// holding up a logout (they were cancelled; one ignoring its context is a bug).
+// drainGiveUpAfter is the hard cap: the logout then goes on without them
+// rather than hang forever.
+var (
+	drainWarnAfter   = 10 * time.Second
+	drainGiveUpAfter = 30 * time.Second
+)
+
+// drainSession waits for the operations registered with s before end. It
+// reports false when it gave up - after drainGiveUpAfter, or when the app is
+// shutting down - with operations still running, and records that on the
+// session so a later login does not drain (and hang) again. The waiting
+// goroutine exits once the last operation returns; a straggler that never
+// does leaves it behind, which is why the session is not reused then.
+func (a *Api) drainSession(s *session) bool {
+	if s.isStuck() {
+		// A previous drain already gave up: the session is not reusable and
+		// there is nothing new to wait for.
+		return false
+	}
+	done := make(chan struct{})
+	go func() {
+		s.ops.Wait()
+		close(done)
+	}()
+	var appDone <-chan struct{}
+	if a.ctx != nil {
+		appDone = a.ctx.Done()
+	}
+	warn := time.NewTimer(drainWarnAfter)
+	defer warn.Stop()
+	giveUp := time.NewTimer(drainGiveUpAfter)
+	defer giveUp.Stop()
+	for {
+		select {
+		case <-done:
+			return true
+		case <-warn.C:
+			slog.Warn("Logout: waiting for cancelled operations to return", "source", "auth")
+		case <-giveUp.C:
+			slog.Error("Logout: operations of the old session are still running", "source", "auth")
+			s.markStuck()
+			return false
+		case <-appDone:
+			s.markStuck()
+			return false
+		}
+	}
+}
+
+// ensureSession opens the first session or reopens one that ended (Logout,
+// remote logout). It reports errOpsStuck when a drain already gave up on the
+// old session: only a restart can log in again then.
+func (a *Api) ensureSession() error {
+	if a.sess.Load() == nil {
+		a.beginSession()
+		return nil
+	}
+	s := a.curSession()
+	if !s.isClosed() {
+		return nil
+	}
+	if s.isStuck() {
+		return errOpsStuck
+	}
+	// In-flight events finish first; any later one sees the session ended.
+	// The caller is never one of them: ensureSession runs from RPC entry
+	// points (Login, PairPhone), not from event handling.
+	a.eventMu.Lock()
+	a.eventMu.Unlock() //nolint:staticcheck // barrier
+	if !a.drainSession(s) {
+		return errOpsStuck
+	}
+	a.beginSession()
+	return nil
+}
+
 // startConnectionHealthCheck begins periodic connection health monitoring.
 // It sends a ping every 30 seconds and triggers reconnection if the connection appears stale.
 func (a *Api) startConnectionHealthCheck() {
@@ -929,7 +1168,7 @@ func (a *Api) startConnectionHealthCheck() {
 		return
 	}
 	// A stale Connected event must not restart monitoring after logout.
-	if a.waClient == nil || a.waClient.Store.ID == nil {
+	if a.waClient == nil || a.waClient.Store.ID == nil || a.curSession().isClosed() {
 		a.lifecycleMu.Unlock()
 		return
 	}
@@ -951,7 +1190,7 @@ func (a *Api) startConnectionHealthCheck() {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				if a.isShuttingDown() {
+				if a.isShuttingDown() || a.curSession().isClosed() {
 					return
 				}
 
@@ -1020,6 +1259,11 @@ func (a *Api) ServiceShutdown() error {
 	a.taskMu.Lock()
 	a.shuttingDown = true
 	a.taskMu.Unlock()
+	// End the account session so its operations are cancelled and no new
+	// one (or background task) starts during shutdown.
+	if s := a.sess.Load(); s != nil {
+		s.end()
+	}
 
 	a.lifecycleMu.Lock()
 	client := a.waClient
@@ -1028,6 +1272,7 @@ func (a *Api) ServiceShutdown() error {
 		client.RemoveEventHandler(a.eventHandlerID)
 		a.eventHandlerSet = false
 	}
+	a.eventHandlerSess = nil
 	a.lifecycleMu.Unlock()
 	// Connection observers are removed under their own lock. An already
 	// dispatched callback can still arrive, but the shuttingDown check in
@@ -1052,7 +1297,11 @@ func (a *Api) ServiceShutdown() error {
 	// background task it launched before closing their stores.
 	a.eventMu.Lock()
 	a.eventMu.Unlock()
+	// Closed under taskMu: startBackground checks shuttingDown and sends
+	// under the same lock, so nothing is sent on the closed channel.
+	a.taskMu.Lock()
 	close(a.taskCh)
+	a.taskMu.Unlock()
 	a.workerWg.Wait()
 
 	closeErr := a.closeResources()
@@ -1132,6 +1381,11 @@ func (a *Api) ServiceStartup(ctx context.Context, _ application.ServiceOptions) 
 	// Keep the request context before anything that may emit an event (the
 	// in-process system tray listens for wa:notifications_toggled).
 	a.ctx = ctx
+	// Open the first account session: operations and background work register
+	// with it, and Logout ends it before opening the next one.
+	if a.sess.Load() == nil {
+		a.beginSession()
+	}
 	var err error
 
 	dbLog := waLog.Stdout("Database", settings.GetLogLevel(), true)
@@ -1235,6 +1489,28 @@ func (a *Api) CheckForUpdates() error {
 	return nil
 }
 
+// bindEventHandler registers the event handler on the current client, bound
+// to sess. A handler bound to another session is replaced, so an event
+// dispatched after Logout ended its session is dropped instead of handled
+// against the next account.
+func (a *Api) bindEventHandler(sess *session) error {
+	a.lifecycleMu.Lock()
+	defer a.lifecycleMu.Unlock()
+	if a.waClient == nil {
+		return errors.New("WhatsApp client is not ready")
+	}
+	if a.eventHandlerSet && a.eventHandlerSess == sess {
+		return nil
+	}
+	if a.eventHandlerSet {
+		a.waClient.RemoveEventHandler(a.eventHandlerID)
+	}
+	a.eventHandlerID = a.waClient.AddEventHandler(func(evt any) { a.handleSessionEvent(sess, evt) })
+	a.eventHandlerSet = true
+	a.eventHandlerSess = sess
+	return nil
+}
+
 // Login is called once by the frontend. The UI deliberately shows a generic
 // sign-in failure so raw errors (proxy URLs with credentials, filesystem paths)
 // never reach the renderer; log the real reason here to backend stderr instead.
@@ -1252,21 +1528,27 @@ func (a *Api) Login() (err error) {
 		return context.Canceled
 	}
 	a.lifecycleMu.Lock()
-	if a.startupErr != nil {
-		err := a.startupErr
-		a.lifecycleMu.Unlock()
-		return err
-	}
-	if a.waClient == nil {
-		a.lifecycleMu.Unlock()
-		return errors.New("WhatsApp client is not ready")
-	}
-	if !a.eventHandlerSet {
-		a.eventHandlerID = a.waClient.AddEventHandler(a.mainEventHandler)
-		a.eventHandlerSet = true
-	}
+	startupErr := a.startupErr
 	client := a.waClient
 	a.lifecycleMu.Unlock()
+	if startupErr != nil {
+		return startupErr
+	}
+	if client == nil {
+		return errors.New("WhatsApp client is not ready")
+	}
+
+	// A remote logout (or a Logout whose drain was truncated) may have ended
+	// the session: drain it before opening the next one so no work of the old
+	// account can run in it. On a drain give-up only a restart helps.
+	if err := a.ensureSession(); err != nil {
+		return fmt.Errorf("%s: %w", errRestartNeeded, err)
+	}
+	sess := a.curSession()
+
+	if err := a.bindEventHandler(sess); err != nil {
+		return err
+	}
 
 	if client.Store.ID == nil {
 		// New pairing only: honour the opt-in full-history re-link setting.
@@ -1342,6 +1624,26 @@ func (a *Api) mainEventHandler(evt any) {
 	if a.isShuttingDown() {
 		return
 	}
+	a.dispatchEvent(evt)
+}
+
+// handleSessionEvent delivers an event to the session whose Login registered
+// the handler. An event dispatched after Logout ended that session is dropped:
+// no handler of the old account may run against the next one. The eventMu read
+// lock is taken before the session check so Logout's barrier (end, then Lock)
+// either waits for this event or this event sees the ended session.
+func (a *Api) handleSessionEvent(s *session, evt any) {
+	a.eventMu.RLock()
+	defer a.eventMu.RUnlock()
+	if a.isShuttingDown() || s.isClosed() {
+		return
+	}
+	a.dispatchEvent(evt)
+}
+
+// dispatchEvent routes one WhatsApp event. The caller holds eventMu for
+// reading and already checked the lifecycle.
+func (a *Api) dispatchEvent(evt any) {
 	switch v := evt.(type) {
 	case *events.Message:
 		// Poll vote messages: insert a system message and skip normal processing
@@ -1681,6 +1983,11 @@ func (a *Api) mainEventHandler(evt any) {
 		a.clearReconnectStatus()
 		a.stopConnectionHealthCheck()
 		a.clearLoginState()
+		// End the account session: the next Login drains it before opening a
+		// new one, so no work of the old account can run in the new session.
+		if s := a.sess.Load(); s != nil {
+			s.end()
+		}
 		a.app.Event.Emit("wa:logged_out")           // legacy listeners
 		a.app.Event.Emit("wa:status", "logged_out") // handled status for the UI
 

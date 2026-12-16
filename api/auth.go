@@ -77,6 +77,11 @@ func (a *Api) PairPhone(phone string) (string, error) {
 	client := a.waClient
 	a.lifecycleMu.Unlock()
 
+	// A remote logout may have ended the session: drain it before pairing
+	// into the next one. On a drain give-up only a restart helps.
+	if err := a.ensureSession(); err != nil {
+		return "", fmt.Errorf("%s: %w", errRestartNeeded, err)
+	}
 	if client.Store.ID != nil {
 		return "", fmt.Errorf("already logged in")
 	}
@@ -124,15 +129,48 @@ func (a *Api) Logout() error {
 		return fmt.Errorf("not logged in")
 	}
 
+	// 1. End the session: new operations are refused and blocked ones are
+	// cancelled, so no stale call can write the old account into the next
+	// session after the swap.
+	sess := a.curSession()
+	if a.sess.Load() != nil {
+		sess.end()
+	}
+
 	// A logout invalidates the session. Stop everything that could reconnect
 	// with the deleted credentials and drop any pending login context.
 	a.stopConnectionHealthCheck()
+	a.supersedeReconnectLoop()
+	a.clearReconnectStatus()
 	a.clearLoginState()
 
+	// 2. In-flight events finish; any later one sees the session ended.
+	a.eventMu.Lock()
+	a.eventMu.Unlock() //nolint:staticcheck // barrier
+
 	slog.Info("Logging out", "source", "auth")
-	if err := client.Logout(a.ctx); err != nil {
-		slog.Error(fmt.Sprintf("Logout request failed: %v", err), "source", "auth")
-		return fmt.Errorf("logout failed: %w", err)
+	logoutErr := client.Logout(a.ctx)
+	// 3. Drain the work registered with the old session (bounded): tasks that
+	// ignore their cancellation cannot hold the logout forever.
+	drained := a.drainSession(sess)
+	if !drained {
+		// The ended session stays current: a straggler resolves it and is
+		// refused instead of reaching the next account, and the UI is told
+		// to restart before logging in again.
+		a.app.Event.Emit("wa:status", "logged_out")
+		if logoutErr != nil {
+			return fmt.Errorf("logout failed: %v; %w", logoutErr, errOpsStuck)
+		}
+		return fmt.Errorf("%s: %w", errRestartNeeded, errOpsStuck)
+	}
+	// 4. Only now install the next session (Login pairs anew or reconnects).
+	a.beginSession()
+	if logoutErr != nil {
+		slog.Error(fmt.Sprintf("Logout request failed: %v", logoutErr), "source", "auth")
+		// The account is still logged in: keep events flowing on the new
+		// session instead of leaving the handler bound to the ended one.
+		_ = a.bindEventHandler(a.curSession())
+		return fmt.Errorf("logout failed: %w", logoutErr)
 	}
 	slog.Info("Logged out successfully", "source", "auth")
 	a.app.Event.Emit("wa:status", "logged_out")
