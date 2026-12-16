@@ -25,13 +25,16 @@ type LiveAudioBridge struct {
 	captureMu   sync.Mutex
 	captureCond *sync.Cond
 
-	playbackBuf []float32
-	playbackMu  sync.Mutex
+	// playback is a lock-free SPSC ring of speaker PCM. WriteFrame is the
+	// only producer; the malgo realtime callback is the only consumer. There
+	// is deliberately no mutex: the audio thread must never wait on a lock
+	// held by non-realtime code. (D-AUDIOJIT-001)
+	playback *pcmRing
 
-	// isClosed is read by ReadFrame/WriteFrame (under captureMu/playbackMu
-	// respectively) and written by Close. An atomic.Bool avoids the data race
-	// that existed when Close mutated it under captureMu while WriteFrame
-	// read it under playbackMu. (D-AUD-004f)
+	// isClosed is read by ReadFrame (under captureMu), by WriteFrame, and
+	// written by Close. An atomic.Bool avoids the data race that existed when
+	// Close mutated it under captureMu while WriteFrame read it under
+	// playbackMu. (D-AUD-004f)
 	isClosed atomic.Bool
 	phase    float64 // for synthetic comfort noise
 
@@ -48,8 +51,8 @@ type LiveAudioBridge struct {
 // NewLiveAudioBridge initializes a duplex malgo hardware device at 16kHz Mono.
 func NewLiveAudioBridge() (*LiveAudioBridge, error) {
 	bridge := &LiveAudioBridge{
-		captureBuf:  make([]float32, 0, frameSamples*10),
-		playbackBuf: make([]float32, 0, frameSamples*10),
+		captureBuf: make([]float32, 0, frameSamples*10),
+		playback:   newPCMRing(playbackRingSamples),
 	}
 	bridge.captureCond = sync.NewCond(&bridge.captureMu)
 
@@ -105,7 +108,7 @@ func NewLiveAudioBridge() (*LiveAudioBridge, error) {
 			bridge.captureMu.Unlock()
 		}
 
-		// --- PLAYBACK (playbackBuf -> Speaker) ---
+		// --- PLAYBACK (playback ring -> Speaker) ---
 		if pOutputSample != nil {
 			floatCount := len(pOutputSample) / 4
 			outSamples := unsafe.Slice((*float32)(unsafe.Pointer(&pOutputSample[0])), floatCount)
@@ -115,27 +118,9 @@ func NewLiveAudioBridge() (*LiveAudioBridge, error) {
 				actualChannels = 1
 			}
 
-			bridge.playbackMu.Lock()
-			availableFrames := len(bridge.playbackBuf)
-			neededFrames := int(framecount)
-
-			var monoFrames []float32
-			if availableFrames >= neededFrames {
-				monoFrames = bridge.playbackBuf[:neededFrames]
-				bridge.playbackBuf = bridge.playbackBuf[neededFrames:]
-			} else {
-				monoFrames = make([]float32, neededFrames)
-				copy(monoFrames, bridge.playbackBuf)
-				bridge.playbackBuf = bridge.playbackBuf[:0]
-			}
-			bridge.playbackMu.Unlock()
-
-			// Upmix Mono to whatever the OS Speaker expects (Stereo etc)
-			for i := range neededFrames {
-				for c := 0; c < actualChannels; c++ {
-					outSamples[i*actualChannels+c] = monoFrames[i]
-				}
-			}
+			// Lock-free drain: this callback is the ring's only consumer, so
+			// it never waits on a mutex held by WriteFrame/Wails.
+			bridge.drainPlayback(outSamples, int(framecount), actualChannels)
 		}
 	}
 
@@ -236,21 +221,16 @@ func (b *LiveAudioBridge) ReadFrame() ([]float32, error) {
 // ---------------------------------------------------------
 
 // WriteFrame is called by meowcaller with decrypted samples from WhatsApp.
+// It is the playback ring's only producer, so the hand-off to the malgo
+// realtime callback is a lock-free SPSC write. (D-AUDIOJIT-001)
 func (b *LiveAudioBridge) WriteFrame(frame []float32) error {
-	b.playbackMu.Lock()
-	defer b.playbackMu.Unlock()
-
 	if b.isClosed.Load() {
 		return fmt.Errorf("audio bridge closed")
 	}
 
-	b.playbackBuf = append(b.playbackBuf, frame...)
-
-	// Prevent buffer bloat if OS speaker isn't consuming fast enough
-	if len(b.playbackBuf) > frameSamples*50 {
-		// Drop oldest frames
-		b.playbackBuf = b.playbackBuf[frameSamples*10:]
-	}
+	// The ring is bounded (playbackRingSamples). When it is full the whole
+	// frame is dropped rather than splitting it or overwriting unread audio.
+	b.playback.write(frame)
 
 	return nil
 }
@@ -275,4 +255,95 @@ func (b *LiveAudioBridge) Close() error {
 		b.malgoCtx.Free()
 	}
 	return nil
+}
+
+// ---------------------------------------------------------
+// Lock-free speaker jitter buffer (D-AUDIOJIT-001)
+// ---------------------------------------------------------
+
+// playbackRingSamples bounds the speaker jitter buffer so playback latency
+// cannot grow without bound when the OS speaker falls behind the network.
+// Upstream first capped its playout queue at 100 ms (cd56ddc:
+// maxBufFrames = SampleRate/10) and then replaced the queue with a
+// power-of-two SPSC ring (1eed1ba: playoutSamples = 2048). 1600 samples is
+// exactly 100 ms at 16 kHz; 2048 is the next power of two (~128 ms), which
+// keeps index wrap a cheap mask instead of a modulo.
+const playbackRingSamples = 2048
+
+// playbackChunk bounds the stack scratch used to drain the ring inside the
+// realtime callback. Mono samples are read in fixed chunks and upmixed into
+// the interleaved device buffer, so the callback allocates nothing.
+const playbackChunk = 256
+
+// drainPlayback moves queued speaker samples into the interleaved output
+// buffer, upmixing mono to actualChannels. It runs only on the malgo realtime
+// thread and never locks or allocates: underflow is padded with silence.
+func (b *LiveAudioBridge) drainPlayback(outSamples []float32, frames, actualChannels int) {
+	var mono [playbackChunk]float32
+	for i := 0; i < frames; i += playbackChunk {
+		n := min(playbackChunk, frames-i)
+		got := b.playback.read(mono[:n])
+		clear(mono[got:n])
+		for j := 0; j < n; j++ {
+			for c := 0; c < actualChannels; c++ {
+				outSamples[(i+j)*actualChannels+c] = mono[j]
+			}
+		}
+	}
+}
+
+// pcmRing is a single-producer/single-consumer ring of float32 PCM samples.
+// The producer is WriteFrame (meowcaller's playback goroutine) and the
+// consumer is the malgo realtime callback. Free-running uint32 indices stored
+// with sync/atomic keep both sides wait-free: no mutex is ever shared with the
+// audio thread. When full, write drops the incoming frame entirely
+// (drop-newest, matching upstream 1eed1ba); it never overwrites unread audio.
+type pcmRing struct {
+	buf     []float32
+	mask    uint32
+	in, out atomic.Uint32
+}
+
+func newPCMRing(n int) *pcmRing {
+	size := 1
+	for size < n {
+		size *= 2
+	}
+	return &pcmRing{buf: make([]float32, size), mask: uint32(size - 1)}
+}
+
+// used returns the number of queued samples. The indices are free-running, so
+// in-out wraps correctly modulo 2^32; a difference larger than the capacity
+// can only come from a wrapped counter and is clamped.
+func (r *pcmRing) used(in, out uint32) int {
+	n := in - out
+	if n > uint32(len(r.buf)) {
+		return len(r.buf)
+	}
+	return int(n)
+}
+
+// write enqueues src unless the whole slice does not fit, in which case the
+// frame is dropped. Called from the producer only.
+func (r *pcmRing) write(src []float32) {
+	in := r.in.Load()
+	if len(src) > len(r.buf)-r.used(in, r.out.Load()) {
+		return
+	}
+	start := int(in & r.mask)
+	n := copy(r.buf[start:], src)
+	copy(r.buf, src[n:])
+	r.in.Store(in + uint32(len(src)))
+}
+
+// read dequeues up to len(dst) samples into dst in order and returns how many
+// were written; the caller pads the remainder. Called from the consumer only.
+func (r *pcmRing) read(dst []float32) int {
+	out := r.out.Load()
+	n := min(len(dst), r.used(r.in.Load(), out))
+	start := int(out & r.mask)
+	c := copy(dst[:n], r.buf[start:])
+	copy(dst[c:n], r.buf[:n-c])
+	r.out.Store(out + uint32(n))
+	return n
 }
