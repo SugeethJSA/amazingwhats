@@ -143,6 +143,21 @@ func run(assets fs.FS) cli.ActionFunc {
 			},
 		})
 
+		// The Wails single-instance mechanism above is scoped to the login
+		// session (a named mutex on Windows, the session bus on Linux, a
+		// temp-dir lock on macOS), so a process from another session, or from
+		// a desktop port whose session bus is unavailable, can get past it.
+		// Take the per-user file lock before any service opens the session
+		// database: the OS owns it and releases it on exit or crash, so a
+		// second instance is refused instead of corrupting account storage.
+		// A normal second launch never reaches this point: Wails hands it to
+		// the running instance above and exits.
+		instanceLock, err := misc.AcquireInstanceLock(misc.ConfigDir)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = instanceLock.Close() }()
+
 		window = app.Window.NewWithOptions(application.WebviewWindowOptions{
 			Title:  misc.AppName,
 			Width:  1024,

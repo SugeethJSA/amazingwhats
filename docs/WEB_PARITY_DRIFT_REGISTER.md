@@ -107,7 +107,7 @@ Checked directly against the module source (`%USERPROFILE%\go\pkg\mod\github.com
 | D-LOGOUTRACE-001 | Session-safe operations across logout and reliable login/reconnect/full logout (upstream 3a5fb30, fdd5881). | `api/auth.go`, `api/client.go`, `api/api.go` | OPEN |
 | D-PRIVRACE-001 | Privacy/status logout races, read-receipt CAS, and fail-closed status seen receipts (upstream 3cc3da2, 3dcbe2b, 4f168dc). | `api/privacy.go`, `api/status.go` | FIXED (gate_W23A GREEN, Critic PASS; CAS test deferred) |
 | D-GROUPMEMBER-001 | Keep confirmed membership when participant lists omit our account (upstream 6ecccd5). | `api/group.go`, new `api/group_membership_test.go` | OPEN |
-| D-INSTLOCK-001 | Single-instance file lock so two app instances cannot corrupt account storage (upstream 1a7a17a). | new `internal/misc/instance_lock.go`, new `internal/misc/instance_lock_test.go`, `cmd/run.go` | OPEN |
+| D-INSTLOCK-001 | Single-instance file lock so two app instances cannot corrupt account storage (upstream 1a7a17a). | new `internal/misc/instance_lock.go`, new `internal/misc/instance_lock_test.go`, `cmd/run.go` | FIXED (gate_W23A GREEN, Critic PASS; hardening deferred) |
 | D-TICKS-001 | Message receipt ticks do not update reliably: applyReceipt/updateMessageReceipt mutate messages in place without new references. | `frontend/src/store/useMessageStore.ts`, new `frontend/src/store/useMessageStore.test.ts` | OPEN |
 | D-TICKS-002 | Receipt glyph consistency in MessageItem: filter self-sync read statuses and make group LID/PN reader matching honest. | `frontend/src/components/chat/MessageItem.tsx`, new `frontend/src/components/chat/MessageItem.receipts.test.tsx` | OPEN |
 
