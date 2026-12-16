@@ -94,11 +94,9 @@ Checked directly against the module source (`%USERPROFILE%\go\pkg\mod\github.com
 
 | D-HEALTHUX-001 | Redesign the Health panel and alert detail with unslop: clearer hierarchy, calmer spacing, honest status and no decorative slop. | `frontend/src/components/HealthPanel.tsx`, `frontend/src/components/AlertDetail.tsx` | FIXED (gate_HEALTHUX GREEN) |
 
-| D-HEALTHUX-001 | Redesign the Health panel and alert detail with unslop: clearer hierarchy, calmer spacing, honest status and no decorative slop. | `frontend/src/components/HealthPanel.tsx`, `frontend/src/components/AlertDetail.tsx` | FIXED (gate_HEALTHUX GREEN) |
-
 | D-AUTOLOGINRESTORE-001 | When internet is restored and no signed-in session exists, retry sign-in and bind the websocket automatically. | `frontend/src/App.tsx`, new `frontend/src/lib/autoLoginRestore.ts`, new `frontend/src/lib/autoLoginRestore.test.ts` | FIXED (gate_AUTORESTORE GREEN) |
 
-| D-AUTOLOGINRESTORE-001 | When internet returns and no signed-in session exists, retry sign-in and bind the websocket instead of staying on the QR/login screen. | `frontend/src/App.tsx`, new `frontend/src/lib/autoLoginRestore.ts`, new `frontend/src/lib/autoLoginRestore.test.ts` | OPEN |
+| D-SENDGUARD-001 | Refuse forwards, media and contact cards to blocked or left chats (port of upstream b81749b). | `api/message.go`, `api/media.go`, `api/privacy.go`, new `api/send_guard.go`, new `api/send_guard_test.go` | FIXED (gate_SENDGUARD GREEN, Critic PASS) |
 
 ## Rules
 

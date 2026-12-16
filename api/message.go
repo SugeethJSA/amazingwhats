@@ -411,6 +411,11 @@ func (a *Api) SendMessage(chatJID string, content MessageContent) (string, error
 	if err != nil {
 		return "", err
 	}
+	// Refuse a blocked contact or a left group before building or uploading
+	// anything (media is uploaded inside this function).
+	if err := a.checkSendAllowed(a.ctx, parsedJID); err != nil {
+		return "", err
+	}
 
 	var msgContent *waE2E.Message
 	contextInfo, err := a.buildQuotedContext(parsedJID, content.QuotedMessageID)
@@ -793,6 +798,10 @@ func (a *Api) ForwardMessage(sourceJID, messageID, targetJID string) error {
 	if err != nil {
 		return fmt.Errorf("invalid target JID: %v", err)
 	}
+	// Check the target before downloading or re-uploading the original media.
+	if err := a.checkSendAllowed(a.ctx, target); err != nil {
+		return err
+	}
 
 	msg, err := a.messageStore.GetMessageWithMedia(source.String(), messageID)
 	if err != nil {
@@ -1100,6 +1109,9 @@ func (a *Api) SendShareContact(chatJID, displayName, phone string) (string, erro
 	}
 	chat, err := types.ParseJID(chatJID)
 	if err != nil {
+		return "", err
+	}
+	if err := a.checkSendAllowed(a.ctx, chat); err != nil {
 		return "", err
 	}
 	displayName = strings.TrimSpace(displayName)
