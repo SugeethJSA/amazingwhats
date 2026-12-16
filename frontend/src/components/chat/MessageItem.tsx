@@ -69,8 +69,7 @@ const SELF_RECEIPTS = new Set(["read-self", "read_self", "played-self", "played_
 const DELIVERED_RECEIPTS = new Set(["delivered", "delivery", "received"])
 
 /** A receipt that proves a *peer* read the message (never our own device). */
-const isPeerRead = (status: string) =>
-  READ_RECEIPTS.has(status) && !SELF_RECEIPTS.has(status)
+const isPeerRead = (status: string) => READ_RECEIPTS.has(status) && !SELF_RECEIPTS.has(status)
 
 type ReceiptState = "sending" | "sent" | "delivered" | "read"
 

@@ -175,10 +175,7 @@ describe("MessageItem receipt ticks", () => {
   })
 
   it("stays gray in a group when one peer has not read it", () => {
-    renderItem(message({ readBy: ["a@s.whatsapp.net"] }), GROUP_CHAT, [
-      "a@s.whatsapp.net",
-      "b@lid",
-    ])
+    renderItem(message({ readBy: ["a@s.whatsapp.net"] }), GROUP_CHAT, ["a@s.whatsapp.net", "b@lid"])
     expectTick("Message delivered", false)
   })
 
@@ -190,11 +187,13 @@ describe("MessageItem receipt ticks", () => {
   })
 
   it("does not let duplicate roster forms make blue impossible", () => {
-    renderItem(
-      message({ readBy: ["a@s.whatsapp.net", "b@lid"] }),
-      GROUP_CHAT,
-      ["a@s.whatsapp.net", "A@S.WHATSAPP.NET", "a:7@s.whatsapp.net", "b@lid", "b@lid"],
-    )
+    renderItem(message({ readBy: ["a@s.whatsapp.net", "b@lid"] }), GROUP_CHAT, [
+      "a@s.whatsapp.net",
+      "A@S.WHATSAPP.NET",
+      "a:7@s.whatsapp.net",
+      "b@lid",
+      "b@lid",
+    ])
     expectTick(/^Read by/, true)
   })
 })
