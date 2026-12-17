@@ -131,6 +131,17 @@ type Api struct {
 	updaterReady  atomic.Bool
 	startedHidden bool
 
+	// Avatar fetch state, guarded by avatarMu. A JID found to have no avatar,
+	// one whose fetch failed while offline (retried after Connected) and one
+	// whose fetch failed while online (backed off) are not fetched again until
+	// the backoff expires or the picture changes; a JID being fetched right
+	// now is not fetched a second time in parallel.
+	avatarMu       sync.Mutex
+	avatarNone     map[string]bool
+	avatarRetry    map[string]bool
+	avatarFailed   map[string]avatarFailure
+	avatarFetching map[string]bool
+
 	// On-demand per-chat history backfill. Maps are lazily initialised.
 	historyBackfillMu  sync.Mutex
 	pendingBackfills   map[string]*historyBackfill
@@ -1733,7 +1744,7 @@ func (a *Api) dispatchEvent(evt any) {
 		}
 
 	case *events.Picture:
-		a.startBackground(func() { _, _ = a.GetCachedAvatar(v.JID.String(), true) })
+		a.refreshAvatar(v.JID.String())
 
 		a.app.Event.Emit("wa:picture_update", v.JID.String())
 
@@ -1848,6 +1859,8 @@ func (a *Api) dispatchEvent(evt any) {
 		}
 		// Start connection health monitoring
 		a.startConnectionHealthCheck()
+		// Avatar fetches that failed while offline are eligible again now.
+		a.retryOfflineAvatars()
 	case *events.HistorySync:
 		// whatsmeow delivers past conversations here after linking. Process
 		// in a background goroutine so thousands of messages don't block the
@@ -2231,28 +2244,9 @@ func (a *Api) processHistorySync(v *events.HistorySync) {
 			failed++
 			continue
 		}
-		for _, histMsg := range conv.GetMessages() {
-			webMsg := histMsg.GetMessage()
-			if webMsg == nil {
-				continue
-			}
-			parsedMsg, err := a.waClient.ParseWebMessage(chatJID, webMsg)
-			if err != nil || parsedMsg.Message == nil {
-				failed++
-				continue
-			}
-			// ParseWebMessage doesn't unwrap containers (ephemeral/view-once)
-			// like the live path does, so do it here or the content is lost.
-			parsedMsg.Message = store.UnwrapMessage(parsedMsg.Message)
-			if parsedMsg.Message == nil {
-				failed++
-				continue
-			}
-			parsedHTML := a.processMessageText(parsedMsg.Message)
-			if a.messageStore.ProcessMessageEvent(a.ctx, a.waClient.Store.LIDs, parsedMsg, parsedHTML) != "" {
-				stored++
-			}
-		}
+		s, f := a.storeHistoryMessages(chatJID, conv.GetMessages())
+		stored += s
+		failed += f
 	}
 	if onDemand {
 		if correlated {

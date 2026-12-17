@@ -113,7 +113,7 @@ Checked directly against the module source (`%USERPROFILE%\go\pkg\mod\github.com
 | D-AUDIOCAP-001 | Make the capture path realtime-safe: no mutex or allocation in the malgo callback, guard framecount == 0 (Critic follow-up of D-AUDIOJIT-001). | `api/audio_bridge.go`, `api/audio_bridge_test.go` | FIXED (gate_W24A GREEN, Critic PASS; wake-concurrency test deferred) |
 | D-MEDIAFIX-001 | Sticky too-large media cap so a second host cannot append past the cap and fail HMAC (upstream e670b99). | `api/media.go` | NOT-APPLICABLE (host retry loop + cap live in pinned HyperMeow; no local cap in progressFile) |
 | D-MSGCORE-001 | Message pipeline correctness: stale edit re-send must not requeue over a newer edit (cf9341a), reaction events carry their time (0bf5e89), reply quotes name the LID-addressed sender (9c82046). | `api/message.go`, `internal/store/message.go` | OPEN |
-| D-HISTSYNC-001 | History sync correctness: store history edits whose target is not stored (a02bd70) and second pass in message-time order with avatar backoff (24aa9da parts). | `api/history_sync.go`, `api/api.go` | OPEN |
+| D-HISTSYNC-001 | History sync correctness: store history edits whose target is not stored (a02bd70) and second pass in message-time order with avatar backoff (24aa9da parts). | `api/history_sync.go`, `api/api.go` | FIXED (gate_W24A GREEN, Critic PASS; avatar retry recache deferred) |
 
 ## Rules
 

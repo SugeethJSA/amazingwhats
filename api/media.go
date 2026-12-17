@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -317,7 +318,14 @@ func (a *Api) fetchImageBytes(messageID string) (data []byte, mime string, err e
 	return data, mime, nil
 }
 
-// GetCachedAvatar retrieves or downloads and caches an avatar for a JID
+// GetCachedAvatar retrieves or downloads and caches an avatar for a JID.
+//
+// Fetching is best-effort and must not hammer the server when it fails: a JID
+// whose fetch failed while online is skipped for avatarBackoff (at most
+// maxAvatarRetries attempts in a row), a JID the server reported as having no
+// avatar is skipped until its picture changes, and failures caused by being
+// offline are retried after the next Connected. A skipped JID still returns
+// its cached avatar; none is ever fabricated.
 func (a *Api) GetCachedAvatar(jid string, recache bool) (string, error) {
 	if a.imageCache == nil {
 		return "", fmt.Errorf("image cache is not ready")
@@ -325,11 +333,38 @@ func (a *Api) GetCachedAvatar(jid string, recache bool) (string, error) {
 
 	// Try to get cached avatar data first
 	data, mimeType, err := a.imageCache.ReadAvatarByJID(jid)
-
-	if err == nil && !recache {
-		avatarDataURL := fmt.Sprintf("data:%s;base64,%s", mimeType, base64.StdEncoding.EncodeToString(data))
-		return avatarDataURL, nil
+	cached := ""
+	if err == nil {
+		cached = fmt.Sprintf("data:%s;base64,%s", mimeType, base64.StdEncoding.EncodeToString(data))
+		if !recache {
+			return cached, nil
+		}
 	}
+
+	// A JID that recently failed while online (or has no avatar at all) is
+	// not fetched again: return what the cache has instead of hammering.
+	a.avatarMu.Lock()
+	skip := a.avatarSkip(jid, time.Now())
+	if !skip {
+		// One fetch per JID at a time; a concurrent request gets the cache.
+		if a.avatarFetching == nil {
+			a.avatarFetching = map[string]bool{}
+		}
+		if a.avatarFetching[jid] {
+			skip = true
+		} else {
+			a.avatarFetching[jid] = true
+		}
+	}
+	a.avatarMu.Unlock()
+	if skip {
+		return cached, nil
+	}
+	defer func() {
+		a.avatarMu.Lock()
+		delete(a.avatarFetching, jid)
+		a.avatarMu.Unlock()
+	}()
 
 	// Avatar not in cache, download and cache it
 	if a.waClient == nil || a.waClient.Store == nil {
@@ -354,10 +389,131 @@ func (a *Api) GetCachedAvatar(jid string, recache bool) (string, error) {
 		if recache {
 			a.startBackground(func() { _ = a.imageCache.DeleteAvatar(jid) })
 		}
+		// "Not set" and "hidden by privacy" are not transient failures:
+		// retrying cannot help until the picture or the privacy setting
+		// changes, so they count as "no avatar", not as a failure to back off.
+		noPicture := (pic == nil && err == nil) ||
+			errors.Is(err, whatsmeow.ErrProfilePictureNotSet) ||
+			errors.Is(err, whatsmeow.ErrProfilePictureUnauthorized)
+		a.recordAvatarResult(jid, err != nil && !noPicture, err != nil && a.avatarOffline(err), noPicture)
 		return "", nil // No avatar available
 	}
 
-	return a.downloadAvatarFromURL(jid, pic.URL)
+	path, err := a.downloadAvatarFromURL(jid, pic.URL)
+	a.recordAvatarResult(jid, err != nil, err != nil && a.avatarOffline(err), false)
+	return path, err
+}
+
+// Avatar fetching is best-effort; failures must not hammer the server.
+const (
+	// avatarBackoff is how long a JID whose fetch failed while online is
+	// skipped before another attempt.
+	avatarBackoff = 10 * time.Minute
+	// maxAvatarRetries bounds consecutive failed attempts per JID: after this
+	// many it is treated as having no avatar until its picture changes.
+	maxAvatarRetries = 5
+)
+
+// avatarFailure is the backoff state of a JID whose avatar fetch failed while
+// online.
+type avatarFailure struct {
+	at       time.Time
+	attempts int
+}
+
+// avatarSkip reports whether jid must not be fetched at now: it is known to
+// have no avatar this session, or it recently failed while online. The caller
+// holds avatarMu.
+func (a *Api) avatarSkip(jid string, now time.Time) bool {
+	if a.avatarNone[jid] {
+		return true
+	}
+	f, ok := a.avatarFailed[jid]
+	return ok && now.Sub(f.at) < avatarBackoff
+}
+
+// recordAvatarResult updates the fetch state after an attempt. noPicture
+// means the server answered that there is no avatar; offline that the failure
+// was caused by not being connected. A success clears the state, an offline
+// failure is retried after Connected instead of backed off, and any other
+// failure backs the JID off - after maxAvatarRetries in a row it is not
+// fetched again until its picture changes.
+func (a *Api) recordAvatarResult(jid string, failed, offline, noPicture bool) {
+	a.avatarMu.Lock()
+	defer a.avatarMu.Unlock()
+	if a.avatarNone == nil {
+		a.avatarNone = map[string]bool{}
+	}
+	if a.avatarRetry == nil {
+		a.avatarRetry = map[string]bool{}
+	}
+	if a.avatarFailed == nil {
+		a.avatarFailed = map[string]avatarFailure{}
+	}
+	switch {
+	case !failed && noPicture:
+		delete(a.avatarRetry, jid)
+		delete(a.avatarFailed, jid)
+		a.avatarNone[jid] = true
+	case !failed:
+		delete(a.avatarNone, jid)
+		delete(a.avatarRetry, jid)
+		delete(a.avatarFailed, jid)
+	case offline:
+		a.avatarRetry[jid] = true
+	default:
+		f := a.avatarFailed[jid]
+		f.at = time.Now()
+		f.attempts++
+		if f.attempts >= maxAvatarRetries {
+			delete(a.avatarFailed, jid)
+			a.avatarNone[jid] = true
+			return
+		}
+		a.avatarFailed[jid] = f
+	}
+}
+
+// avatarOffline reports whether err was caused by not being connected.
+func (a *Api) avatarOffline(err error) bool {
+	if errors.Is(err, whatsmeow.ErrNotConnected) || errors.Is(err, whatsmeow.ErrNotLoggedIn) {
+		return true
+	}
+	return a.waClient == nil || !a.waClient.IsConnected()
+}
+
+// clearAvatarState forgets everything known about jid's avatar fetch, so the
+// next request fetches it again: the picture changed.
+func (a *Api) clearAvatarState(jid string) {
+	a.avatarMu.Lock()
+	delete(a.avatarNone, jid)
+	delete(a.avatarRetry, jid)
+	delete(a.avatarFailed, jid)
+	a.avatarMu.Unlock()
+}
+
+// refreshAvatar clears the fetch state of jid and refetches it in the
+// background: the picture changed, so an earlier "none", backoff or offline
+// failure no longer applies.
+func (a *Api) refreshAvatar(jid string) {
+	a.clearAvatarState(jid)
+	a.startBackground(func() { _, _ = a.GetCachedAvatar(jid, true) })
+}
+
+// retryOfflineAvatars re-queues, after a reconnect, the avatar fetches that
+// failed while offline. It runs on the bounded background worker pool, and a
+// JID that fails again goes back through the normal backoff.
+func (a *Api) retryOfflineAvatars() {
+	a.avatarMu.Lock()
+	retry := make([]string, 0, len(a.avatarRetry))
+	for jid := range a.avatarRetry {
+		retry = append(retry, jid)
+	}
+	clear(a.avatarRetry)
+	a.avatarMu.Unlock()
+	for _, jid := range retry {
+		a.startBackground(func() { _, _ = a.GetCachedAvatar(jid, false) })
+	}
 }
 
 // maxAvatarBytes caps how much of a profile photo we read into memory. Avatar

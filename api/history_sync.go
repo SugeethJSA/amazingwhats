@@ -1,12 +1,20 @@
 package api
 
 import (
+	"context"
+	"database/sql"
 	"errors"
+	"log/slog"
+	"sort"
 	"sync"
 	"time"
 
+	"github.com/lugvitc/amazingwhats/internal/store"
 	"github.com/polymorfa/hypermeow"
+	"github.com/polymorfa/hypermeow/proto/waE2E"
 	waHistorySync "github.com/polymorfa/hypermeow/proto/waHistorySync"
+	waWeb "github.com/polymorfa/hypermeow/proto/waWeb"
+	wastore "github.com/polymorfa/hypermeow/store"
 	"github.com/polymorfa/hypermeow/types"
 	"github.com/polymorfa/hypermeow/types/events"
 )
@@ -431,4 +439,196 @@ func (a *Api) findHistoryBackfillLocked(sessionID string) *historyBackfill {
 
 func (a *Api) emitHistoryBackfill(chatJID, sessionID, phase string, stored int, exhausted, failed bool) {
 	historyBackfillEmitter(a, chatJID, sessionID, phase, stored, exhausted, failed)
+}
+
+// historyEntry is one parsed HistorySync message. Mutations (edits, revokes,
+// reactions) are kept aside and applied after the plain messages of the same
+// conversation, in message-time order.
+type historyEntry struct {
+	msg  *events.Message
+	html string
+	edit *waE2E.ProtocolMessage // non-nil for a message edit
+}
+
+// historyStore is the subset of *store.MessageStore used by history storage.
+type historyStore interface {
+	ProcessMessageEvent(ctx context.Context, sd wastore.LIDStore, msg *events.Message, parsedHTML string) string
+	GetDecodedMessage(chatJID, messageID string) (*store.DecodedMessage, error)
+	GetMessageWithMediaByID(messageID string) (*store.ExtendedMessage, error)
+	UpdateMessageContent(messageID string, content *waE2E.Message, parsedHTML string) error
+}
+
+// historyDeps are the side effects of storing a HistorySync conversation.
+// Production binds them to the Api's client and store; tests inject in-memory
+// fakes so no client, network or database is needed.
+type historyDeps struct {
+	ctx   context.Context
+	parse func(chatJID types.JID, webMsg *waWeb.WebMessageInfo) (*events.Message, error)
+	store historyStore
+	lids  wastore.LIDStore
+	html  func(msg *waE2E.Message) string
+}
+
+func (a *Api) historyDeps() historyDeps {
+	return historyDeps{
+		ctx: a.ctx,
+		parse: func(chatJID types.JID, webMsg *waWeb.WebMessageInfo) (*events.Message, error) {
+			return a.waClient.ParseWebMessage(chatJID, webMsg)
+		},
+		store: a.messageStore,
+		lids:  a.waClient.Store.LIDs,
+		html:  a.processMessageText,
+	}
+}
+
+// isHistoryMutation reports whether msg only changes an existing target
+// (edit, revoke, reaction) instead of inserting content of its own.
+func isHistoryMutation(msg *waE2E.Message) bool {
+	if msg.GetReactionMessage() != nil {
+		return true
+	}
+	if p := msg.GetProtocolMessage(); p != nil {
+		switch p.GetType() {
+		case waE2E.ProtocolMessage_MESSAGE_EDIT, waE2E.ProtocolMessage_REVOKE:
+			return true
+		}
+	}
+	return false
+}
+
+// historyEditProto returns the edit protocol message of a raw history entry,
+// unwrapping containers the same way ParseWebMessage does. It must run on the
+// raw entry: ParseWebMessage replaces an edit's protocol message with the
+// edited content and moves the target ID into Info.ID, hiding both.
+func historyEditProto(raw *waE2E.Message) *waE2E.ProtocolMessage {
+	if raw == nil {
+		return nil
+	}
+	probe := (&events.Message{RawMessage: raw}).UnwrapRaw()
+	if p := probe.Message.GetProtocolMessage(); p != nil && p.GetType() == waE2E.ProtocolMessage_MESSAGE_EDIT {
+		return p
+	}
+	return nil
+}
+
+// storeHistoryMessages stores one conversation of a HistorySync event and
+// returns how many messages it stored and how many entries it could not parse.
+func (a *Api) storeHistoryMessages(chatJID types.JID, msgs []*waHistorySync.HistorySyncMsg) (stored, failed int) {
+	return storeHistoryMessagesWith(a.historyDeps(), chatJID, msgs)
+}
+
+// storeHistoryMessagesWith implements storeHistoryMessages.
+//
+// Two passes: a batch is not ordered, and an edit, revoke or reaction listed
+// before its target would otherwise find nothing to change. The second pass
+// runs in message-time order, so with two edits of one message the newest
+// text wins.
+func storeHistoryMessagesWith(d historyDeps, chatJID types.JID, msgs []*waHistorySync.HistorySyncMsg) (stored, failed int) {
+	var mutations []historyEntry
+	for _, histMsg := range msgs {
+		webMsg := histMsg.GetMessage()
+		if webMsg == nil {
+			continue
+		}
+		// Detect the edit before parsing flattens it into a plain message.
+		edit := historyEditProto(webMsg.GetMessage())
+		parsedMsg, err := d.parse(chatJID, webMsg)
+		if err != nil || parsedMsg.Message == nil {
+			failed++
+			continue
+		}
+		// ParseWebMessage doesn't unwrap containers (ephemeral/view-once)
+		// like the live path does, so do it here or the content is lost.
+		parsedMsg.Message = store.UnwrapMessage(parsedMsg.Message)
+		if parsedMsg.Message == nil {
+			failed++
+			continue
+		}
+		entry := historyEntry{msg: parsedMsg, html: d.html(parsedMsg.Message), edit: edit}
+		if edit != nil || isHistoryMutation(parsedMsg.Message) {
+			mutations = append(mutations, entry)
+			continue
+		}
+		if d.store.ProcessMessageEvent(d.ctx, d.lids, parsedMsg, entry.html) != "" {
+			stored++
+		}
+	}
+	// Oldest first, so with two edits of one message the newest text wins.
+	sort.SliceStable(mutations, func(i, j int) bool {
+		return mutations[i].msg.Info.Timestamp.Before(mutations[j].msg.Info.Timestamp)
+	})
+	for _, m := range mutations {
+		if m.edit != nil {
+			if applyHistoryEdit(d, m) {
+				stored++
+			}
+			continue
+		}
+		// Revokes and reactions only change a target that now exists; they
+		// never create rows.
+		_ = d.store.ProcessMessageEvent(d.ctx, d.lids, m.msg, m.html)
+	}
+	return stored, failed
+}
+
+// applyHistoryEdit applies one history edit. A stored target is updated in
+// place, keeping its chat, sender and timestamp. A target that is not stored
+// yet - an edit of a message older than our history - is stored as the
+// message itself under the target's real ID, marked edited, so a later edit
+// of the same message applies instead of being dropped. It reports whether a
+// new row was stored.
+func applyHistoryEdit(d historyDeps, e historyEntry) bool {
+	targetID := e.edit.GetKey().GetID()
+	content := store.UnwrapMessage(e.edit.GetEditedMessage())
+	if targetID == "" || content == nil || store.IsOptimisticMessageID(targetID) {
+		return false
+	}
+	// Never store an envelope as a message: an edit of an edit, a revoke or a
+	// reaction has no content we could honestly persist.
+	if content.GetProtocolMessage() != nil || content.GetReactionMessage() != nil {
+		return false
+	}
+	html := d.html(content)
+	exists, err := historyTargetStored(d.store, e.msg.Info.Chat.String(), targetID)
+	if err != nil {
+		slog.Warn("History edit: could not check target", "target", targetID, "error", err, "source", "history")
+		return false
+	}
+	if exists {
+		if err := d.store.UpdateMessageContent(targetID, content, html); err != nil {
+			slog.Warn("History edit: could not update target", "target", targetID, "error", err, "source", "history")
+		}
+		return false
+	}
+	orphan := *e.msg
+	orphan.Info.ID = targetID
+	orphan.Message = content
+	if d.store.ProcessMessageEvent(d.ctx, d.lids, &orphan, html) == "" {
+		return false
+	}
+	// ProcessMessageEvent stores a plain row; mark it edited like a real edit.
+	if err := d.store.UpdateMessageContent(targetID, content, html); err != nil {
+		slog.Warn("History edit: stored orphan but could not mark it edited", "target", targetID, "error", err, "source", "history")
+	}
+	return true
+}
+
+// historyTargetStored reports whether an edit's target is already stored. It
+// checks the conversation's chat first and then by message ID: the store
+// canonicalizes chat JIDs (LID -> PN), so a stored row may sit under a
+// different chat than the history conversation.
+func historyTargetStored(ms historyStore, chatJID, targetID string) (bool, error) {
+	if _, err := ms.GetDecodedMessage(chatJID, targetID); err == nil {
+		return true, nil
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return false, err
+	}
+	if _, err := ms.GetMessageWithMediaByID(targetID); err == nil {
+		return true, nil
+	} else if errors.Is(err, store.ErrOptimisticMessage) {
+		return false, nil // a client-side ID never exists in the store
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return false, err
+	}
+	return false, nil
 }

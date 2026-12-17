@@ -1,14 +1,20 @@
 package api
 
 import (
+	"context"
+	"database/sql"
 	"errors"
 	"strconv"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/lugvitc/amazingwhats/internal/store"
+	waCommon "github.com/polymorfa/hypermeow/proto/waCommon"
 	waE2E "github.com/polymorfa/hypermeow/proto/waE2E"
 	waHistorySync "github.com/polymorfa/hypermeow/proto/waHistorySync"
+	waWeb "github.com/polymorfa/hypermeow/proto/waWeb"
+	wastore "github.com/polymorfa/hypermeow/store"
 	"github.com/polymorfa/hypermeow/types"
 	"github.com/polymorfa/hypermeow/types/events"
 	"google.golang.org/protobuf/proto"
@@ -490,5 +496,301 @@ func TestHistoryBackfillForUsesStableSessionID(t *testing.T) {
 	if !ok || gotSession != sessionID {
 		t.Fatalf("per-page ID %q must map to logical session %q, got %q (ok=%v)",
 			page2, sessionID, gotSession, ok)
+	}
+}
+
+// --- History storage (edits, ordering) with in-memory fakes ----------------
+// No whatsmeow client, no network and no SQLite: storeHistoryMessagesWith
+// takes its side effects as a historyDeps value.
+
+// fakeHistoryRow is one in-memory message row.
+type fakeHistoryRow struct {
+	chat, sender, text string
+	ts                 int64
+	edited             bool
+}
+
+// fakeHistoryStore is an in-memory historyStore: it keeps one row per message
+// ID and records the mutations it applies so tests can assert their order.
+type fakeHistoryStore struct {
+	mu      sync.Mutex
+	rows    map[string]*fakeHistoryRow
+	calls   []string // "<kind>:<target>" in call order
+	updates []string // edit texts in applied order
+}
+
+func newFakeHistoryStore() *fakeHistoryStore {
+	return &fakeHistoryStore{rows: map[string]*fakeHistoryRow{}}
+}
+
+func (f *fakeHistoryStore) GetDecodedMessage(chatJID, messageID string) (*store.DecodedMessage, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if row, ok := f.rows[messageID]; !ok || row.chat != chatJID {
+		return nil, sql.ErrNoRows
+	}
+	return &store.DecodedMessage{}, nil
+}
+
+func (f *fakeHistoryStore) GetMessageWithMediaByID(messageID string) (*store.ExtendedMessage, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if _, ok := f.rows[messageID]; !ok {
+		return nil, sql.ErrNoRows
+	}
+	return &store.ExtendedMessage{}, nil
+}
+
+func (f *fakeHistoryStore) UpdateMessageContent(messageID string, content *waE2E.Message, parsedHTML string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	text := fakeMessageText(content)
+	if text == "" {
+		text = parsedHTML
+	}
+	row, ok := f.rows[messageID]
+	if !ok {
+		return nil // the real store updates zero rows without an error
+	}
+	if text != "" {
+		row.text = text
+		row.edited = true
+		f.updates = append(f.updates, text)
+	}
+	return nil
+}
+
+func (f *fakeHistoryStore) ProcessMessageEvent(_ context.Context, _ wastore.LIDStore, msg *events.Message, parsedHTML string) string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	kind, id := "message", msg.Info.ID
+	if p := msg.Message.GetProtocolMessage(); p != nil {
+		kind, id = p.GetType().String(), p.GetKey().GetID()
+	} else if r := msg.Message.GetReactionMessage(); r != nil {
+		kind, id = "reaction", r.GetKey().GetID()
+	}
+	f.calls = append(f.calls, kind+":"+id)
+	if kind != "message" {
+		return id // mutations never insert a row
+	}
+	text := fakeMessageText(msg.Message)
+	if text == "" {
+		text = parsedHTML
+	}
+	f.rows[id] = &fakeHistoryRow{
+		chat: msg.Info.Chat.String(), sender: msg.Info.Sender.String(),
+		text: text, ts: msg.Info.Timestamp.Unix(),
+	}
+	return id
+}
+
+func (f *fakeHistoryStore) callIndex(want string) int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for i, c := range f.calls {
+		if c == want {
+			return i
+		}
+	}
+	return -1
+}
+
+func fakeMessageText(m *waE2E.Message) string {
+	if m == nil {
+		return ""
+	}
+	if m.GetConversation() != "" {
+		return m.GetConversation()
+	}
+	return m.GetExtendedTextMessage().GetText()
+}
+
+// fakeHistoryParse mirrors ParseWebMessage for the fields history storage
+// uses (chat, ID, timestamp, raw message) without a whatsmeow client.
+func fakeHistoryParse(chatJID types.JID, webMsg *waWeb.WebMessageInfo) (*events.Message, error) {
+	info := types.MessageInfo{
+		MessageSource: types.MessageSource{Chat: chatJID, IsFromMe: webMsg.GetKey().GetFromMe()},
+		ID:            webMsg.GetKey().GetID(),
+		Timestamp:     time.Unix(int64(webMsg.GetMessageTimestamp()), 0),
+	}
+	info.Sender = chatJID
+	return &events.Message{Info: info, Message: webMsg.GetMessage()}, nil
+}
+
+func newFakeHistoryDeps(ms *fakeHistoryStore) historyDeps {
+	return historyDeps{
+		ctx:   context.Background(),
+		parse: fakeHistoryParse,
+		store: ms,
+		html:  (&Api{}).processMessageText,
+	}
+}
+
+func webHistoryMsg(id string, chat types.JID, ts int64, msg *waE2E.Message) *waHistorySync.HistorySyncMsg {
+	return &waHistorySync.HistorySyncMsg{Message: &waWeb.WebMessageInfo{
+		Key: &waCommon.MessageKey{
+			ID:        proto.String(id),
+			RemoteJID: proto.String(chat.String()),
+		},
+		MessageTimestamp: proto.Uint64(uint64(ts)),
+		Message:          msg,
+	}}
+}
+
+func editEnvelope(target, text string) *waE2E.Message {
+	return &waE2E.Message{ProtocolMessage: &waE2E.ProtocolMessage{
+		Type:          waE2E.ProtocolMessage_MESSAGE_EDIT.Enum(),
+		Key:           &waCommon.MessageKey{ID: proto.String(target)},
+		EditedMessage: &waE2E.Message{Conversation: proto.String(text)},
+	}}
+}
+
+func revokeEnvelope(target string) *waE2E.Message {
+	return &waE2E.Message{ProtocolMessage: &waE2E.ProtocolMessage{
+		Type: waE2E.ProtocolMessage_REVOKE.Enum(),
+		Key:  &waCommon.MessageKey{ID: proto.String(target)},
+	}}
+}
+
+func reactionEntry(target, emoji string) *waE2E.Message {
+	return &waE2E.Message{ReactionMessage: &waE2E.ReactionMessage{
+		Key:  &waCommon.MessageKey{ID: proto.String(target)},
+		Text: proto.String(emoji),
+	}}
+}
+
+func TestHistoryOrphanEditStoredUnderTargetID(t *testing.T) {
+	ms := newFakeHistoryStore()
+	chat := types.NewJID("111", types.DefaultUserServer)
+	msgs := []*waHistorySync.HistorySyncMsg{
+		webHistoryMsg("e1", chat, 100, editEnvelope("gone", "orphan edit")),
+	}
+	stored, failed := storeHistoryMessagesWith(newFakeHistoryDeps(ms), chat, msgs)
+	if stored != 1 || failed != 0 {
+		t.Fatalf("stored %d failed %d", stored, failed)
+	}
+	row := ms.rows["gone"]
+	if row == nil || !row.edited || row.text != "orphan edit" {
+		t.Fatalf("orphan edit row: %+v", row)
+	}
+	if ms.rows["e1"] != nil {
+		t.Fatal("edit envelope stored as a row")
+	}
+}
+
+func TestHistoryEditUpdatesExistingTargetInPlace(t *testing.T) {
+	ms := newFakeHistoryStore()
+	chat := types.NewJID("111", types.DefaultUserServer)
+	ms.rows["m1"] = &fakeHistoryRow{chat: chat.String(), sender: "222@s.whatsapp.net", text: "original", ts: 50}
+	msgs := []*waHistorySync.HistorySyncMsg{
+		webHistoryMsg("e1", chat, 120, editEnvelope("m1", "edited")),
+	}
+	if stored, _ := storeHistoryMessagesWith(newFakeHistoryDeps(ms), chat, msgs); stored != 0 {
+		t.Fatalf("an in-place edit stored %d new rows", stored)
+	}
+	row := ms.rows["m1"]
+	if row.text != "edited" || !row.edited {
+		t.Fatalf("edit not applied: %+v", row)
+	}
+	if row.chat != chat.String() || row.sender != "222@s.whatsapp.net" || row.ts != 50 {
+		t.Fatalf("edit clobbered metadata: %+v", row)
+	}
+	if len(ms.calls) != 0 {
+		t.Fatalf("edit went through the insert path: %v", ms.calls)
+	}
+}
+
+func TestHistoryEditsAppliedInMessageTimeOrder(t *testing.T) {
+	ms := newFakeHistoryStore()
+	chat := types.NewJID("111", types.DefaultUserServer)
+	ms.rows["m1"] = &fakeHistoryRow{chat: chat.String(), text: "original", ts: 50}
+	msgs := []*waHistorySync.HistorySyncMsg{
+		webHistoryMsg("e2", chat, 200, editEnvelope("m1", "second")), // newest listed first
+		webHistoryMsg("e1", chat, 100, editEnvelope("m1", "first")),
+	}
+	storeHistoryMessagesWith(newFakeHistoryDeps(ms), chat, msgs)
+	if row := ms.rows["m1"]; row.text != "second" {
+		t.Fatalf("newest edit lost: %+v", row)
+	}
+	if len(ms.updates) != 2 || ms.updates[0] != "first" || ms.updates[1] != "second" {
+		t.Fatalf("edits applied out of order: %v", ms.updates)
+	}
+}
+
+func TestHistoryMutationsAppliedAfterTarget(t *testing.T) {
+	ms := newFakeHistoryStore()
+	chat := types.NewJID("111", types.DefaultUserServer)
+	msgs := []*waHistorySync.HistorySyncMsg{
+		webHistoryMsg("r1", chat, 10, revokeEnvelope("m1")),
+		webHistoryMsg("x1", chat, 20, reactionEntry("m1", "👍")),
+		webHistoryMsg("m1", chat, 30, &waE2E.Message{Conversation: proto.String("hello")}),
+	}
+	storeHistoryMessagesWith(newFakeHistoryDeps(ms), chat, msgs)
+	if ms.rows["m1"] == nil {
+		t.Fatal("target not stored")
+	}
+	target := ms.callIndex("message:m1")
+	revoke := ms.callIndex("REVOKE:m1")
+	reaction := ms.callIndex("reaction:m1")
+	if target < 0 || revoke < target || reaction < target {
+		t.Fatalf("mutations applied before their target: target=%d revoke=%d reaction=%d (%v)",
+			target, revoke, reaction, ms.calls)
+	}
+}
+
+// --- Avatar fetch backoff --------------------------------------------------
+
+func TestAvatarBackoffState(t *testing.T) {
+	now := time.Now()
+	a := &Api{}
+	const jid = "a@s.whatsapp.net"
+	if a.avatarSkip(jid, now) {
+		t.Fatal("an unknown JID must be fetched")
+	}
+
+	// The server says there is no avatar: skipped until the picture changes.
+	a.recordAvatarResult(jid, false, false, true)
+	if !a.avatarSkip(jid, now) {
+		t.Fatal("a JID without an avatar must be skipped")
+	}
+	a.clearAvatarState(jid)
+	if a.avatarSkip(jid, now) {
+		t.Fatal("a picture change must clear the state")
+	}
+
+	// Offline failure: retried after Connected, not backed off.
+	const off = "b@s.whatsapp.net"
+	a.recordAvatarResult(off, true, true, false)
+	if !a.avatarRetry[off] {
+		t.Fatal("offline failure not queued for retry")
+	}
+	if _, ok := a.avatarFailed[off]; ok || a.avatarSkip(off, now) {
+		t.Fatal("offline failure must not back off")
+	}
+
+	// Online failure: backed off, then the backoff expires.
+	const fail = "c@s.whatsapp.net"
+	a.recordAvatarResult(fail, true, false, false)
+	if !a.avatarSkip(fail, now) {
+		t.Fatal("online failure must back off")
+	}
+	if a.avatarSkip(fail, time.Now().Add(avatarBackoff+time.Second)) {
+		t.Fatal("backoff must expire")
+	}
+
+	// Retries are bounded: after maxAvatarRetries the JID is given up.
+	for range maxAvatarRetries {
+		a.recordAvatarResult(fail, true, false, false)
+	}
+	if !a.avatarSkip(fail, time.Now().Add(avatarBackoff+time.Second)) {
+		t.Fatal("retries are not bounded")
+	}
+
+	// A success clears everything.
+	const ok = "d@s.whatsapp.net"
+	a.recordAvatarResult(ok, true, false, false)
+	a.recordAvatarResult(ok, false, false, false)
+	if a.avatarSkip(ok, now) {
+		t.Fatal("success must clear the backoff")
 	}
 }

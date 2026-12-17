@@ -237,6 +237,8 @@ export function EditLabel(labelID: string, name: string, color: number, deleted:
 /**
  * EditMessage replaces the text of a previously-sent message. Only text
  * edits are supported; media message captions can't be edited via this API.
+ * Unlike the upstream backend there is no edit re-send queue here: the edit is
+ * sent once, so a stale re-send cannot overwrite a newer queued one.
  */
 export function EditMessage(chatJID: string, messageID: string, newText: string): $CancellablePromise<string> {
     return $Call.ByID(2130872945, chatJID, messageID, newText);
@@ -386,7 +388,14 @@ export function GetBusinessProfile(jidStr: string): $CancellablePromise<{ [_ in 
 }
 
 /**
- * GetCachedAvatar retrieves or downloads and caches an avatar for a JID
+ * GetCachedAvatar retrieves or downloads and caches an avatar for a JID.
+ * 
+ * Fetching is best-effort and must not hammer the server when it fails: a JID
+ * whose fetch failed while online is skipped for avatarBackoff (at most
+ * maxAvatarRetries attempts in a row), a JID the server reported as having no
+ * avatar is skipped until its picture changes, and failures caused by being
+ * offline are retried after the next Connected. A skipped JID still returns
+ * its cached avatar; none is ever fabricated.
  */
 export function GetCachedAvatar(jid: string, recache: boolean): $CancellablePromise<string> {
     return $Call.ByID(448082213, jid, recache);
