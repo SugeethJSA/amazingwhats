@@ -21,9 +21,20 @@ type LiveAudioBridge struct {
 	malgoCtx *malgo.AllocatedContext
 	device   *malgo.Device
 
-	captureBuf  []float32
-	captureMu   sync.Mutex
-	captureCond *sync.Cond
+	// capture is a lock-free SPSC ring of microphone PCM: the malgo realtime
+	// callback is its only producer and ReadFrame its only consumer. It
+	// replaces the mutex-guarded append buffer so the audio thread never
+	// waits on ReadFrame and never allocates. (D-AUDIOCAP-001)
+	capture *pcmRing
+	// captureNotify is a one-slot wake-up from the realtime callback to
+	// ReadFrame. The callback only ever attempts a non-blocking send, so a
+	// full slot (or a reader that is not waiting) can never block it.
+	captureNotify chan struct{}
+	// done is closed by Close to wake a ReadFrame parked on captureNotify.
+	done chan struct{}
+	// readMu serializes ReadFrame callers. It is consumer-side only: the
+	// realtime callback never touches it.
+	readMu sync.Mutex
 
 	// playback is a lock-free SPSC ring of speaker PCM. WriteFrame is the
 	// only producer; the malgo realtime callback is the only consumer. There
@@ -31,10 +42,10 @@ type LiveAudioBridge struct {
 	// held by non-realtime code. (D-AUDIOJIT-001)
 	playback *pcmRing
 
-	// isClosed is read by ReadFrame (under captureMu), by WriteFrame, and
+	// isClosed is read by ReadFrame, WriteFrame and the audio callback, and
 	// written by Close. An atomic.Bool avoids the data race that existed when
-	// Close mutated it under captureMu while WriteFrame read it under
-	// playbackMu. (D-AUD-004f)
+	// Close mutated it under the old capture mutex while WriteFrame read it
+	// under playbackMu. (D-AUD-004f)
 	isClosed atomic.Bool
 	phase    float64 // for synthetic comfort noise
 
@@ -51,10 +62,11 @@ type LiveAudioBridge struct {
 // NewLiveAudioBridge initializes a duplex malgo hardware device at 16kHz Mono.
 func NewLiveAudioBridge() (*LiveAudioBridge, error) {
 	bridge := &LiveAudioBridge{
-		captureBuf: make([]float32, 0, frameSamples*10),
-		playback:   newPCMRing(playbackRingSamples),
+		capture:       newPCMRing(captureRingSamples),
+		captureNotify: make(chan struct{}, 1),
+		done:          make(chan struct{}),
+		playback:      newPCMRing(playbackRingSamples),
 	}
-	bridge.captureCond = sync.NewCond(&bridge.captureMu)
 
 	// Initialize Malgo Context
 	malgoCtx, err := malgo.InitContext(nil, malgo.ContextConfig{}, func(msg string) {
@@ -73,54 +85,28 @@ func NewLiveAudioBridge() (*LiveAudioBridge, error) {
 	deviceConfig.SampleRate = sampleRate
 
 	onRecvFrames := func(pOutputSample, pInputSamples []byte, framecount uint32) {
-		// --- CAPTURE (Mic -> captureBuf) ---
-		if pInputSamples != nil {
+		// --- CAPTURE (Mic -> capture ring) ---
+		// framecount == 0 would divide by zero when deriving the channel
+		// count, so both halves of the callback bail out explicitly.
+		// (D-AUDIOCAP-001)
+		if pInputSamples != nil && framecount > 0 {
 			floatCount := len(pInputSamples) / 4
-			rawSamples := unsafe.Slice((*float32)(unsafe.Pointer(&pInputSamples[0])), floatCount)
-
-			actualChannels := floatCount / int(framecount)
-			if actualChannels == 0 {
-				actualChannels = 1
+			if frames, actualChannels := deviceFrames(floatCount, framecount); frames > 0 {
+				rawSamples := unsafe.Slice((*float32)(unsafe.Pointer(&pInputSamples[0])), floatCount)
+				bridge.writeCapture(rawSamples, frames, actualChannels)
 			}
-
-			// Downmix to Mono if OS fed us Stereo/Multichannel
-			mono := make([]float32, framecount)
-			var sumSquare float64
-			for i := 0; i < int(framecount); i++ {
-				var sum float32
-				for c := 0; c < actualChannels; c++ {
-					sum += rawSamples[i*actualChannels+c]
-				}
-				val := sum / float32(actualChannels)
-				mono[i] = val
-				sumSquare += float64(val * val)
-			}
-
-			bridge.logCounter++
-			if bridge.logCounter%100 == 0 { // Every ~2 seconds
-				rms := math.Sqrt(sumSquare / float64(framecount))
-				log.Printf("[AudioBridge] Mic Capture Active: frames=%d, channels=%d, RMS Volume=%.5f", framecount, actualChannels, rms)
-			}
-
-			bridge.captureMu.Lock()
-			bridge.captureBuf = append(bridge.captureBuf, mono...)
-			bridge.captureCond.Signal()
-			bridge.captureMu.Unlock()
 		}
 
 		// --- PLAYBACK (playback ring -> Speaker) ---
-		if pOutputSample != nil {
+		if pOutputSample != nil && framecount > 0 {
 			floatCount := len(pOutputSample) / 4
-			outSamples := unsafe.Slice((*float32)(unsafe.Pointer(&pOutputSample[0])), floatCount)
+			if frames, actualChannels := deviceFrames(floatCount, framecount); frames > 0 {
+				outSamples := unsafe.Slice((*float32)(unsafe.Pointer(&pOutputSample[0])), floatCount)
 
-			actualChannels := floatCount / int(framecount)
-			if actualChannels == 0 {
-				actualChannels = 1
+				// Lock-free drain: this callback is the ring's only consumer,
+				// so it never waits on a mutex held by WriteFrame/Wails.
+				bridge.drainPlayback(outSamples, frames, actualChannels)
 			}
-
-			// Lock-free drain: this callback is the ring's only consumer, so
-			// it never waits on a mutex held by WriteFrame/Wails.
-			bridge.drainPlayback(outSamples, int(framecount), actualChannels)
 		}
 	}
 
@@ -136,6 +122,24 @@ func NewLiveAudioBridge() (*LiveAudioBridge, error) {
 	bridge.device = device
 
 	return bridge, nil
+}
+
+// deviceFrames derives the usable frame count and channel count from a malgo
+// buffer: floatCount is the interleaved sample count and framecount the
+// per-channel frame count. It returns zero frames when there is nothing to
+// process - in particular when framecount == 0, which would otherwise divide
+// by zero - and it never reports more frames than the buffer actually holds.
+// Both the capture and playback halves of the realtime callback go through it.
+// (D-AUDIOCAP-001)
+func deviceFrames(floatCount int, framecount uint32) (frames, actualChannels int) {
+	if framecount == 0 || floatCount == 0 {
+		return 0, 0
+	}
+	actualChannels = floatCount / int(framecount)
+	if actualChannels == 0 {
+		actualChannels = 1
+	}
+	return min(int(framecount), floatCount/actualChannels), actualChannels
 }
 
 func (b *LiveAudioBridge) Start() error {
@@ -169,49 +173,131 @@ func muteFrame(frame []float32, muted bool) []float32 {
 // meowcaller.AudioSource Implementation
 // ---------------------------------------------------------
 
+// Lock-free microphone capture ring (D-AUDIOCAP-001)
+const (
+	// captureRingSamples bounds the mic jitter buffer: a power of two so ring
+	// indices wrap with a mask. 16384 samples is ~1.02s at 16kHz, enough to
+	// absorb scheduling jitter while keeping a stalled reader from hoarding
+	// unbounded audio.
+	captureRingSamples = 16384
+
+	// captureBacklogSamples caps how much mic audio ReadFrame lets pile up
+	// before it skips ahead to the newest samples. The old append buffer
+	// trimmed itself down to ten 60ms frames once it passed fifty, so ten
+	// frames is the steady-state bound it converged to.
+	captureBacklogSamples = frameSamples * 10
+
+	// captureChunk bounds the stack scratch used to downmix inside the
+	// realtime callback, mirroring playbackChunk.
+	captureChunk = 256
+
+	// captureLogEvery keeps the mic diagnostic at roughly its old two-second
+	// cadence now that it runs from ReadFrame (one 60ms frame per call)
+	// instead of from the ~10ms device callback.
+	captureLogEvery = 33
+)
+
+// writeCapture downmixes interleaved device samples to mono in fixed stack
+// chunks, enqueues them into the capture ring and wakes ReadFrame. It runs on
+// the malgo realtime thread: it never locks (the consumer owns the other side
+// of the ring) and never allocates. (D-AUDIOCAP-001)
+func (b *LiveAudioBridge) writeCapture(raw []float32, frames, actualChannels int) {
+	var mono [captureChunk]float32
+	for i := 0; i < frames; i += captureChunk {
+		n := min(captureChunk, frames-i)
+		for j := 0; j < n; j++ {
+			var sum float32
+			for c := 0; c < actualChannels; c++ {
+				sum += raw[(i+j)*actualChannels+c]
+			}
+			mono[j] = sum / float32(actualChannels)
+		}
+		b.capture.write(mono[:n])
+	}
+
+	// Coalescing wake-up: the channel holds at most one pending token, so the
+	// callback never blocks even when ReadFrame is not waiting.
+	select {
+	case b.captureNotify <- struct{}{}:
+	default:
+	}
+}
+
+// waitForCapture blocks until the capture ring holds at least n samples,
+// returning false if the bridge closed first. Wake-ups come from the realtime
+// producer via captureNotify and from Close via done; both are checked around
+// the ring's atomic indices, so a wake-up cannot be lost.
+func (b *LiveAudioBridge) waitForCapture(n int) bool {
+	for {
+		if b.capture.queued() >= n {
+			return true
+		}
+		if b.isClosed.Load() {
+			return false
+		}
+		select {
+		case <-b.captureNotify:
+		case <-b.done:
+			return false
+		}
+	}
+}
+
+// fillComfortNoise writes the faint 400Hz sine that keeps OPUS out of DTX
+// mode (1-byte packets stall some WhatsApp clients' jitter buffers and show
+// 'Reconnecting...'). It runs on the consumer side only.
+func (b *LiveAudioBridge) fillComfortNoise(frame []float32) {
+	for i := range frame {
+		frame[i] = float32(math.Sin(b.phase) * 0.005) // 0.5% volume
+		b.phase += 2.0 * math.Pi * 400.0 / float64(sampleRate)
+	}
+	if b.phase > 2.0*math.Pi {
+		b.phase -= 2.0 * math.Pi
+	}
+}
+
 // ReadFrame is called by meowcaller to grab exactly 960 samples (60ms at 16kHz)
 // to encode and send to WhatsApp via the MLow codec.
 func (b *LiveAudioBridge) ReadFrame() ([]float32, error) {
-	b.captureMu.Lock()
-	defer b.captureMu.Unlock()
+	// Consumer-side lock only: it serializes concurrent ReadFrame callers
+	// (and guards phase/logCounter) while the realtime callback stays
+	// lock-free. (D-AUDIOCAP-001)
+	b.readMu.Lock()
+	defer b.readMu.Unlock()
 
 	if b.isClosed.Load() {
 		return nil, fmt.Errorf("audio bridge closed")
 	}
 
-	// Wait until the OS audio callback has filled captureBuf with at least one
-	// full frame. The Cond is signalled from the malgo data callback every time
-	// new samples arrive (roughly every 10ms on Windows), so this loop typically
-	// returns within 60ms at most.
-	for len(b.captureBuf) < frameSamples && !b.isClosed.Load() {
-		b.captureCond.Wait()
-	}
-
 	frame := make([]float32, frameSamples)
-	if len(b.captureBuf) >= frameSamples {
-		copy(frame, b.captureBuf[:frameSamples])
-		b.captureBuf = b.captureBuf[frameSamples:]
-	} else {
-		// INJECT COMFORT NOISE (Very faint 400Hz sine wave)
-		// This prevents OPUS from entering DTX mode (1-byte packets) on absolute silence,
-		// which causes some WhatsApp clients to stall their jitter buffer and show 'Reconnecting...'
-		for i := range frameSamples {
-			frame[i] = float32(math.Sin(b.phase) * 0.005) // 0.5% volume
-			b.phase += 2.0 * math.Pi * 400.0 / float64(sampleRate)
-		}
-		if b.phase > 2.0*math.Pi {
-			b.phase -= 2.0 * math.Pi
-		}
+	if !b.waitForCapture(frameSamples) {
+		// Closed while waiting: return one last comfort-noise frame and
+		// report the close on the next call, as before.
+		b.fillComfortNoise(frame)
+		return muteFrame(frame, b.muted.Load()), nil
 	}
 
-	// Prevent buffer bloat if OS mic is faster than WhatsApp network pacing
-	if len(b.captureBuf) > frameSamples*50 {
-		b.captureBuf = b.captureBuf[len(b.captureBuf)-frameSamples*10:]
+	// Prevent backlog bloat if the OS mic is faster than WhatsApp network
+	// pacing: skip stale samples and keep the newest ten frames. Skipping is
+	// consumer-side only, so the producer's indices are never touched.
+	if queued := b.capture.queued(); queued > captureBacklogSamples {
+		b.capture.skip(queued - captureBacklogSamples)
+	}
+	b.capture.read(frame)
+
+	b.logCounter++
+	if b.logCounter%captureLogEvery == 0 { // Every ~2 seconds
+		var sumSquare float64
+		for _, v := range frame {
+			sumSquare += float64(v * v)
+		}
+		log.Printf("[AudioBridge] Mic Capture Active: frames=%d, channels=%d, RMS Volume=%.5f",
+			len(frame), channels, math.Sqrt(sumSquare/float64(len(frame))))
 	}
 
 	// Apply local mute at the very last step so BOTH the captured-audio path
-	// and the comfort-noise path are silenced. The capture buffer has already
-	// been drained and bloat-trimmed above, so muting never stalls the queue or
+	// and the comfort-noise path are silenced. The ring has already been
+	// drained and bloat-trimmed above, so muting never stalls the queue or
 	// changes pacing. (CALL-001)
 	return muteFrame(frame, b.muted.Load()), nil
 }
@@ -242,11 +328,12 @@ func (b *LiveAudioBridge) Close() error {
 	if !b.isClosed.CompareAndSwap(false, true) {
 		return nil
 	}
-	// Hold captureMu while broadcasting so a ReadFrame that checked the flag
-	// before it was set cannot miss the wake-up (it releases captureMu in Wait).
-	b.captureMu.Lock()
-	b.captureCond.Broadcast() // Wake up any pending ReadFrame calls
-	b.captureMu.Unlock()
+	// Wake a ReadFrame parked on captureNotify. done is closed after the CAS,
+	// so a waiting ReadFrame either sees isClosed at its next check or
+	// receives on done; it cannot miss both. (D-AUDIOCAP-001)
+	if b.done != nil {
+		close(b.done)
+	}
 
 	if b.device != nil {
 		b.device.Uninit()
@@ -321,6 +408,21 @@ func (r *pcmRing) used(in, out uint32) int {
 		return len(r.buf)
 	}
 	return int(n)
+}
+
+// queued returns how many samples are currently waiting in the ring.
+func (r *pcmRing) queued() int {
+	return r.used(r.in.Load(), r.out.Load())
+}
+
+// skip discards up to n queued samples by advancing the consumer index. It is
+// called from the consumer only; the producer's index is never touched, so
+// the SPSC ownership rule is preserved.
+func (r *pcmRing) skip(n int) int {
+	out := r.out.Load()
+	n = min(n, r.used(r.in.Load(), out))
+	r.out.Store(out + uint32(n))
+	return n
 }
 
 // write enqueues src unless the whole slice does not fit, in which case the

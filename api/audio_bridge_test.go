@@ -1,6 +1,7 @@
 package api
 
 import (
+	"fmt"
 	"reflect"
 	"runtime"
 	"sync"
@@ -380,4 +381,218 @@ func TestPCMRingConcurrentProducerConsumer(t *testing.T) {
 	}()
 
 	wg.Wait()
+}
+
+// ---------------------------------------------------------
+// Lock-free microphone capture ring (D-AUDIOCAP-001)
+// ---------------------------------------------------------
+
+// newTestCaptureBridge builds a bridge with only the capture side wired:
+// no malgo device, no Wails runtime, no network.
+func newTestCaptureBridge() *LiveAudioBridge {
+	return &LiveAudioBridge{
+		capture:       newPCMRing(captureRingSamples),
+		captureNotify: make(chan struct{}, 1),
+		done:          make(chan struct{}),
+	}
+}
+
+func TestDeviceFrames(t *testing.T) {
+	tests := []struct {
+		name       string
+		floatCount int
+		framecount uint32
+		wantFrames int
+		wantCh     int
+	}{
+		{name: "zero framecount is rejected instead of dividing by zero", floatCount: 960, framecount: 0, wantFrames: 0, wantCh: 0},
+		{name: "zero samples is rejected", floatCount: 0, framecount: 0, wantFrames: 0, wantCh: 0},
+		{name: "zero samples with a frame count", floatCount: 0, framecount: 480, wantFrames: 0, wantCh: 0},
+		{name: "mono", floatCount: 480, framecount: 480, wantFrames: 480, wantCh: 1},
+		{name: "stereo", floatCount: 960, framecount: 480, wantFrames: 480, wantCh: 2},
+		{name: "more frames than samples clamps to the buffer", floatCount: 100, framecount: 480, wantFrames: 100, wantCh: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			frames, ch := deviceFrames(tt.floatCount, tt.framecount)
+			if frames != tt.wantFrames || ch != tt.wantCh {
+				t.Fatalf("deviceFrames(%d, %d) = (%d, %d), want (%d, %d)",
+					tt.floatCount, tt.framecount, frames, ch, tt.wantFrames, tt.wantCh)
+			}
+		})
+	}
+}
+
+func TestWriteCaptureDownmix(t *testing.T) {
+	for _, ch := range []int{1, 2, 4} {
+		t.Run(fmt.Sprintf("%d channel(s)", ch), func(t *testing.T) {
+			b := newTestCaptureBridge()
+			// Every channel of frame i carries the same value i+0.5, so the
+			// downmix average is exactly i+0.5 whatever the channel count.
+			raw := make([]float32, frameSamples*ch)
+			for i := 0; i < frameSamples; i++ {
+				for c := 0; c < ch; c++ {
+					raw[i*ch+c] = float32(i) + 0.5
+				}
+			}
+			b.writeCapture(raw, frameSamples, ch)
+
+			got, err := b.ReadFrame()
+			if err != nil {
+				t.Fatalf("ReadFrame() error = %v", err)
+			}
+			if len(got) != frameSamples {
+				t.Fatalf("ReadFrame() length = %d, want %d", len(got), frameSamples)
+			}
+			for i := range got {
+				if want := float32(i) + 0.5; got[i] != want {
+					t.Fatalf("frame[%d] = %v, want %v", i, got[i], want)
+				}
+			}
+		})
+	}
+}
+
+func TestWriteCaptureCoalescesWakeups(t *testing.T) {
+	b := newTestCaptureBridge()
+	b.writeCapture([]float32{1}, 1, 1)
+	b.writeCapture([]float32{2}, 1, 1)
+
+	if got := len(b.captureNotify); got != 1 {
+		t.Fatalf("pending wake-ups = %d, want 1 (coalesced)", got)
+	}
+	if got := b.capture.queued(); got != 2 {
+		t.Fatalf("queued samples = %d, want 2", got)
+	}
+}
+
+func TestWriteCaptureDoesNotAllocate(t *testing.T) {
+	b := newTestCaptureBridge()
+	raw := make([]float32, frameSamples*2)
+
+	allocs := testing.AllocsPerRun(100, func() {
+		b.writeCapture(raw, frameSamples, 2)
+	})
+	if allocs != 0 {
+		t.Fatalf("writeCapture allocated %v times per call, want 0", allocs)
+	}
+}
+
+func TestReadFrameTrimsBacklog(t *testing.T) {
+	b := newTestCaptureBridge()
+	// Fifteen frames of a ramp: above the ten-frame backlog bound, below the
+	// ring capacity.
+	total := frameSamples * 15
+	ramp := make([]float32, total)
+	for i := range ramp {
+		ramp[i] = float32(i)
+	}
+	b.writeCapture(ramp, total, 1)
+
+	got, err := b.ReadFrame()
+	if err != nil {
+		t.Fatalf("ReadFrame() error = %v", err)
+	}
+	wantOffset := total - captureBacklogSamples
+	for i := range got {
+		if want := ramp[wantOffset+i]; got[i] != want {
+			t.Fatalf("frame[%d] = %v, want %v (stale samples were not skipped)", i, got[i], want)
+		}
+	}
+}
+
+func TestReadFrameMuted(t *testing.T) {
+	b := newTestCaptureBridge()
+	in := make([]float32, frameSamples)
+	for i := range in {
+		in[i] = 1
+	}
+	b.writeCapture(in, frameSamples, 1)
+	b.SetMuted(true)
+
+	got, err := b.ReadFrame()
+	if err != nil {
+		t.Fatalf("ReadFrame() error = %v", err)
+	}
+	for i, v := range got {
+		if v != 0 {
+			t.Fatalf("muted frame[%d] = %v, want 0", i, v)
+		}
+	}
+}
+
+func TestReadFrameAfterClose(t *testing.T) {
+	b := newTestCaptureBridge()
+	b.isClosed.Store(true)
+
+	if _, err := b.ReadFrame(); err == nil {
+		t.Fatal("ReadFrame() after close = nil error, want error")
+	}
+}
+
+func TestReadFrameComfortNoiseOnWake(t *testing.T) {
+	b := newTestCaptureBridge()
+	// Close marks the bridge closed and then closes done; closing done alone
+	// deterministically exercises the wake-up select in waitForCapture.
+	close(b.done)
+
+	frame, err := b.ReadFrame()
+	if err != nil {
+		t.Fatalf("ReadFrame() error = %v", err)
+	}
+	if len(frame) != frameSamples {
+		t.Fatalf("ReadFrame() length = %d, want %d", len(frame), frameSamples)
+	}
+	var nonzero bool
+	for _, v := range frame {
+		if v != 0 {
+			nonzero = true
+			break
+		}
+	}
+	if !nonzero {
+		t.Fatal("comfort-noise frame is silent")
+	}
+}
+
+func TestWaitForCapture(t *testing.T) {
+	t.Run("returns true when enough samples are queued", func(t *testing.T) {
+		b := newTestCaptureBridge()
+		b.capture.write(make([]float32, frameSamples))
+		if !b.waitForCapture(frameSamples) {
+			t.Fatal("waitForCapture() = false with a full frame queued")
+		}
+	})
+	t.Run("returns false when closed", func(t *testing.T) {
+		b := newTestCaptureBridge()
+		b.isClosed.Store(true)
+		if b.waitForCapture(frameSamples) {
+			t.Fatal("waitForCapture() = true on a closed bridge")
+		}
+	})
+	t.Run("done channel wakes the waiter", func(t *testing.T) {
+		b := newTestCaptureBridge()
+		close(b.done)
+		if b.waitForCapture(frameSamples) {
+			t.Fatal("waitForCapture() = true after done was closed")
+		}
+	})
+}
+
+func TestPCMRingSkip(t *testing.T) {
+	r := newPCMRing(8)
+	r.write([]float32{1, 2, 3, 4})
+
+	if n := r.skip(2); n != 2 {
+		t.Fatalf("skip(2) = %d, want 2", n)
+	}
+	dst := make([]float32, 4)
+	n := r.read(dst)
+	if want := []float32{3, 4}; !reflect.DeepEqual(dst[:n], want) {
+		t.Fatalf("read after skip = %v, want %v", dst[:n], want)
+	}
+	if n := r.skip(10); n != 0 {
+		t.Fatalf("skip on an empty ring = %d, want 0", n)
+	}
 }
