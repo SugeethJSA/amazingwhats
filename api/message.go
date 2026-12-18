@@ -268,11 +268,44 @@ func (a *Api) buildQuotedContext(chatJID types.JID, quotedMessageID string) (*wa
 	}
 
 	if msg.Info.Sender.User != "" {
-		participantJID := msg.Info.Sender.ToNonAD().String()
-		contextInfo.Participant = proto.String(participantJID)
+		contextInfo.Participant = proto.String(a.quotedParticipant(chatJID, msg.Info.Sender).String())
 	}
 
 	return contextInfo, nil
+}
+
+// quotedGroupInfo loads a group's roster when a reply needs its addressing
+// mode. A variable so tests can fake it without a connection (the same seam
+// pattern as sendGuardBlocklist).
+var quotedGroupInfo = func(a *Api, ctx context.Context, chat types.JID) (*types.GroupInfo, error) {
+	return a.waClient.GetGroupInfo(ctx, chat)
+}
+
+// quotedParticipant names a quoted message's sender in the form the chat
+// addresses members by: in a LID-addressed group that is the sender's LID
+// (like the keys of reactions, pins and revokes), everywhere else the stored
+// form (the PN) stays. The group's roster carries the addressing mode; when it
+// cannot be fetched, or the LID is unknown, the stored form is used unchanged.
+func (a *Api) quotedParticipant(chat, sender types.JID) types.JID {
+	sender = sender.ToNonAD()
+	if chat.Server != types.GroupServer || sender.IsEmpty() || a.waClient == nil {
+		return sender
+	}
+	info, err := quotedGroupInfo(a, a.ctx, chat)
+	if err != nil || info == nil || info.AddressingMode != types.AddressingModeLID {
+		return sender
+	}
+	if isLIDIdentityJID(sender) {
+		return sender
+	}
+	if a.waClient.Store == nil || a.waClient.Store.LIDs == nil {
+		return sender
+	}
+	lid, err := a.waClient.Store.LIDs.GetLIDForPN(a.ctx, sender)
+	if err != nil || lid.IsEmpty() {
+		return sender
+	}
+	return lid.ToNonAD()
 }
 
 // SendReaction reacts to a message with an emoji (empty emoji removes the
@@ -295,8 +328,11 @@ func (a *Api) SendReaction(chatJID, senderJID, messageID, emoji string) error {
 	if _, err := a.waClient.SendMessage(a.ctx, chat, reactionMsg); err != nil {
 		return err
 	}
-	// Persist our own reaction locally so it survives a reload.
-	_ = a.messageStore.AddReactionToMessage(messageID, emoji, a.waClient.Store.ID.String())
+	// Persist our own reaction locally so it survives a reload. Ours is
+	// authoritative: its time is recorded with the row, so neither an
+	// out-of-order delivery nor a history sync may overwrite it with an older
+	// one.
+	_ = a.messageStore.AddOwnReactionToMessage(messageID, emoji, a.waClient.Store.ID.String(), time.Now().UnixMilli())
 	return nil
 }
 
@@ -1171,6 +1207,8 @@ func (a *Api) emitRefreshedMessage(chatJID, messageID string) {
 
 // EditMessage replaces the text of a previously-sent message. Only text
 // edits are supported; media message captions can't be edited via this API.
+// Unlike the upstream backend there is no edit re-send queue here: the edit is
+// sent once, so a stale re-send cannot overwrite a newer queued one.
 func (a *Api) EditMessage(chatJID, messageID, newText string) (string, error) {
 	if a.waClient.Store.ID == nil {
 		return "", fmt.Errorf("not logged in")

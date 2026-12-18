@@ -146,6 +146,14 @@ type MessageStore struct {
 	pttCache      map[string]pttCacheEntry
 	pttCacheMu    sync.RWMutex
 
+	// Newest reaction time per (message, sender), in Unix milliseconds, so an
+	// older live or history reaction never overwrites a newer one. In memory
+	// only: the reactions table keeps no time, so the times are lost on
+	// restart and a history sync can then re-list an older reaction over a
+	// newer stored one. Known cross-restart gap, not fixed here.
+	reactionTimesMu sync.Mutex
+	reactionTimes   map[string]int64
+
 	stmtInsertMessage *sql.Stmt
 	stmtInsertMedia   *sql.Stmt
 	stmtUpdateMessage *sql.Stmt
@@ -222,6 +230,7 @@ func newMessageStoreOnce() (*MessageStore, error) {
 		chatListMap:   misc.NewVMap[string, ChatMessage](),
 		reactionCache: misc.NewNMap[string, string, []string](),
 		pttCache:      make(map[string]pttCacheEntry),
+		reactionTimes: make(map[string]int64),
 		writeCh:       make(chan writeRequest, 100),
 		writerDone:    make(chan struct{}),
 	}
@@ -748,12 +757,17 @@ func (ms *MessageStore) ProcessMessageEvent(ctx context.Context, sd store.LIDSto
 	updateCanonicalJID(ctx, sd, &msg.Info.Sender)
 
 	// Handle reactions
-	if msg.Message.GetReactionMessage() != nil {
-		reactionMsg := msg.Message.GetReactionMessage()
+	if reactionMsg := msg.Message.GetReactionMessage(); reactionMsg != nil {
 		targetID := reactionMsg.GetKey().GetID()
 		reaction := reactionMsg.GetText()
 		senderJID := msg.Info.Sender.String()
-		err := ms.AddReactionToMessage(targetID, reaction, senderJID)
+		// A reaction carries its own time (SenderTimestampMS), else its
+		// message's. Recording it keeps an out-of-order delivery or a history
+		// sync from replacing a newer reaction, and the events the api layer
+		// emits from this one (which read Info.Timestamp) carry it too.
+		at := reactionTime(reactionMsg.GetSenderTimestampMS(), msg.Info.Timestamp)
+		msg.Info.Timestamp = at
+		err := ms.AddReactionToMessageAt(targetID, reaction, senderJID, unixMS(at))
 		if err != nil {
 			log.Println("Failed to add reaction:", err)
 			return ""
@@ -835,7 +849,52 @@ func (ms *MessageStore) ProcessMessageEvent(ctx context.Context, sd store.LIDSto
 		log.Println("Failed to insert message:", err)
 		return ""
 	}
+	// History sync lists a message's reactions beside it instead of sending
+	// them as events (ParseWebMessage ignores them): merge them, never
+	// replacing a newer reaction.
+	ms.mergeHistoryReactions(ctx, sd, msg)
 	return msg.Info.ID
+}
+
+// mergeHistoryReactions applies the reactions listed on a synced message
+// (WebMessageInfo.Reactions, which ParseWebMessage does not turn into
+// events). Per reactor the listed reaction is applied only when it is not
+// older than the one already recorded (live, our own, or from an earlier
+// sync), so history never overwrites a newer reaction with an older one.
+// Reactions listed for messages that are not stored are skipped, like the
+// upstream backend does on ErrNotFound.
+func (ms *MessageStore) mergeHistoryReactions(ctx context.Context, sd store.LIDStore, msg *events.Message) {
+	web := msg.SourceWebMsg
+	if web == nil || len(web.GetReactions()) == 0 {
+		return
+	}
+	for _, r := range web.GetReactions() {
+		targetID := r.GetKey().GetID()
+		if targetID == "" {
+			targetID = msg.Info.ID
+		}
+		sender := r.GetKey().GetParticipant()
+		if r.GetKey().GetFromMe() || sender == "" {
+			sender = msg.Info.Sender.String()
+		}
+		jid, err := types.ParseJID(sender)
+		if err != nil {
+			continue
+		}
+		jid = jid.ToNonAD()
+		updateCanonicalJID(ctx, sd, &jid)
+		at := r.GetSenderTimestampMS()
+		if ms.coversReactionTime(reactionTimeKey(targetID, jid.String()), at) {
+			continue // a live (or our own) reaction as new or newer is stored
+		}
+		var exists int
+		if ms.db.QueryRow(`SELECT 1 FROM messages WHERE message_id = ?`, targetID).Scan(&exists) != nil {
+			continue
+		}
+		if err := ms.AddReactionToMessageAt(targetID, r.GetText(), jid.String(), at); err != nil {
+			log.Println("Failed to add history reaction:", err)
+		}
+	}
 }
 
 // InsertMessage inserts a new message into messages.db
@@ -1466,6 +1525,55 @@ func (ms *MessageStore) GetReactionsByMessageID(messageID string) ([]Reaction, e
 
 // AddReactionToMessage adds or removes a reaction to/from a message
 func (ms *MessageStore) AddReactionToMessage(targetID, reaction, senderJID string) error {
+	return ms.AddReactionToMessageAt(targetID, reaction, senderJID, 0)
+}
+
+// AddReactionToMessageAt is AddReactionToMessage for a reaction made at Unix
+// milliseconds at (0 = unknown). One older than the reaction already recorded
+// for the same sender and message is ignored: reactions can be delivered out
+// of order or replayed by history sync.
+func (ms *MessageStore) AddReactionToMessageAt(targetID, reaction, senderJID string, at int64) error {
+	return ms.addReactionAt(targetID, reaction, senderJID, at, false)
+}
+
+// AddOwnReactionToMessage stores our own reaction made at Unix milliseconds at
+// (0 = unknown). Our own reactions are authoritative: one is never refused for
+// being older than a recorded reaction (a skewed history time cannot undo it),
+// and its time is recorded after the write so history cannot overwrite it.
+func (ms *MessageStore) AddOwnReactionToMessage(targetID, reaction, senderJID string, at int64) error {
+	return ms.addReactionAt(targetID, reaction, senderJID, at, true)
+}
+
+// addReactionAt applies a reaction at at, guarded by its recorded time.
+func (ms *MessageStore) addReactionAt(targetID, reaction, senderJID string, at int64, own bool) error {
+	key := reactionTimeKey(targetID, senderJID)
+	// Hold the guard for the whole apply: the time is recorded only after the
+	// row is written, so a failed write never burns it, and a racing writer
+	// cannot slip an older reaction in between a newer write and its record.
+	// Reactions are rare, so serializing them here is cheap and keeps the
+	// stored row and the guard exactly in step.
+	ms.reactionTimesMu.Lock()
+	defer ms.reactionTimesMu.Unlock()
+	if at > 0 && !own {
+		if prev, ok := ms.reactionTimes[key]; ok && at < prev {
+			return nil
+		}
+	}
+	if err := ms.applyReaction(targetID, reaction, senderJID); err != nil {
+		return err
+	}
+	if at > 0 {
+		if prev, ok := ms.reactionTimes[key]; own && ok && at < prev {
+			at = prev // our own reaction never lowers the recorded time
+		}
+		ms.setReactionTimeLocked(key, at)
+	}
+	return nil
+}
+
+// applyReaction writes or removes the reaction row and mirrors the change in
+// the reaction cache.
+func (ms *MessageStore) applyReaction(targetID, reaction, senderJID string) error {
 	// If reaction is empty, remove all reactions from this sender for this message
 	if reaction == "" {
 		err := ms.runSync(func(tx *sql.Tx) error {
@@ -1541,6 +1649,60 @@ func (ms *MessageStore) AddReactionToMessage(targetID, reaction, senderJID strin
 	inner[reaction] = append(inner[reaction], senderJID)
 	mu.Unlock()
 	return nil
+}
+
+// maxReactionTimes bounds the remembered (message, sender) reaction times;
+// like the reaction cache, half are dropped when it is full. Forgetting a time
+// can only let an old replay through, never lose a stored reaction.
+const maxReactionTimes = 4096
+
+// reactionTimeKey identifies one reactor's reaction to one message.
+func reactionTimeKey(messageID, senderID string) string {
+	return messageID + "\x00" + senderID
+}
+
+// reactionTime is when a reaction listed at ms was made: its own
+// SenderTimestampMS, else the time of the message carrying it.
+func reactionTime(ms int64, carried time.Time) time.Time {
+	if ms > 0 {
+		return time.UnixMilli(ms)
+	}
+	return carried
+}
+
+// unixMS is t in Unix milliseconds; 0 for the zero time (never negative).
+func unixMS(t time.Time) int64 {
+	if t.IsZero() {
+		return 0
+	}
+	return t.UnixMilli()
+}
+
+// coversReactionTime reports whether the reaction recorded for key is as new
+// as at or newer (any recorded reaction covers an unknown time 0): history
+// must not overwrite it. It records nothing.
+func (ms *MessageStore) coversReactionTime(key string, at int64) bool {
+	ms.reactionTimesMu.Lock()
+	defer ms.reactionTimesMu.Unlock()
+	prev, ok := ms.reactionTimes[key]
+	return ok && prev >= at
+}
+
+// setReactionTimeLocked stores at under key, dropping half of the entries when
+// the map is full. Caller holds reactionTimesMu.
+func (ms *MessageStore) setReactionTimeLocked(key string, at int64) {
+	if ms.reactionTimes == nil {
+		ms.reactionTimes = make(map[string]int64)
+	}
+	if _, ok := ms.reactionTimes[key]; !ok && len(ms.reactionTimes) >= maxReactionTimes {
+		for k := range ms.reactionTimes {
+			delete(ms.reactionTimes, k)
+			if len(ms.reactionTimes) <= maxReactionTimes/2 {
+				break
+			}
+		}
+	}
+	ms.reactionTimes[key] = at
 }
 
 // extractMessageContent extracts text, reply info, and media from a WhatsApp message
